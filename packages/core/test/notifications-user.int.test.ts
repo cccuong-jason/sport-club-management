@@ -62,8 +62,11 @@ describe('preferences', () => {
     expect(p.version).toBe(0)
     expect(p.quietHours).toEqual({ start: '22:00', end: '07:00' })
     expect(p.digest).toBe(true)
-    // 5 categories x 3 channels, minus SMS for payments, venues and club (ADR 0030).
-    expect(p.channels).toHaveLength(12)
+    // 5 categories x 4 channels, minus SMS for payments, venues and club (ADR 0030).
+    expect(p.channels).toHaveLength(17)
+    // Who never chose gets the app's push like the browser's (ADR 0082).
+    for (const c of p.channels.filter((x) => x.channel === 'mobile_push'))
+      expect(c.enabled).toBe(true)
     for (const c of p.channels) expect(c.enabled).toBe(DEFAULT_CHANNELS[c.category][c.channel])
   })
 

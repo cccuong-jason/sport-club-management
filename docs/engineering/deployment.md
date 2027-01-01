@@ -176,12 +176,12 @@ Files: `deploy/compose.yml` (Caddy, API, worker, a `migrate` one-off), `deploy/C
    | File on the server | Template | Holds |
    | --- | --- | --- |
    | `.env` | `compose.env.example` | `API_DOMAIN`, `ACME_EMAIL` (and optionally `SCM_IMAGE_REGISTRY`) |
-   | `api.env` | `api.env.example` | API: transaction-pooler `DATABASE_URL` (6543), Clerk secret, internal tokens, SMS, VAPID, Sentry |
+   | `api.env` | `api.env.example` | API: transaction-pooler `DATABASE_URL` (6543), Clerk secret, internal tokens, SMS, VAPID, FCM service account, Sentry |
    | `worker.env` | `worker.env.example` | Worker: session-pooler `DATABASE_URL` (5432), `INGEST_URL=http://api:4000`, the same `INTERNAL_SERVICE_TOKEN`, crawl storage (S3), sources |
 
    `chmod 600 api.env worker.env`. Every variable is described in its template; empty means
    the default or "off". Values shared between the two files: `INTERNAL_SERVICE_TOKEN`,
-   `VAPID_*`, `SMS_*`/`ESMS_*`.
+   `VAPID_*`, `FCM_SERVICE_ACCOUNT_JSON`, `SMS_*`/`ESMS_*`.
 6. **Database:** sections 1-2 above (Supabase project, Data API off). Migrations run from the
    deploy itself; nothing else to run by hand.
 7. **GitHub:** repository Settings, Secrets and variables, Actions (or the `production`
@@ -524,7 +524,7 @@ Fill in with an editor (`nano ~/scm-prod/api.env`):
 | `worker.env` | `CRAWLER_CONTACT_URL`, `OVERPASS_URL` | recommended |
 | `worker.env` | `ANTHROPIC_API_KEY` (or the `LLM_*` set, ADR 0045) | optional |
 | `worker.env`, `web.env`, `backup.env` | R2 (11.3) | optional |
-| `api.env`, `worker.env` | `VAPID_*`, `ESMS_*`, `SMS_*`, `SENTRY_DSN` | optional |
+| `api.env`, `worker.env` | `VAPID_*`, `FCM_SERVICE_ACCOUNT_JSON`, `ESMS_*`, `SMS_*`, `SENTRY_DSN` | optional |
 
 **GitHub repository variables** (Settings, Secrets and variables, Actions, Variables; public
 values only): `NEXT_PUBLIC_APP_URL` (the site origin the installer printed),

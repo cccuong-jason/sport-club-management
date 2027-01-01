@@ -225,6 +225,7 @@ export const WorkerEnv = z.object({
   VAPID_PUBLIC_KEY: optionalString,
   VAPID_PRIVATE_KEY: optionalString,
   VAPID_SUBJECT: optionalString,
+  FCM_SERVICE_ACCOUNT_JSON: optionalString,
   // SMS (ADR 0030): critical notifications only, with daily cost guards. Zalo is not a
   // player channel; ZALO_ZNS_* above are for venue inquiries only.
   SMS_PROVIDER: z.enum(['esms', 'none', '']).optional(),

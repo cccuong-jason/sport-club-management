@@ -30,11 +30,12 @@ export const VIETNAMESE_CHAR = new RegExp(
 )
 
 /**
- * The only files that may contain Vietnamese: the web app's message catalogs, and the venue
- * inquiry agent's message templates (ADR 0032: what the agent sends to venues on Zalo).
+ * The only files that may contain Vietnamese: the web app's message catalogs, and texts the server
+ * finishes itself: the venue inquiry agent's templates (ADR 0032: what the agent sends to venues on
+ * Zalo) and the push messages to the mobile app (ADR 0082).
  */
 export const VIETNAMESE_ALLOWED =
-  /^(apps\/web\/src\/messages\/[^/]+\.json|packages\/core\/config\/inquiry-agent-messages\.vi\.json)$/
+  /^(apps\/web\/src\/messages\/[^/]+\.json|packages\/core\/config\/(inquiry-agent-messages|push-messages)\.vi\.json)$/
 
 export function hasVietnamese(text) {
   return VIETNAMESE_CHAR.test(text)

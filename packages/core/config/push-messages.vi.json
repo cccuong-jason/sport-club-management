@@ -1,0 +1,149 @@
+{
+  "$comment": "Texts of push messages to the mobile app (ADR 0082), ICU messages by message key. They show on a locked screen: no amounts, payment references, contacts or names of other players. Only the params in LOCK_SCREEN_PARAMS reach a text. `other` is shown when a message has no text here or cannot be shown. Keep both languages in step.",
+  "messages": {
+    "matchAccepted": {
+      "title": "Đã chốt trận",
+      "body": "Với {opponent} tại {venue}, {startsAt}"
+    },
+    "matchDepositReceived": {
+      "title": "Đã nhận đặt cọc",
+      "body": "Trận với {opponent} tại {venue}"
+    },
+    "matchDepositConfirmed": {
+      "title": "Đã xác nhận đặt cọc",
+      "body": "Trận với {opponent} tại {venue}"
+    },
+    "matchCancelled": {
+      "title": "Trận đã huỷ",
+      "body": "Với {opponent} tại {venue}, {startsAt}"
+    },
+    "matchExpired": {
+      "title": "Kèo đã hết hạn",
+      "body": "Kèo tại {venue} chưa có đối"
+    },
+    "matchResultConfirmed": {
+      "title": "Đã xác nhận kết quả",
+      "body": "Trận với {opponent}: {ourScore} - {theirScore}"
+    },
+    "matchNoShowConfirmed": {
+      "title": "Đã ghi nhận bỏ trận",
+      "body": "{absentSide, select, us {Đội bạn} other {{opponent}}}, trận tại {venue}"
+    },
+    "matchDepositDueSoon": {
+      "title": "Sắp đến hạn đặt cọc",
+      "body": "Trận với {opponent}, hạn {depositDueAt}"
+    },
+    "matchStartingSoon": {
+      "title": "Trận sắp bắt đầu",
+      "body": "Với {opponent} tại {venue}, {startsAt}"
+    },
+    "matchStartingSoonUnanswered": {
+      "title": "Trận sắp bắt đầu",
+      "body": "Với {opponent} tại {venue}, {startsAt}. Đội đang chờ bạn xác nhận"
+    },
+    "matchResultConfirmationDue": {
+      "title": "Kết quả chờ xác nhận",
+      "body": "Trận với {opponent}"
+    },
+    "matchAttendanceReminder": {
+      "title": "Đội đang chờ bạn xác nhận",
+      "body": "Trận với {opponent} tại {venue}, {startsAt}"
+    },
+    "venueStatusChanged": {
+      "title": "Cập nhật về sân",
+      "body": "{venue}: {to, select, verified {đã được xác minh} multi_source {được nhiều nguồn xác nhận} possibly_closed {có thể đã đóng cửa} owner_claimed {đã được chủ sân xác nhận} other {trạng thái đã thay đổi}}"
+    },
+    "venueUnnamedStatusChanged": {
+      "title": "Cập nhật về sân",
+      "body": "{labelKey, select, inLocality {Sân bóng ở {place}} other {Sân bóng gần {place}}}: {to, select, verified {đã được xác minh} multi_source {được nhiều nguồn xác nhận} possibly_closed {có thể đã đóng cửa} owner_claimed {đã được chủ sân xác nhận} other {trạng thái đã thay đổi}}"
+    },
+    "obligationOverdue": {
+      "title": "Thông báo từ đội",
+      "body": "Chi tiết có trong ứng dụng"
+    },
+    "settlementOverdueDebtor": {
+      "title": "Thông báo cho đội",
+      "body": "Chi tiết có trong ứng dụng"
+    },
+    "settlementOverdueCreditor": {
+      "title": "Thông báo cho đội",
+      "body": "Chi tiết có trong ứng dụng"
+    },
+    "playerRatingInvite": {
+      "title": "Chọn điểm mạnh",
+      "body": "Cho những người trong trận gặp {opponent} tại {venue}"
+    },
+    "matchResultDisputeDecided": {
+      "title": "Quyết định về kết quả",
+      "body": "Trận với {opponent}. Chi tiết có trong ứng dụng"
+    },
+    "matchResultDisputeVoidDecided": {
+      "title": "Quyết định về kết quả",
+      "body": "Trận với {opponent}. Chi tiết có trong ứng dụng"
+    },
+    "matchResultDisputeAppealed": {
+      "title": "Kháng nghị về kết quả",
+      "body": "Trận với {opponent} tại {venue}"
+    },
+    "matchVoided": {
+      "title": "Kết quả trận đã huỷ",
+      "body": "Trận với {opponent} tại {venue}"
+    },
+    "gameJoined": {
+      "title": "Có người tham gia",
+      "body": "Kèo của bạn tại {venue}, {startsAt}"
+    },
+    "gameJoinedWaitlist": {
+      "title": "Có người vào danh sách chờ",
+      "body": "Kèo của bạn tại {venue}, {startsAt}"
+    },
+    "gameJoinRequested": {
+      "title": "Có người xin tham gia",
+      "body": "Kèo của bạn tại {venue}, {startsAt}"
+    },
+    "gameRequestAccepted": {
+      "title": "Bạn đã được nhận",
+      "body": "Trận tại {venue}, {startsAt}"
+    },
+    "gameRequestWaitlisted": {
+      "title": "Bạn đang trong danh sách chờ",
+      "body": "Kèo tại {venue}, {startsAt}"
+    },
+    "gameWaitlistMovedUp": {
+      "title": "Đã có chỗ cho bạn",
+      "body": "Kèo tại {venue}. Xác nhận trước {confirmBy}"
+    },
+    "gameRequestDeclined": {
+      "title": "Yêu cầu tham gia bị từ chối",
+      "body": "Kèo tại {venue}, {startsAt}"
+    },
+    "gameRemoved": {
+      "title": "Bạn không còn trong kèo",
+      "body": "Kèo tại {venue}, {startsAt}"
+    },
+    "gameChanged": {
+      "title": "Trận có thay đổi",
+      "body": "Tại {venue}, {startsAt}{time, select, 1 { (giờ mới)} other {}}{place, select, 1 { (sân mới)} other {}}"
+    },
+    "gameCancelled": {
+      "title": "Trận đã huỷ",
+      "body": "Tại {venue}, {startsAt}"
+    },
+    "gamePaymentReminder": {
+      "title": "Nhắc về trận sắp tới",
+      "body": "Tại {venue}, {startsAt}. Chi tiết có trong ứng dụng"
+    },
+    "digest": {
+      "title": "{count, plural, other {# cập nhật mới}}",
+      "body": "{category, select, matches {Về trận đấu} payments {Về đội của bạn} reminders {Nhắc nhở} venues {Về sân bóng} club {Từ đội} other {Chi tiết có trong ứng dụng}}"
+    },
+    "pushTest": {
+      "title": "Thông báo thử",
+      "body": "Thiết bị này nhận được thông báo"
+    },
+    "other": {
+      "title": "Thông báo mới",
+      "body": "Chi tiết có trong ứng dụng"
+    }
+  }
+}

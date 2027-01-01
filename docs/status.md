@@ -209,6 +209,12 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   page: three questions in a bar, the number of games and their lit courts, a panel per sport, and motion loaded after the page.
   Saira and the flat colours are tokens for the app pages that follow. The sections are independent: the owner wants the page to
   read as one story later, with more sections after the city. Do not merge before the owner looked.
+- **Push to the mobile app** (`cccuong-jason/mobile-push`, ADR 0082, migrations 0080-0081). API, core and worker only.
+  - Channel `mobile_push` beside `web_push`; `POST /v1/me/devices`, `DELETE /v1/me/devices/{deviceId}` and
+    `POST /v1/me/devices/test`; FCM HTTP v1 for Android, iOS devices are stored only.
+  - Off until the owner sets `FCM_SERVICE_ACCOUNT_JSON`. The Vietnamese push texts need the owner's reading.
+  - Open: a player without a club has no API route that lists their notifications.
+
 - **Overture Places as a venue source** (`cccuong-jason/overture-places`, ADR 0073, migrations 0075-0076; the owner judges a
   sample first). A monthly import of names, phones and websites for seven sports, off and on
   probation: nothing of it is published. It only fills what no other source states, and it is one
@@ -867,6 +873,10 @@ These are outside the code and need the owner's accounts or authority:
     `deploy/selfhost/install.sh --workers-subdomain <sub>`, then fill `tunnel.env`, the Clerk
     keys (development instance until there is a domain) and the GitHub repository variables
     `NEXT_PUBLIC_*` (11.4), and `selfhost/pull-deploy.sh --force` (11.5).
+19. **Push to the mobile app** (ADR 0082): a Firebase project with the Android app in it, and a service account with the
+    role "Firebase Cloud Messaging API Admin"; its JSON on one line as `FCM_SERVICE_ACCOUNT_JSON` in `worker.env` and
+    `api.env`, before the app registers devices. Later an APNs account for iOS. Read the texts in
+    `packages/core/config/push-messages.vi.json`.
 
 ## Next
 

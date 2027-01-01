@@ -9,6 +9,7 @@ import {
 import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import {
+  mobileDevices,
   notificationDeliveries,
   notificationPreferences,
   notificationSettings,
@@ -21,6 +22,7 @@ import { matchAttendance, matchPosts } from '../../db/schema-matches'
 import { domainEvents, outboxPending } from '../../db/outbox-schema'
 import { clubMembers, clubs, notifications, users } from '../../db/schema'
 import { retryDelayMs } from '../domain/backoff'
+import { PUSH_PLATFORMS } from '../domain/devices'
 import { uuidv7 } from '../domain/ids'
 import { planEvent } from '../domain/planner'
 import { resolvePreferences, type ResolvedPreferences } from '../domain/preferences'
@@ -239,7 +241,7 @@ async function loadReachability(
 ): Promise<Map<string, Set<ExternalChannelKind>>> {
   const out = new Map<string, Set<ExternalChannelKind>>()
   if (userIds.length === 0) return out
-  const [contact, push] = await Promise.all([
+  const [contact, push, devices] = await Promise.all([
     tx
       .select({ id: users.id, email: users.email, phone: users.phoneNumber })
       .from(users)
@@ -248,6 +250,16 @@ async function loadReachability(
       .selectDistinct({ userId: pushSubscriptions.userId })
       .from(pushSubscriptions)
       .where(inArray(pushSubscriptions.userId, userIds)),
+    // Only phones a push can be sent to: an iPhone alone leaves the SMS going out at once.
+    tx
+      .selectDistinct({ userId: mobileDevices.userId })
+      .from(mobileDevices)
+      .where(
+        and(
+          inArray(mobileDevices.userId, userIds),
+          inArray(mobileDevices.platform, [...PUSH_PLATFORMS]),
+        ),
+      ),
   ])
   for (const u of contact) {
     const s = new Set<ExternalChannelKind>()
@@ -257,6 +269,7 @@ async function loadReachability(
     out.set(u.id, s)
   }
   for (const p of push) out.get(p.userId)?.add('web_push')
+  for (const d of devices) out.get(d.userId)?.add('mobile_push')
   return out
 }
 
