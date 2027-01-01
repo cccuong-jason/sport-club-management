@@ -139,6 +139,27 @@ test('the scroll opens one door after another, a press goes to one, and no words
   }
 })
 
+test('nothing shifts in the layout while the page scrolls by', async ({ page }) => {
+  await page.goto('/vi')
+  await expect(page.locator('.lp-waiting')).toBeAttached()
+  const shift = await page.evaluate(async () => {
+    let sum = 0
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as (PerformanceEntry & {
+        value: number
+        hadRecentInput: boolean
+      })[])
+        if (!e.hadRecentInput) sum += e.value
+    }).observe({ type: 'layout-shift', buffered: true })
+    for (let y = 0; y < document.body.scrollHeight; y += 120) {
+      scrollTo({ top: y, behavior: 'instant' })
+      await new Promise((r) => setTimeout(r, 25))
+    }
+    return sum
+  })
+  expect(shift).toBeLessThan(0.02)
+})
+
 test('without motion, and without code, everything stands open and can be read', async ({
   page,
   browser,

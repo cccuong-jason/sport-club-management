@@ -27,6 +27,14 @@ export function startFeatures(section: HTMLElement): { stop(): void } {
   const doors = [...section.querySelectorAll<HTMLElement>('[data-door]')]
   const more = doors.map((d) => d.querySelector<HTMLElement>('.lp-more')!)
   const names = doors.map((d) => d.querySelector<HTMLAnchorElement>('h3 a')!)
+  const list = section.querySelector('ul')!
+  /** The things' size in a closed door, as a share of the open one: both follow the window. */
+  const measure = () => {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+    const closed = (list.clientWidth - 3 * 0.875 * rem) / 6.7
+    const open = list.clientHeight - 17.75 * rem
+    section.style.setProperty('--small', clamp((0.96 * closed) / open, 0.3, 1.6).toFixed(3))
+  }
   const way = () => section.offsetHeight - innerHeight
   const top = () => section.getBoundingClientRect().top + scrollY
   let shown = -1
@@ -38,6 +46,7 @@ export function startFeatures(section: HTMLElement): { stop(): void } {
     doors.forEach((door, i) => {
       const w = clamp(1 - Math.abs(at - i), 0, 1)
       door.style.setProperty('--w', w.toFixed(4))
+      door.style.setProperty('--before', clamp(i - at, 0, 1).toFixed(4))
       door.toggleAttribute('data-moving', w > 0.01)
       // What is closed is out of the keyboard's way, and the browser's own search still finds it.
       if (w > 0.5) more[i]!.removeAttribute('hidden')
@@ -49,6 +58,7 @@ export function startFeatures(section: HTMLElement): { stop(): void } {
     shown = -1
     doors.forEach((door, i) => {
       door.style.removeProperty('--w')
+      door.style.removeProperty('--before')
       more[i]!.removeAttribute('hidden')
       names[i]!.removeAttribute('aria-expanded')
     })
@@ -77,6 +87,8 @@ export function startFeatures(section: HTMLElement): { stop(): void } {
   more.forEach((text, i) =>
     text.addEventListener('beforematch', () => go(i, 'instant'), { signal }),
   )
+  measure()
+  addEventListener('resize', measure, { passive: true, signal })
   const wake = onScroll(signal, draw)
   scenes.addEventListener('change', () => (scenes.matches ? wake() : still()), { signal })
   return {

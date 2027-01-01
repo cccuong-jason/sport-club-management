@@ -24,7 +24,9 @@ export function Strengths({
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [lines, setLines] = useState<(string | null)[]>(FIRST)
-  const at = useRef(0)
+  // The effects give from a timer: they read what stands there now.
+  const now = useRef(lines)
+  const oldest = useRef(0)
   // Before the code runs a press would do nothing.
   const [ready, setReady] = useState(false)
   useEffect(() => setReady(true), [])
@@ -34,21 +36,24 @@ export function Strengths({
       import('./effects/strengths').then(
         (m) => (section: HTMLElement, calm: boolean) =>
           m.startStrengths(section, calm, {
-            clear: () => setLines(Array<null>(ROOM).fill(null)),
+            clear: () => show(Array<null>(ROOM).fill(null)),
             give: (i) => give(FIRST[i]!),
           }),
       ),
     true,
   )
-  const give = (id: string) =>
-    setLines((now) => {
-      if (now.includes(id)) return now
-      const line = now.includes(null) ? now.indexOf(null) : at.current++ % ROOM
-      effects.current?.fly(id, line)
-      return now.map((old, i) => (i === line ? id : old))
-    })
+  const show = (next: (string | null)[]) => {
+    now.current = next
+    setLines(next)
+  }
+  const give = (id: string) => {
+    if (now.current.includes(id)) return
+    const line = now.current.includes(null) ? now.current.indexOf(null) : oldest.current++ % ROOM
+    show(now.current.map((old, i) => (i === line ? id : old)))
+    effects.current?.fly(id, line)
+  }
   const press = (id: string) =>
-    lines.includes(id) ? setLines(lines.map((old) => (old === id ? null : old))) : give(id)
+    now.current.includes(id) ? show(now.current.map((old) => (old === id ? null : old))) : give(id)
 
   return (
     <div ref={box} className="lp-strengths">

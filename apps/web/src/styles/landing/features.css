@@ -129,23 +129,77 @@
   }
 }
 
+/*
+ * The scroll moves the doors. Every door has its open size all the time and is only slid (`transform`) and cut
+ * (`clip-path`): a width that grows would move everything in it, and count as a layout shift. `--before` says how
+ * much of the open door stands before this one; `--cut` is what is cut off.
+ */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
   .lp-features {
     height: 470svh;
   }
   .lp-features ul {
-    display: flex;
+    --gap: 0.875rem;
+    --more: 2.7;
+    position: relative;
+    display: block;
     min-height: 0;
     flex: 1;
-    gap: 0.875rem;
     margin-top: clamp(4rem, 10svh, 6.5rem);
+    container-type: size;
   }
   .lp-features li {
-    height: auto;
-    flex: calc(1 + var(--w) * 2.7) 1 0;
+    --i: 0;
+    --before: 0;
+    --unit: calc((100cqw - 3 * var(--gap)) / (4 + var(--more)));
+    --cut: calc((1 - var(--w)) * var(--more) * var(--unit));
+    --at: calc(var(--i) * (var(--unit) + var(--gap)) + var(--before) * var(--more) * var(--unit));
+    --ground: 22.125rem;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc((1 + var(--more)) * var(--unit));
+    height: 100%;
+    background: none;
+    clip-path: inset(-7.5rem calc(var(--cut) - 3.75rem) 0 -3.75rem round 0 0 1.625rem 1.625rem);
+    transform: translateX(var(--at));
   }
   .lp-features li:not(:first-child) {
     --w: 0;
+    --before: 1;
+  }
+  .lp-features li:nth-child(2) {
+    --i: 1;
+  }
+  .lp-features li:nth-child(3) {
+    --i: 2;
+  }
+  .lp-features li:nth-child(4) {
+    --i: 3;
+  }
+  .lp-features .lp-place {
+    background: hsl(var(--door));
+    clip-path: inset(0 var(--cut) 0 0 round 1.625rem);
+  }
+  .lp-features .lp-place > img {
+    transform: translateX(calc(var(--cut) / -2));
+  }
+  .lp-features .lp-place > i {
+    transform: translateY(calc((1 - var(--w)) * 11rem));
+  }
+  /* `--small`: its size in a closed door, as a share of the open one (effects/features.ts). */
+  .lp-kit {
+    --box: calc(100cqh - 17.75rem);
+    left: 0;
+    width: var(--box);
+    max-width: none;
+    height: var(--box);
+    transform: translate(
+        calc((0.5 - var(--w) * 0.2) * (1 + var(--more) * var(--w)) * var(--unit) - var(--box) / 2),
+        calc((1 - var(--w)) * 11rem)
+      )
+      scale(calc(var(--small, 0.62) + (1 - var(--small, 0.62)) * var(--w)));
+    transform-origin: 50% 100%;
   }
   /* The whole closed door is there to press. */
   .lp-features h3 > a::before {
@@ -158,7 +212,8 @@
   }
   .lp-phone {
     visibility: hidden;
-    transform: translateY(calc((1 - var(--w)) * 190%)) rotate(calc((1 - var(--w)) * 14deg));
+    transform: translate(calc(var(--cut) * -1), calc((1 - var(--w)) * 190%))
+      rotate(calc((1 - var(--w)) * 14deg));
   }
   .lp-features li:is(:first-child:not([style]), [data-moving]) > .lp-phone {
     visibility: visible;
@@ -253,18 +308,52 @@
   }
 }
 @media (max-width: 56.25em) and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
+  .lp-features ul {
+    --gap: 0.5rem;
+    --more: 5.6;
+    margin-top: 0.875rem;
+  }
   .lp-features li {
-    height: auto;
-    flex: calc(1 + var(--w) * 5.6) 1 0;
+    --unit: calc((100cqh - 3 * var(--gap)) / (4 + var(--more)));
+    --open: calc((1 + var(--more) * var(--w)) * var(--unit));
+    width: 100%;
+    height: calc((1 + var(--more)) * var(--unit));
+    clip-path: inset(0 0 var(--cut) 0 round 1.125rem);
+    transform: translateY(var(--at));
+  }
+  .lp-features .lp-place {
+    clip-path: none;
+  }
+  .lp-features .lp-place > img {
+    transform: none;
+  }
+  .lp-features .lp-place > i {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(var(--open) * (1 - var(--w) * 0.74)),
+      0 calc(var(--open) * (1 - var(--w) * 0.58))
+    );
+    transform: none;
   }
   .lp-features h3 > a::before {
-    height: 12rem;
-    bottom: auto;
     top: -2.5rem;
+    bottom: auto;
     width: 120%;
+    height: 12rem;
+  }
+  .lp-more > .lp-btn {
+    transform: translateY(calc(var(--cut) * -1));
   }
   .lp-phone {
     transform: translateY(calc((1 - var(--w)) * 130%));
+  }
+  .lp-kit {
+    left: auto;
+    width: auto;
+    max-width: 56%;
+    height: 15rem;
+    transform: translate(calc((1 - var(--w)) * 190%), calc(var(--cut) * -1));
   }
 }
 @media (min-width: 37.5em) and (max-width: 56.25em) {
