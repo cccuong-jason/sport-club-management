@@ -17,16 +17,16 @@ import { formatLocalTime, parseLocalTime, type QuietWindow } from './time'
 type Matrix = Record<NotificationCategory, Record<ExternalChannelKind, boolean>>
 
 /**
- * What a user gets before choosing anything (ADR 0030): web push for everything, SMS for the
+ * What a user gets before choosing anything (ADR 0030, 0082): push for everything, in the browser and the app, SMS for the
  * critical messages of matches and reminders (the routing policy sends SMS for nothing
  * else), email off. Pairs outside the matrix (`isPreferencePair`) are always off.
  */
 export const DEFAULT_CHANNELS: Matrix = {
-  matches: { web_push: true, sms: true, email: false },
-  payments: { web_push: true, sms: false, email: false },
-  reminders: { web_push: true, sms: true, email: false },
-  venues: { web_push: true, sms: false, email: false },
-  club: { web_push: true, sms: false, email: false },
+  matches: { web_push: true, mobile_push: true, sms: true, email: false },
+  payments: { web_push: true, mobile_push: true, sms: false, email: false },
+  reminders: { web_push: true, mobile_push: true, sms: true, email: false },
+  venues: { web_push: true, mobile_push: true, sms: false, email: false },
+  club: { web_push: true, mobile_push: true, sms: false, email: false },
 }
 
 /** 22:00-07:00 local by default; users can change or remove it. */

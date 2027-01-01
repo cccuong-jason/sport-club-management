@@ -561,6 +561,20 @@
       "when": 1798663843012,
       "tag": "0079_player_strengths_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1798823044516,
+      "tag": "0080_mobile_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798823045663,
+      "tag": "0081_mobile_push_rls",
+      "breakpoints": true
     }
   ]
 }

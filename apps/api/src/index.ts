@@ -5,6 +5,7 @@ import {
   DatabaseStartupError,
   databaseRunner,
   describeConnection,
+  fcmClient,
   formatProblems,
   messengerFromEnv,
   reportServiceEnv,
@@ -135,6 +136,8 @@ serve(
         privateKey: process.env.VAPID_PRIVATE_KEY,
         subject: process.env.VAPID_SUBJECT,
       },
+      // The test push to the mobile app (ADR 0082); without it the test answers 503.
+      fcm: fcmClient({ serviceAccountJson: process.env.FCM_SERVICE_ACCOUNT_JSON }),
       // Shown in the inquiry agent's settings; the worker enforces it (ADR 0032).
       killSwitch: ['true', '1'].includes(process.env.INQUIRY_AGENT_KILL_SWITCH ?? ''),
       // Canonical URLs of SEO page payloads (ADR 0043); the web's public origin.

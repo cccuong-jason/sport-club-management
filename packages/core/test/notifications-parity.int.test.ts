@@ -6,6 +6,8 @@
 import {
   DeliveryErrorCode,
   DeliveryStatus,
+  DeviceLocale,
+  DevicePlatform,
   DomainEventCode,
   ExternalChannelKind,
   NotificationCategory,
@@ -53,6 +55,8 @@ test.each([
   ['notification_deliveries_error_ck', DeliveryErrorCode.options],
   ['notification_delivery_attempts_error_ck', DeliveryErrorCode.options],
   ['notification_rate_windows_channel_ck', ExternalChannelKind.options],
+  ['mobile_devices_platform_ck', DevicePlatform.options],
+  ['mobile_devices_locale_ck', DeviceLocale.options],
   ['scheduled_reminders_kind_ck', REMINDER_KINDS],
   ['sms_messages_purpose_ck', SmsPurpose.options],
   ['sms_messages_provider_ck', SmsProviderId.options],

@@ -76,7 +76,13 @@ const msg = (over: Partial<OutboundNotification> = {}): OutboundNotification => 
   criticality: 'normal',
   timeCritical: false,
   expiresAt: null,
-  recipient: { userId: 'u1', email: 'a@example.test', phone: '0912 345 678', push: [] },
+  recipient: {
+    devices: [],
+    userId: 'u1',
+    email: 'a@example.test',
+    phone: '0912 345 678',
+    push: [],
+  },
   ...over,
 })
 
@@ -126,12 +132,12 @@ describe('shared helpers', () => {
     expect(networkFailure('weird')).toEqual({ ok: false, code: 'network_error' })
   })
 
-  test('push TTL: a day by default, until expiry otherwise, at least a minute', () => {
+  test('push TTL: a day by default, until expiry otherwise, never past it', () => {
     const now = new Date('2027-03-01T00:00:00Z')
     expect(pushTtlSeconds(null, now)).toBe(86400)
     expect(pushTtlSeconds(new Date(now.getTime() + 3600_000), now)).toBe(3600)
     expect(pushTtlSeconds(new Date(now.getTime() + 5 * 86400_000), now)).toBe(86400)
-    expect(pushTtlSeconds(new Date(now.getTime() - 1000), now)).toBe(60)
+    expect(pushTtlSeconds(new Date(now.getTime() - 1000), now)).toBe(0)
   })
 })
 
@@ -145,7 +151,7 @@ describe('fake channels', () => {
     expect(await f.send(msg())).toEqual({ ok: true, providerMessageId: 'x' })
     expect(await f.send(msg())).toEqual({ ok: true, providerMessageId: 'fake-3' })
     expect(f.sent).toHaveLength(3)
-    expect(Object.keys(fakeChannels()).sort()).toEqual(['email', 'sms', 'web_push'])
+    expect(Object.keys(fakeChannels()).sort()).toEqual(['email', 'mobile_push', 'sms', 'web_push'])
   })
 })
 
@@ -172,7 +178,13 @@ describe('web push', () => {
       msg({
         timeCritical: true,
         expiresAt: new Date(Date.now() + 2 * 3600_000),
-        recipient: { userId: 'u', email: null, phone: null, push: [target('s1'), target('s2')] },
+        recipient: {
+          devices: [],
+          userId: 'u',
+          email: null,
+          phone: null,
+          push: [target('s1'), target('s2')],
+        },
       }),
     )
     expect(r).toMatchObject({
@@ -202,7 +214,13 @@ describe('web push', () => {
     const f = fixtureFetch({ status: 410 }, { status: 201 })
     const r = await webPushChannel({ ...cfg, fetch: f.fn }).send(
       msg({
-        recipient: { userId: 'u', email: null, phone: null, push: [target('old'), target('new')] },
+        recipient: {
+          devices: [],
+          userId: 'u',
+          email: null,
+          phone: null,
+          push: [target('old'), target('new')],
+        },
       }),
     )
     expect(r).toMatchObject({
@@ -216,7 +234,13 @@ describe('web push', () => {
     const f = fixtureFetch({ status: 404 }, { status: 410 })
     const r = await webPushChannel({ ...cfg, fetch: f.fn }).send(
       msg({
-        recipient: { userId: 'u', email: null, phone: null, push: [target('a'), target('b')] },
+        recipient: {
+          devices: [],
+          userId: 'u',
+          email: null,
+          phone: null,
+          push: [target('a'), target('b')],
+        },
       }),
     )
     expect(r).toMatchObject({
@@ -230,18 +254,28 @@ describe('web push', () => {
     const f = fixtureFetch({ status: 413 }, { status: 429, headers: { 'retry-after': '30' } })
     const r = await webPushChannel({ ...cfg, fetch: f.fn }).send(
       msg({
-        recipient: { userId: 'u', email: null, phone: null, push: [target('a'), target('b')] },
+        recipient: {
+          devices: [],
+          userId: 'u',
+          email: null,
+          phone: null,
+          push: [target('a'), target('b')],
+        },
       }),
     )
     expect(r).toMatchObject({ ok: false, code: 'rate_limited', retryAfterMs: 30_000 })
     const f2 = fixtureFetch({ status: 413 })
     const r2 = await webPushChannel({ ...cfg, fetch: f2.fn }).send(
-      msg({ recipient: { userId: 'u', email: null, phone: null, push: [target('a')] } }),
+      msg({
+        recipient: { devices: [], userId: 'u', email: null, phone: null, push: [target('a')] },
+      }),
     )
     expect(r2).toMatchObject({ ok: false, code: 'payload_too_large' })
     const f3 = fixtureFetch(new TypeError('fetch failed'))
     const r3 = await webPushChannel({ ...cfg, fetch: f3.fn }).send(
-      msg({ recipient: { userId: 'u', email: null, phone: null, push: [target('a')] } }),
+      msg({
+        recipient: { devices: [], userId: 'u', email: null, phone: null, push: [target('a')] },
+      }),
     )
     expect(r3).toMatchObject({ ok: false, code: 'network_error' })
   })
@@ -255,7 +289,7 @@ describe('web push', () => {
       auth: 'AAAA',
     }
     const r = await webPushChannel({ ...cfg, fetch: f.fn }).send(
-      msg({ recipient: { userId: 'u', email: null, phone: null, push: [bad] } }),
+      msg({ recipient: { devices: [], userId: 'u', email: null, phone: null, push: [bad] } }),
     )
     expect(r).toMatchObject({ ok: false, code: 'subscription_gone', goneSubscriptionIds: ['bad'] })
     const r2 = await webPushChannel({
@@ -263,7 +297,11 @@ describe('web push', () => {
       privateKey: 'nope',
       subject: 'mailto:x@y.z',
       fetch: f.fn,
-    }).send(msg({ recipient: { userId: 'u', email: null, phone: null, push: [target('a')] } }))
+    }).send(
+      msg({
+        recipient: { devices: [], userId: 'u', email: null, phone: null, push: [target('a')] },
+      }),
+    )
     expect(r2).toMatchObject({ ok: false, code: 'channel_not_configured' })
     expect(f.calls).toHaveLength(0)
   })
@@ -323,7 +361,7 @@ describe('web push hardening', () => {
       msg({
         messageKey: 'matchCancelled',
         criticality: 'critical',
-        recipient: { userId: 'u', email: null, phone: null, push: [target('a')] },
+        recipient: { devices: [], userId: 'u', email: null, phone: null, push: [target('a')] },
       }),
     )
     const h = f.calls[0]!.headers
@@ -338,14 +376,14 @@ describe('web push hardening', () => {
     await c.send(
       msg({
         criticality: 'low',
-        recipient: { userId: 'u', email: null, phone: null, push: [target('a')] },
+        recipient: { devices: [], userId: 'u', email: null, phone: null, push: [target('a')] },
       }),
     )
     expect(f.calls[0]!.headers).toMatchObject({ Urgency: 'low', TTL: 3 * 24 * 3600 })
     await c.send(
       msg({
         expiresAt: new Date(NOW.getTime() + 600_000),
-        recipient: { userId: 'u', email: null, phone: null, push: [target('b')] },
+        recipient: { devices: [], userId: 'u', email: null, phone: null, push: [target('b')] },
       }),
     )
     expect(f.calls[1]!.headers).toMatchObject({ Urgency: 'normal', TTL: 600 })
@@ -356,7 +394,7 @@ describe('web push hardening', () => {
     const r = await webPushChannel({ ...cfg, fetch: f.fn }).send(
       msg({
         notificationId: 'n'.repeat(MAX_PUSH_PAYLOAD_BYTES),
-        recipient: { userId: 'u', email: null, phone: null, push: [target('a')] },
+        recipient: { devices: [], userId: 'u', email: null, phone: null, push: [target('a')] },
       }),
     )
     expect(r).toEqual({ ok: false, code: 'payload_too_large' })
@@ -428,7 +466,13 @@ describe('SMS channel', () => {
     const off = smsChannel({ provider: { ...provider, configured: false } })
     expect(off.configured).toBe(false)
     expect(await off.send(sms())).toEqual({ ok: false, code: 'channel_not_configured' })
-    const who = (phone: string | null) => ({ userId: 'u', email: null, phone, push: [] })
+    const who = (phone: string | null) => ({
+      userId: 'u',
+      email: null,
+      phone,
+      push: [],
+      devices: [],
+    })
     expect(await c.send(sms({ recipient: who(null) }))).toEqual({ ok: false, code: 'no_address' })
     expect(await c.send(sms({ recipient: who('028 3822 1234') }))).toEqual({
       ok: false,
@@ -492,13 +536,17 @@ describe('email (Postmark templates)', () => {
     })
     const c = postmarkEmailChannel(cfg)
     expect(
-      await c.send(msg({ recipient: { userId: 'u', email: null, phone: null, push: [] } })),
+      await c.send(
+        msg({ recipient: { userId: 'u', email: null, phone: null, push: [], devices: [] } }),
+      ),
     ).toEqual({
       ok: false,
       code: 'no_address',
     })
     expect(
-      await c.send(msg({ recipient: { userId: 'u', email: 'nope', phone: null, push: [] } })),
+      await c.send(
+        msg({ recipient: { userId: 'u', email: 'nope', phone: null, push: [], devices: [] } }),
+      ),
     ).toEqual({
       ok: false,
       code: 'invalid_address',
@@ -585,6 +633,7 @@ describe('registry from the environment', () => {
     const { channels, describe: d, smsCaps } = channelsFromEnv({})
     expect(d).toEqual({
       web_push: false,
+      mobile_push: false,
       sms: false,
       smsDeliveryReports: false,
       smsPerUserPerDay: 4,
@@ -592,7 +641,7 @@ describe('registry from the environment', () => {
       email: false,
     })
     expect(smsCaps).toEqual({ perUserPerDay: 4, globalPerDay: 300 })
-    expect(Object.keys(channels).sort()).toEqual(['email', 'sms', 'web_push'])
+    expect(Object.keys(channels).sort()).toEqual(['email', 'mobile_push', 'sms', 'web_push'])
     for (const c of Object.values(channels)) {
       expect(await c.send(msg())).toEqual({ ok: false, code: 'channel_not_configured' })
     }
@@ -618,6 +667,7 @@ describe('registry from the environment', () => {
     const { describe: d, smsCaps } = channelsFromEnv(env)
     expect(d).toEqual({
       web_push: true,
+      mobile_push: false,
       sms: true,
       smsDeliveryReports: true,
       smsPerUserPerDay: 2,

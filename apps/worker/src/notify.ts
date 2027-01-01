@@ -3,6 +3,7 @@ import {
   channelsFromEnv,
   deliverDue,
   dispatchOutbox,
+  expireDevices,
   fireDueReminders,
   fireReminder,
   upcomingReminders,
@@ -20,7 +21,8 @@ import type { JobContext, JobHandler } from './scheduler'
  * - notify_dispatch drains the outbox into notifications, deliveries and
  *   reminders, and arms a delayed notify-reminder job per new reminder.
  * - notify_deliver sends due deliveries through the configured channels.
- * - notify_sweep fires reminders whose job was lost and re-arms upcoming ones.
+ * - notify_sweep fires reminders whose job was lost, re-arms upcoming ones and deletes devices
+ *   whose app has not been opened for 60 days (ADR 0082).
  * notify-reminder (one job per reminder, at its time) stays here: a cancelled or
  * late reminder is a no-op. Dispatch and deliver run on a cron floor (every
  * minute) and on an in-process tick that kicks their queues; the queues keep at
@@ -140,7 +142,7 @@ export function notifyHandlers(
         await upcomingReminders(db, new Date(at.getTime() + ARM_HORIZON_MS)),
       )
       if (fired.fired > 0) await deps.kick('notify_dispatch')
-      return { ...fired, armed }
+      return { ...fired, armed, devicesExpired: await expireDevices(db, at) }
     },
   }
 }

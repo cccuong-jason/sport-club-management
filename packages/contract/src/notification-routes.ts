@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { Id, Problem } from './common'
+import { DeviceInput, DeviceView } from './devices'
 import {
   MarkAllReadResponse,
   NotificationListQuery,
@@ -19,6 +20,7 @@ import { SmsWebhookAck, SmsWebhookParams, SmsWebhookQuery } from './sms'
 const ClubParams = z.object({ clubId: Id })
 const NotificationParams = z.object({ clubId: Id, notificationId: Id })
 const SubscriptionParams = z.object({ subscriptionId: Id })
+const DeviceParams = z.object({ deviceId: Id })
 const VenueFollowParams = z.object({ clubId: Id, venueId: Id })
 
 const problem = (description: string) => ({ description, schema: Problem })
@@ -137,12 +139,56 @@ export const notificationRoutes = {
       ...userProblems,
     },
   },
+  registerDevice: {
+    method: 'post',
+    path: '/v1/me/devices',
+    operationId: 'registerDevice',
+    summary:
+      'Register the installed app for push; send it again on every start and when the token or language changes',
+    tags: ['notifications'],
+    auth: 'user',
+    body: DeviceInput,
+    responses: {
+      201: { description: 'Registered for the caller', schema: DeviceView },
+      200: { description: 'Already registered; seen again', schema: DeviceView },
+      ...userProblems,
+    },
+  },
+  unregisterDevice: {
+    method: 'delete',
+    path: '/v1/me/devices/{deviceId}',
+    operationId: 'unregisterDevice',
+    summary: 'Remove one of the caller’s devices (on sign-out)',
+    tags: ['notifications'],
+    auth: 'user',
+    params: DeviceParams,
+    responses: {
+      204: { description: 'Removed' },
+      404: problem('Not found or not yours (`not_found`)'),
+      ...userProblems,
+    },
+  },
+  sendDeviceTestPush: {
+    method: 'post',
+    path: '/v1/me/devices/test',
+    operationId: 'sendDeviceTestPush',
+    summary: "Send a test notification to every one of the caller's devices now",
+    tags: ['notifications'],
+    auth: 'user',
+    responses: {
+      200: { description: 'What the push service answered', schema: PushTestResult },
+      409: problem('The caller has no device (`no_push_subscription`)'),
+      429: problem('Too many test pushes, browsers included (`too_many_requests`)'),
+      503: problem('No push service for any of the devices yet (`channel_not_configured`)'),
+      ...userProblems,
+    },
+  },
   acknowledgeNotification: {
     method: 'post',
     path: '/v1/clubs/{clubId}/notifications/{notificationId}/receipt',
     operationId: 'acknowledgeNotification',
     summary:
-      'The service worker showed this notification (idempotent); a pending SMS fallback is skipped',
+      'The service worker or the app showed this notification (idempotent); a pending SMS fallback is skipped',
     tags: ['notifications'],
     auth: 'user',
     params: NotificationParams,

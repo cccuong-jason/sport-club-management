@@ -24,6 +24,7 @@ import {
 } from '../src/db/player-card-schema'
 import { domainEvents } from '../src/db/outbox-schema'
 import * as m from '../src/matches/repository'
+import { registerDevice } from '../src/notifications'
 import { savePlayerPreferences } from '../src/player-preferences'
 import * as card from '../src/player-card/repository'
 import { withPlayerStats } from '../src/player-card/repository/tx'
@@ -918,7 +919,14 @@ describe('rebuild and erasure', () => {
   test('export holds everything about the player and nothing about raters', async () => {
     const u = C.players[1]!
     await savePlayerPreferences(t.db, me(u), { sports: ['tennis'], suitLevel: 2, figure: 4 })
+    const token = `phone-of-the-export:${'x'.repeat(40)}`
+    await registerDevice(t.db, me(u), { platform: 'ios', token, locale: 'vi' }, at(1590))
     const data = await card.exportPlayerData(t.db, me(u), at(1600))
+    const seen = at(1590).toISOString()
+    expect(data.devices).toEqual([
+      { platform: 'ios', locale: 'vi', createdAt: seen, lastSeenAt: seen },
+    ])
+    expect(JSON.stringify(data)).not.toContain(token)
     expect(data.profile.displayName).toBeTruthy()
     expect(data.consents.map((c) => c.action)).toEqual(['granted'])
     expect(data.preferences).toMatchObject({ sports: ['tennis'], suitLevel: 2, figure: 4 })

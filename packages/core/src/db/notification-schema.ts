@@ -17,6 +17,8 @@ import { jsonb } from './json'
 import {
   DeliveryErrorCode,
   DeliveryStatus,
+  DeviceLocale,
+  DevicePlatform,
   ExternalChannelKind,
   NotificationCategory,
   SMS_CATEGORIES,
@@ -31,7 +33,7 @@ import { domainEvents } from './outbox-schema'
  * CHECK constraints generated from the contract's Zod enums (parity test).
  *
  * - User-owned (RLS user_id = app_user_id()): notification_preferences,
- *   notification_settings, push_subscriptions.
+ *   notification_settings, push_subscriptions, mobile_devices.
  * - Club-owned (RLS club_id = app_club_id()): venue_follows.
  * - Worker-owned (scm_notifier only): notification_deliveries,
  *   notification_delivery_attempts (append-only), scheduled_reminders,
@@ -118,6 +120,34 @@ export const pushSubscriptions = pgTable(
     // Latest owner of an endpoint (send time) and lookup on unregister.
     index('push_subscriptions_endpoint_idx').on(t.endpoint, t.createdAt),
     check('push_subscriptions_endpoint_ck', sql`${t.endpoint} like 'https://%'`),
+  ],
+)
+
+/** Installed apps that get push messages (ADR 0082). */
+export const mobileDevices = pgTable(
+  'mobile_devices',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    platform: text('platform').$type<DevicePlatform>().notNull(),
+    /** The FCM registration token. Secret: whoever has it can take the device over. */
+    token: text('token').notNull(),
+    locale: text('locale').$type<DeviceLocale>().notNull(),
+    createdAt: ts('created_at').notNull().defaultNow(),
+    /** The app registers at every start; a device not seen for 60 days is deleted. */
+    lastSeenAt: ts('last_seen_at').notNull().defaultNow(),
+    lastSuccessAt: ts('last_success_at'),
+  },
+  (t) => [
+    // One owner per device, whoever registered it last.
+    unique('mobile_devices_token_key').on(t.token),
+    index('mobile_devices_user_idx').on(t.userId, t.lastSeenAt),
+    index('mobile_devices_seen_idx').on(t.lastSeenAt),
+    check('mobile_devices_platform_ck', sql.raw(`platform in (${list(DevicePlatform.options)})`)),
+    check('mobile_devices_locale_ck', sql.raw(`locale in (${list(DeviceLocale.options)})`)),
+    check('mobile_devices_token_ck', sql`char_length(${t.token}) between 20 and 1024`),
   ],
 )
 
