@@ -23,7 +23,7 @@ import {
   registerPushSubscription,
   sendTestPush,
   smsChannel,
-  WebPushNotConfiguredError,
+  PushNotConfiguredError,
   type ChannelRegistry,
   type FetchLike,
 } from '../src/notifications'
@@ -379,7 +379,7 @@ describe('test push', () => {
 
   test('refused without VAPID keys or without a subscription', async () => {
     await expect(sendTestPush(t.db, { userId: alice }, {})).rejects.toBeInstanceOf(
-      WebPushNotConfiguredError,
+      PushNotConfiguredError,
     )
     const err = await sendTestPush(t.db, { userId: dave }, cfg()).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(NotificationError)
@@ -449,6 +449,6 @@ describe('test push', () => {
         { userId: alice },
         { publicKey: 'x', privateKey: 'y', subject: 'mailto:a@b.c' },
       ),
-    ).rejects.toBeInstanceOf(WebPushNotConfiguredError)
+    ).rejects.toBeInstanceOf(PushNotConfiguredError)
   })
 })

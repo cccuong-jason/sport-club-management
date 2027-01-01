@@ -1,7 +1,7 @@
 import type { PgBoss } from 'pg-boss'
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import type { JobName } from '@scm/contract'
-import { fakeChannels, type Database } from '@scm/core'
+import { fakeChannels, registerDevice, schema, type Database } from '@scm/core'
 import { migratePglite } from '@scm/core/migrate'
 import { openPglite } from '@scm/core/pglite'
 import { NOTIFY_QUEUES, notifyHandlers, startNotifications } from '../src/notify'
@@ -85,9 +85,37 @@ describe('notify handlers', () => {
       capped: 0,
       rateLimited: 0,
     })
-    expect(await h.notify_sweep(ctx())).toEqual({ fired: 0, skipped: 0, armed: 0 })
+    expect(await h.notify_sweep(ctx())).toEqual({
+      fired: 0,
+      skipped: 0,
+      armed: 0,
+      devicesExpired: 0,
+    })
     expect(kicked).toEqual([])
     expect(sent).toEqual([])
+  })
+
+  test('the sweep deletes devices whose app was not opened for 60 days (ADR 0082)', async () => {
+    const [u] = await db
+      .insert(schema.users)
+      .values({ name: 'Phone', email: 'phone@example.test' })
+      .returning({ id: schema.users.id })
+    const ago = (days: number) => new Date(NOW.getTime() - days * 86_400_000)
+    for (const [name, days] of [
+      ['old', 61],
+      ['used', 59],
+    ] as const) {
+      const token = `${name}:${'t'.repeat(40)}`
+      await registerDevice(
+        db,
+        { userId: u!.id },
+        { platform: 'android', token, locale: 'vi' },
+        ago(days),
+      )
+    }
+    const h = notifyHandlers(db, fakeBoss().boss, { kick: async () => {} })
+    expect(await h.notify_sweep(ctx())).toMatchObject({ devicesExpired: 1 })
+    expect(await h.notify_sweep(ctx())).toMatchObject({ devicesExpired: 0 })
   })
 
   test('a run whose lease is already lost does no batch', async () => {

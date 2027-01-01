@@ -40,6 +40,7 @@ describe('worker env', () => {
       limits: { maxPagesPerRun: 500, maxLlmTokensPerRun: 300_000, runDeadlineMinutes: 180 },
       notifications: {
         web_push: false,
+        mobile_push: false,
         sms: false,
         smsDeliveryReports: false,
         smsPerUserPerDay: 4,
@@ -126,6 +127,8 @@ describe('worker env', () => {
       POSTMARK_SERVER_TOKEN: SECRET,
       NOTIFY_EMAIL_FROM: 'noreply@example.test',
       VAPID_PRIVATE_KEY: SECRET,
+      // Not a key file: push to the app stays off, and the worker starts all the same.
+      FCM_SERVICE_ACCOUNT_JSON: `{"private_key":"${SECRET}"}`,
       SEO_REVALIDATE_URL: 'https://web.example.test/api/revalidate',
       SEO_REVALIDATE_SECRET: `${SECRET}-long-enough-0123456789`,
     })
@@ -144,6 +147,7 @@ describe('worker env', () => {
     expect(d.venueMessenger).toBe(true)
     expect(d.notifications).toEqual({
       web_push: false,
+      mobile_push: false,
       sms: true,
       smsDeliveryReports: true,
       smsPerUserPerDay: 4,
