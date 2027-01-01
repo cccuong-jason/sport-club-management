@@ -49,6 +49,11 @@ export type NotificationRule<C extends DomainEventCode = DomainEventCode> = {
    * and a captain's duties (confirming the result, disputes, deposits).
    */
   mutedForAbsent?: true
+  /**
+   * A reminder of a game (ADR 0086): only to the host and who holds a confirmed place, once per
+   * person, and only while the game is on at the time it names.
+   */
+  onlyWhileComing?: true
   /** Goes out during quiet hours (deadline reminders, a cancellation hours before kick-off). */
   timeCritical: (p: DomainEventParamsOf<C>, now: Date) => boolean
   /** May be folded into a summary with other updates of the same category. */
@@ -208,6 +213,19 @@ const GAME_RULES_BY_CODE: { [C in GameCode]: NotificationRule<C> } = {
     expiresAt: (p) => new Date(p.startsAt),
     messageKey: () => 'gamePaymentReminder',
     params: (p) => ({ ...gameParams(p), amount: p.amount, paymentRef: p.paymentRef }),
+  }),
+  // `reminders`, like `match.starting_soon`: sent by the clock, not because somebody did something.
+  // It is timed to avoid the night, so a person's own quiet hours hold it like any other message.
+  'game.starting_soon': gameRule({
+    code: 'game.starting_soon',
+    category: 'reminders',
+    type: 'info',
+    onlyWhileComing: true,
+    timeCritical: never,
+    digestible: false,
+    expiresAt: (p) => new Date(p.startsAt),
+    messageKey: () => 'gameStartingSoon',
+    params: (p) => gameParams(p),
   }),
 }
 
@@ -530,5 +548,6 @@ export const RULE_MESSAGE_KEYS = [
   'gameChanged',
   'gameCancelled',
   'gamePaymentReminder',
+  'gameStartingSoon',
   'digest',
 ] as const

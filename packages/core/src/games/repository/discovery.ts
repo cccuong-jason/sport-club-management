@@ -175,6 +175,7 @@ function rowOf(r: RawGame): GameRow {
     requestCount: 0,
     slotTaken: json(r.slot_taken),
     memberIds: [],
+    reminderAt: null,
     cancelNote: null,
     lockedAt: null,
     cancelledAt: null,
