@@ -1,7 +1,6 @@
 import type { getTranslations } from 'next-intl/server'
 import type { GamePublic } from '@scm/contract'
-import { factsOf, levelOf, levelWords, type MatchT } from '@/components/match/card-text'
-import { fromGame } from '@/components/match/data'
+import type { MatchT } from '@/components/match/card-text'
 import { placeOf } from '@/lib/cities'
 import { districtNumber, formatDayMonth, formatTime, formatWeekday, isSport } from '@/lib/format'
 import { vnDayKey } from '@/lib/games-map'
@@ -9,8 +8,8 @@ import { dayWord } from '@/lib/kickoff'
 import type { GameView } from './view'
 
 /*
- * A public game in the words the landing needs (ADR 0063), written on the server: the page sends
- * these few strings and no translation code, and nothing of a game that is not shown.
+ * A public game in the words the landing needs (ADR 0063, 0081), written on the server: the page sends
+ * these few strings and no translation code. Who opened it and what they wrote stay out.
  */
 
 type SportsT = Awaited<ReturnType<typeof getTranslations<'Sports'>>>
@@ -19,45 +18,29 @@ export function toView(
   game: GamePublic,
   { t, tSports, locale, now }: { t: MatchT; tSports: SportsT; locale: string; now: Date },
 ): GameView {
-  const d = fromGame(game)
-  const time = formatTime(d.startsAt, locale)
-  const date = `${formatWeekday(d.startsAt, locale)} ${formatDayMonth(d.startsAt, locale)}`
-  const word = dayWord(d.startsAt, now)
-  const when = word ? t(`day.${word}`) : date
-  const number = d.venue.district && districtNumber(d.venue.district)
-  const title = d.note ?? t(`titles.${d.format}`, { host: d.hostName })
-  const { city, area } = placeOf(d.venue)
+  const { venue, sport } = game
+  const startsAt = new Date(game.startsAt)
+  const word = dayWord(startsAt, now)
+  const number = venue.district && districtNumber(venue.district)
+  const { city, area } = placeOf(venue)
   return {
-    id: d.id,
-    sport: d.sport,
+    id: game.id,
+    sport,
     // Core's list has sports the older `isSport` does not name.
-    sportName: isSport(d.sport) || d.sport === 'table_tennis' ? tSports(d.sport) : d.sport,
+    sportName: isSport(sport) || sport === 'table_tennis' ? tSports(sport) : sport,
     startsAt: game.startsAt,
-    day: vnDayKey(d.startsAt),
-    levelMin: d.levelMin,
-    levelMax: d.levelMax,
-    at: d.venue.location,
+    day: vnDayKey(startsAt),
+    levelMin: game.levelMin,
+    levelMax: game.levelMax,
+    at: venue.location,
     area,
     city,
-    time,
-    when,
-    title,
-    venue: d.venue.name || t('venueTbc'),
-    district: number ? t('district', { number }) : d.venue.district,
-    taken: d.slotsFilled,
-    capacity: game.capacity,
+    time: formatTime(startsAt, locale),
+    when: word
+      ? t(`day.${word}`)
+      : `${formatWeekday(startsAt, locale)} ${formatDayMonth(startsAt, locale)}`,
+    district: number ? t('district', { number }) : venue.district,
+    left: game.placesLeft,
     asks: game.joinMode === 'request',
-    level: levelOf(d, t),
-    levelWords: levelWords(d, t),
-    facts: factsOf(
-      {
-        kind: t(`formats.${d.format}`),
-        fillIn: d.format === 'fill_in',
-        openPositions: d.openPositions,
-        hostReliability: d.hostReliability,
-      },
-      t,
-    ),
-    label: t('label', { title, when: `${date} ${time}` }),
   }
 }

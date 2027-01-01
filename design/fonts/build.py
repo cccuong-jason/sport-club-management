@@ -3,9 +3,9 @@
   pip install fonttools brotli
   python design/fonts/build.py <folder with the TTF files> apps/web/src/styles/fonts [face ...]
 
-The TTF files are Nunito[wght].ttf, BeVietnamPro-{Regular,Medium,SemiBold,Bold}.ttf and
-IBMPlexSansCondensed-{Medium,SemiBold}.ttf from https://github.com/google/fonts (ofl/nunito,
-ofl/bevietnampro, ofl/ibmplexsanscondensed). Each weight becomes two files: Latin with Vietnamese,
+The TTF files are Nunito[wght].ttf, BeVietnamPro-{Regular,Medium,SemiBold,Bold}.ttf,
+IBMPlexSansCondensed-{Medium,SemiBold}.ttf and Saira-Italic[wdth,wght].ttf from
+https://github.com/google/fonts (ofl/nunito, ofl/bevietnampro, ofl/ibmplexsanscondensed, ofl/saira). Each weight becomes two files: Latin with Vietnamese,
 and `-ext` with the other Latin letters. `fonts.css` declares the same ranges. The files are cached
 for a year: a new build gets a new VERSION, here and in fonts.css.
 
@@ -55,7 +55,10 @@ FACES = {
     "be-vietnam-pro-700": "BeVietnamPro-Bold.ttf",
     "info-condensed-500": "IBMPlexSansCondensed-Medium.ttf",
     "info-condensed-600": "IBMPlexSansCondensed-SemiBold.ttf",
+    "saira-900-italic": "Saira-Italic[wdth,wght].ttf",
 }
+# What the design uses of a variable font: a range, or one value, which makes it a plain font.
+AXES = {"nunito-800-900": {"wght": (800, 900)}, "saira-900-italic": {"wght": 900, "wdth": 100}}
 RENAMED = {"info-condensed-500": "Medium", "info-condensed-600": "SemiBold"}
 
 
@@ -77,13 +80,15 @@ def rename(font: TTFont, style: str) -> None:
         names.setName(text, number, 3, 1, 0x409)
 
 
-def cut(source: Path, letters: set[int], target: Path, style: str | None = None) -> None:
+def cut(
+    source: Path, letters: set[int], target: Path, style: str | None = None, axes: dict | None = None
+) -> None:
     font = TTFont(source)
     if style:
         rename(font, style)
-    if "fvar" in font:
-        # Only the two weights the design uses. Saved and read again: the subsetter needs whole tables.
-        instancer.instantiateVariableFont(font, {"wght": (800, 900)}, inplace=True)
+    if axes:
+        # Saved and read again: the subsetter needs whole tables.
+        instancer.instantiateVariableFont(font, axes, inplace=True)
         buffer = BytesIO()
         font.save(buffer)
         buffer.seek(0)
@@ -104,5 +109,5 @@ source, target = Path(sys.argv[1]), Path(sys.argv[2])
 wanted = sys.argv[3:] or list(FACES)  # name faces to build only those
 for name in wanted:
     ttf = FACES[name]
-    cut(source / ttf, MAIN, target / f"{name}.{VERSION}.woff2", RENAMED.get(name))
-    cut(source / ttf, EXT, target / f"{name}-ext.{VERSION}.woff2", RENAMED.get(name))
+    cut(source / ttf, MAIN, target / f"{name}.{VERSION}.woff2", RENAMED.get(name), AXES.get(name))
+    cut(source / ttf, EXT, target / f"{name}-ext.{VERSION}.woff2", RENAMED.get(name), AXES.get(name))

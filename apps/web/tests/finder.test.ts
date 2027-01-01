@@ -18,7 +18,7 @@ import {
   type Choices,
   type Findable,
 } from '@/lib/finder'
-import { daysWith, weeksOf } from '@/lib/finder-calendar'
+import { daysWith } from '@/lib/finder-calendar'
 import { finderDays } from '@/lib/finder-days'
 import { dateStrip, dayWindow } from '@/lib/games-map'
 import { returnPath } from '@/lib/return-path'
@@ -279,17 +279,6 @@ describe('counts are never wrong', () => {
 })
 
 describe('the calendar', () => {
-  test('whole weeks from Monday, five or six of them', () => {
-    const december = weeksOf('2026-12')
-    expect(december).toHaveLength(5)
-    expect(december[0]!.slice(0, 2)).toEqual([null, '2026-12-01'])
-    // The first of January 2027 is a Friday, the 31st a Sunday.
-    expect(weeksOf('2027-01')[0]!.indexOf('2027-01-01')).toBe(4)
-    expect(weeksOf('2027-01').at(-1)!.at(-1)).toBe('2027-01-31')
-    expect(weeksOf('2027-02')).toHaveLength(4)
-    expect(weeksOf('2027-05')).toHaveLength(6)
-    expect(weeksOf('2028-02').flat().filter(Boolean)).toHaveLength(29)
-  })
   test('a day is marked by the sport of its first game that suits the other choices', () => {
     const games = [
       game('late', { startsAt: '2026-12-25T14:00:00Z' }),

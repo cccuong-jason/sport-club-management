@@ -31,6 +31,7 @@
  *   brand-*  the brand's own colours (ADR 0061), the same in both themes: this tomato for bands and
  *            the logo tile only (the main button is the deeper `main`); on it ink is text, cream only the
  *            giant score (3:1).
+ *   flat-*, wall-*  the common flat style of the landing (ADR 0081), the same in both themes
  *   wards-*, person-*  the plain maps of wards and the shirts on them (ADR 0077)
  *   map-*    the Games map's base style (land, water, roads, labels) and the player's dot;
  *            read at runtime by lib/map-style.ts (ADR 0055)
@@ -289,6 +290,36 @@
   --medal-green: 98.2 52% 61.6%;
   --medal-green-shade: 101 43% 46.1%;
   --medal-ribbon-shade: 12.1 80.3% 43.7%;
+
+  /* the common flat style (ADR 0081), the same in both themes: three hard tones, no gradients. `flat-sand` is
+     the light ground; the main action is `main`. `flat-room` and `flat-night` lie behind the two scenes,
+     `flat-bar` is a quiet part of the ink bar, `flat-number` a number on a shirt, `flat-window` a lit window;
+     `wall-*` is the changing room's wall in the colour of a sport's court. */
+  --flat-pitch: 130.4 54.7% 26.9%;
+  --flat-pitch-deep: 125.2 50% 18%;
+  --flat-tomato: 11.7 81.7% 50.8%;
+  --flat-main-deep: 12.3 89.7% 38.2%;
+  --flat-sun: 43.7 100% 56.1%;
+  --flat-blue: 216 68.3% 35.9%;
+  --flat-sand: 47.1 37.8% 85.5%;
+  --flat-paper: 46.7 100% 98.2%;
+  --flat-ink: 151.6 37.3% 10%;
+  --flat-slate: 140 9% 32.7%;
+  --flat-bar: 143.5 21.1% 21.4%;
+  --flat-bar-hover: 143.6 18.7% 29.4%;
+  --flat-night: 150 60% 5.9%;
+  --flat-room: 152.3 68.4% 3.7%;
+  --flat-shade: 26.8 76% 9.8%;
+  --flat-number: 125.1 48.8% 23.7%;
+  --flat-window: 42.2 100% 78.8%;
+  --wall-football: 130.4 54.7% 26.9%;
+  --wall-badminton: 10.1 73.2% 38%;
+  --wall-pickleball: 216 68.3% 35.9%;
+  --wall-basketball: 253.4 39.6% 37.6%;
+  --wall-tennis: 170.8 68% 24.5%;
+  --wall-volleyball: 33.2 72.8% 37.5%;
+  --wall-futsal: 24.7 65.7% 35.5%;
+  --wall-table-tennis: 214.3 61.1% 29.2%;
 
   /* state plates: an answer given or a place held, something to do, cancelled */
   --plate-on: 101.8 65.1% 83.1%;

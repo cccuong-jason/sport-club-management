@@ -1,0 +1,492 @@
+/* The landing's changing room with its three questions (ADR 0081; components/landing/Hero, Scene, effects/room.ts). */
+
+.lp-room {
+  display: flex;
+  min-height: max(100svh, 660px);
+  flex-direction: column;
+  padding: max(15.5svh, 5.5rem) var(--lp-edge) 2rem;
+  user-select: none;
+  background: hsl(var(--flat-room));
+  /* A ball is pulled sideways; up and down stays the page's. */
+  touch-action: pan-y;
+}
+.lp-room[data-sport='football'] {
+  --wall: var(--wall-football);
+}
+.lp-room[data-sport='badminton'] {
+  --wall: var(--wall-badminton);
+}
+.lp-room[data-sport='pickleball'] {
+  --wall: var(--wall-pickleball);
+}
+.lp-room[data-sport='basketball'] {
+  --wall: var(--wall-basketball);
+}
+.lp-room[data-sport='tennis'] {
+  --wall: var(--wall-tennis);
+}
+.lp-room[data-sport='volleyball'] {
+  --wall: var(--wall-volleyball);
+}
+.lp-room[data-sport='futsal'] {
+  --wall: var(--wall-futsal);
+}
+.lp-room[data-sport='table_tennis'] {
+  --wall: var(--wall-table-tennis);
+}
+
+/* ---- the words --------------------------------------------------------------------------------------- */
+
+.lp-room .lp-say {
+  width: fit-content;
+  margin-bottom: auto;
+  pointer-events: none;
+}
+.lp-room h1 {
+  width: max-content;
+  max-width: 100%;
+  font-size: clamp(min(4rem, 8vw), 7.1vw, 8rem);
+  transform-origin: 0 100%;
+  animation: lp-slide 0.5s cubic-bezier(0.15, 1.3, 0.4, 1) 0.1s backwards;
+}
+/* Never hidden on the way in: the headline is the first thing painted. */
+@keyframes lp-slide {
+  from {
+    transform: translateX(-2.5rem) skewX(-16deg);
+  }
+}
+.lp-room .lp-say > p {
+  max-width: 25ch;
+  margin-top: 1.375rem;
+  font-size: 1.25rem;
+}
+
+/* ---- the scene -------------------------------------------------------------------------------------- */
+
+.lp-room .lp-stage {
+  --gx: 1483;
+  --gy: 576;
+  --spot: 1900;
+}
+.lp-back,
+.lp-lit,
+.lp-paint {
+  position: absolute;
+  inset: 0;
+}
+.lp-back {
+  transform: scale(1.015);
+}
+/* The lit room shows where the brushed light falls. */
+.lp-lit {
+  mask: url('/landing/brush-spot.v1.webp') no-repeat;
+  mask-position: calc((var(--gx) - var(--spot) * var(--field) / 2) * var(--u))
+    calc((var(--gy) - var(--spot) * var(--field) / 2) * var(--u));
+  mask-size: calc(var(--spot) * var(--field) * var(--u)) calc(var(--spot) * var(--field) * var(--u));
+  animation: lp-lamps 0.33s step-end 0.14s backwards;
+}
+@keyframes lp-lamps {
+  from {
+    opacity: 0.5;
+  }
+  21% {
+    opacity: 0.1;
+  }
+  45% {
+    opacity: 0.8;
+  }
+  64% {
+    opacity: 0.25;
+  }
+}
+.lp-paint {
+  background-color: hsl(var(--wall, 0 0% 0% / 0));
+  mix-blend-mode: color;
+  opacity: 0.84;
+  clip-path: polygon(
+    0 0,
+    calc(815 * var(--u)) 0,
+    calc(815 * var(--u)) calc(848 * var(--u)),
+    0 calc(848 * var(--u))
+  );
+  mask: url('/landing/brush-wipe.v1.webp') calc(-640 * var(--u)) 0 / calc(3200 * var(--u)) 100%
+    no-repeat;
+}
+.lp-shirt {
+  --x: var(--x-wide);
+  --y: var(--y-wide);
+  --w: var(--w-wide);
+  --h: var(--h-wide);
+  --hx: var(--hx-wide);
+  --hy: var(--hy-wide);
+  --cx: var(--cx-wide);
+  --cy: var(--cy-wide);
+  --nw: 288.5;
+  position: absolute;
+  top: calc(var(--y) * var(--u));
+  left: calc(var(--x) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  filter: brightness(0.75);
+  transform-origin: calc(var(--hx) * var(--u)) calc(var(--hy) * var(--u));
+}
+.lp-shirt[data-waiting] {
+  filter: none;
+}
+.lp-number {
+  position: absolute;
+  top: calc((var(--cy) - var(--nw) * 0.27) * var(--u));
+  left: calc((var(--cx) - var(--nw) / 2) * var(--u));
+  width: calc(var(--nw) * var(--u));
+  overflow: visible;
+  mix-blend-mode: multiply;
+}
+.lp-number > path {
+  fill: none;
+  stroke: hsl(var(--flat-number));
+  stroke-width: 6.5;
+}
+.lp-ball,
+.lp-shade {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.lp-ball {
+  cursor: grab;
+}
+.lp-ball:active {
+  cursor: grabbing;
+}
+.lp-shade {
+  background: hsl(var(--flat-shade));
+  border-radius: 50%;
+}
+.lp-close {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* ---- the bar ------------------------------------------------------------------------------------------ */
+
+.lp-bar {
+  --cut: 1.5rem;
+  position: relative;
+  z-index: 6;
+  display: flex;
+  min-height: 5.5rem;
+  margin-top: 2rem;
+  color: hsl(var(--flat-ink));
+}
+.lp-bar::before {
+  position: absolute;
+  background: hsl(var(--flat-paper));
+  content: '';
+  inset: 0;
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+.lp-part {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  margin-right: calc(-1 * var(--cut));
+}
+/* The answers are placed by the bar, not by their question. */
+.lp-part:not([open]) > .lp-pop {
+  display: none !important;
+}
+.lp-part > summary {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.5rem 2.125rem 0.5rem 2.875rem;
+  cursor: pointer;
+  list-style: none;
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+  transition: background 0.15s;
+}
+.lp-part > summary::-webkit-details-marker {
+  display: none;
+}
+.lp-part > summary > small {
+  font-size: 0.875rem;
+  color: hsl(var(--flat-slate));
+}
+.lp-part > summary > strong {
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.5625rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.lp-part > summary:hover,
+.lp-part[open] > summary {
+  background: hsl(var(--flat-sun));
+}
+.lp-part > summary:hover > small,
+.lp-part[open] > summary > small {
+  color: inherit;
+}
+.lp-go {
+  position: relative;
+  display: grid;
+  flex: 0 0 15.625rem;
+  place-items: center;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.6875rem;
+  font-style: italic;
+  font-weight: 900;
+  color: hsl(var(--on-art));
+  background: hsl(var(--main));
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+  transition: background 0.15s;
+}
+.lp-go:hover {
+  background: hsl(var(--flat-main-deep));
+}
+
+.lp-pop {
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  left: 0;
+  display: flex;
+  max-width: 100%;
+  max-height: max(9rem, 100svh - 14rem);
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: hsl(var(--flat-paper));
+  border-radius: 1.125rem;
+  animation: lp-up 0.22s cubic-bezier(0.2, 1.2, 0.3, 1);
+}
+@keyframes lp-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.125rem);
+  }
+}
+.lp-pop :is(a, button) {
+  position: relative;
+  display: grid;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.875rem;
+  place-content: center;
+  justify-items: center;
+  font-weight: 600;
+  text-align: center;
+  border-radius: 0.75rem;
+}
+.lp-pop :is(a, button):hover,
+.lp-pop [aria-current],
+.lp-pop [aria-pressed='true'] {
+  background: hsl(var(--flat-sun));
+}
+.landing-page .lp-pop :is(a, button):focus-visible {
+  outline-color: hsl(var(--flat-ink));
+  outline-offset: -3px;
+}
+.lp-pop img {
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 0.25rem;
+  transition: transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.lp-pop a:hover > img {
+  transform: translateY(-10px) rotate(24deg) scale(1.22);
+}
+.lp-part[data-part='day'] .lp-pop a {
+  min-width: 5rem;
+}
+.lp-part[data-part='day'] b {
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.875rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.1;
+}
+/* A day without a game yet can still be asked for. */
+.lp-pop [data-free]:not([aria-current], :hover) {
+  color: hsl(var(--flat-slate));
+}
+.lp-part[data-part='area'] .lp-pop {
+  display: grid;
+  width: min(100%, 54rem);
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+.lp-part[data-part='area'] .lp-pop > :is(p, .lp-cities) {
+  grid-column: 1 / -1;
+}
+.lp-part[data-part='area'] .lp-pop > p:empty {
+  display: none;
+}
+.lp-part[data-part='area'] .lp-pop > p {
+  padding: 0.25rem 0.875rem;
+}
+.lp-part[data-part='area'] .lp-pop > p > a {
+  display: inline-grid;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lp-part[data-part='area'] .lp-pop > :not(.lp-cities) {
+  min-height: 2.75rem;
+}
+.lp-cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.lp-cities > a {
+  min-height: 3rem;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 900;
+}
+
+/* ---- narrow: the bar becomes a panel -------------------------------------------------------------------- */
+
+@media (max-width: 56.25em) {
+  .lp-room {
+    padding: 4.5rem 0.625rem 0.625rem;
+  }
+  .lp-room .lp-say {
+    padding-left: 0.375rem;
+  }
+  .lp-bar {
+    min-height: 0;
+    flex-wrap: wrap;
+    padding: 0.5rem;
+    background: hsl(var(--flat-paper));
+    border-radius: 1.125rem;
+  }
+  .lp-bar::before {
+    display: none;
+  }
+  .lp-part {
+    flex: 1 1 30%;
+    margin: 0;
+  }
+  .lp-part > summary {
+    justify-content: flex-start;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.625rem;
+    clip-path: none;
+  }
+  .lp-part > summary > small {
+    font-size: 0.8125rem;
+  }
+  .lp-part > summary > strong {
+    font-size: 1.125rem;
+  }
+  .lp-go {
+    --cut: 0.9375rem;
+    flex: 1 0 100%;
+    min-height: 3.625rem;
+    margin-top: 0.375rem;
+    font-size: 1.5rem;
+  }
+  .lp-pop {
+    right: 0;
+  }
+  .lp-part[data-part='sport'] .lp-pop {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  }
+  .lp-part[data-part='day'] .lp-pop {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+  }
+  .lp-part[data-part='area'] .lp-pop {
+    width: auto;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  }
+  .lp-part[data-part='day'] .lp-pop a {
+    min-width: 0;
+  }
+  .lp-pop :is(a, button) {
+    padding: 0.375rem 0.25rem;
+    font-size: 0.9375rem;
+  }
+  .lp-pop img {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .lp-cities > a {
+    padding-inline: 0.75rem;
+    font-size: 1.125rem;
+  }
+}
+/* Large text on a wide screen: more of the plain wall stays behind it. */
+@media (max-width: 46em) and (min-aspect-ratio: 1.0001) {
+  .lp-room .lp-scene {
+    --ax: 0.2;
+  }
+}
+@media (max-width: 22em) {
+  .lp-part > summary {
+    padding-inline: 0.25rem;
+  }
+  .lp-part > summary > strong {
+    font-size: 1rem;
+  }
+}
+/* Very large text on a small screen: one question per row, its answers under it. */
+@media (max-width: 17em) {
+  .lp-part {
+    flex-basis: 100%;
+    flex-direction: column;
+  }
+  .lp-pop {
+    position: static;
+    max-height: none;
+    padding-inline: 0;
+  }
+}
+@media (max-width: 56.25em) and (max-aspect-ratio: 1) {
+  .lp-room .lp-scene {
+    --ay: 0.62;
+  }
+  .lp-room .lp-stage {
+    --pw: 877.5;
+    --ph: 1650;
+    --gx: 438.8;
+    --gy: 1041;
+    --spot: 1500;
+  }
+  .lp-room h1 {
+    font-size: min(3.375rem, 13.8vw);
+    line-height: 0.98;
+  }
+  .lp-room .lp-say > p {
+    display: none;
+  }
+  .lp-paint {
+    clip-path: polygon(0 0, 100% 0, 100% calc(488 * var(--u)), 0 calc(488 * var(--u)));
+  }
+  .lp-shirt {
+    --x: var(--x-tall);
+    --y: var(--y-tall);
+    --w: var(--w-tall);
+    --h: var(--h-tall);
+    --hx: var(--hx-tall);
+    --hy: var(--hy-tall);
+    --cx: var(--cx-tall);
+    --cy: var(--cy-tall);
+    --nw: 271.9;
+  }
+}
+@media (min-width: 37.5em) and (max-width: 56.25em) and (max-aspect-ratio: 1) {
+  .lp-room h1 > br {
+    display: none;
+  }
+}

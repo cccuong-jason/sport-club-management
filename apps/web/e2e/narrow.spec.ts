@@ -71,12 +71,13 @@ for (const locale of ['vi', 'en'] as const) {
       await page.setViewportSize({ width, height: 640 })
       await page.goto(`/${locale}`)
       const ends = await page
-        .locator('.topbar a')
+        .locator('.lp-head:not(dialog *) > :is(a, button)')
         .evaluateAll((links) => links.map((a) => a.getBoundingClientRect().right))
       expect(Math.max(...ends)).toBeLessThanOrEqual(width)
-      await expect(page.locator('[data-sign-in]').first()).toBeVisible()
-      // The other language stays one tap away.
-      await expect(page.locator(`.topbar a[lang=${locale === 'vi' ? 'en' : 'vi'}]`)).toBeVisible()
+      await expect(page.locator('.lp-head > .lp-btn').first()).toBeVisible()
+      // The other language is in the menu.
+      await page.locator('.lp-head > .lp-burger').first().click()
+      await expect(page.locator(`dialog a[lang=${locale === 'vi' ? 'en' : 'vi'}]`)).toBeVisible()
       await expectNoSeriousA11yViolations(page)
     }
   })

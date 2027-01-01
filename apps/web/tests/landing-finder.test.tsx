@@ -4,20 +4,22 @@ import { Finder } from '@/components/landing/Finder'
 import type { GameView } from '@/components/landing/view'
 import { AREAS } from '@/lib/cities'
 import { CITY_SHAPES } from '@/lib/city-shapes'
-import { FINDER_SPORTS, LEVELS, NO_CHOICES } from '@/lib/finder'
+import { FINDER_SPORTS, NO_CHOICES } from '@/lib/finder'
 import en from '@/messages/en.json'
 
 const replace = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }))
 
-const { copy, ui, areas, levels, levelHints, cities } = en.Landing
+// What moves needs a real browser (e2e/landing.spec.ts) and sets up no timers here.
+vi.mock('@/components/landing/use-effects', async (original) => ({
+  ...(await original<object>()),
+  useEffects: () => ({ current: { current: null }, moving: false }),
+}))
+
+const { copy, ui, areas, levels, cities } = en.Landing
 const DAYS = ['2026-12-25', '2026-12-26']
-const MONTHS = [
-  { key: '2026-12', name: 'December 2026', short: 'December' },
-  { key: '2027-01', name: 'January 2027', short: 'January' },
-]
 const daysOf = (...keys: string[]) =>
-  keys.map((key) => ({ key, label: `Full ${key}`, short: key, word: `Word ${key}` }))
+  keys.map((key) => ({ key, label: `Full ${key}`, short: `Short ${key}`, top: 'Fri' }))
 
 const game = (id: string, over: Partial<GameView> = {}): GameView => ({
   id,
@@ -32,28 +34,20 @@ const game = (id: string, over: Partial<GameView> = {}): GameView => ({
   city: 'ho-chi-minh-city',
   time: '19:00',
   when: 'Tonight',
-  title: `Title ${id}`,
-  venue: `Pitch ${id}`,
   district: 'Phu Nhuan',
-  taken: 3,
-  capacity: 10,
+  left: 7,
   asks: false,
-  level: { kind: 'range', label: '2-3', say: 'Levels 2 to 3' },
-  levelWords: 'Casual to strong',
-  facts: [],
-  label: `Game ${id}`,
   ...over,
 })
 
 type Props = ComponentProps<typeof Finder>
-const { box, width, height } = CITY_SHAPES['ho-chi-minh-city']
+const { box } = CITY_SHAPES['ho-chi-minh-city']
 const props = (over: Partial<Props> = {}): Props => ({
   locale: 'en',
-  title: 'Title',
+  title: 'One\ntwo',
   lead: 'Lead',
   choices: NO_CHOICES,
   city: 'ho-chi-minh-city',
-  drawn: { box, width, height, drawing: <path data-shape="quan-7" />, label: 'HCMC' },
   cities: [
     { id: 'ho-chi-minh-city', label: cities['ho-chi-minh-city'] },
     { id: 'ha-noi', label: cities['ha-noi'] },
@@ -66,6 +60,9 @@ const props = (over: Partial<Props> = {}): Props => ({
       sport: 'tennis',
       sportName: 'Tennis',
       day: DAYS[1],
+      startsAt: '2026-12-26T12:00:00.000Z',
+      time: '19:30',
+      left: 1,
       asks: true,
       when: 'Tomorrow',
     }),
@@ -74,289 +71,301 @@ const props = (over: Partial<Props> = {}): Props => ({
   cutAt: null,
   read: [],
   failed: false,
-  sports: FINDER_SPORTS.map((id) => ({ id, label: en.Sports[id] })),
+  sports: Object.fromEntries(FINDER_SPORTS.map((id) => [id, en.Sports[id]])),
   days: daysOf(...DAYS),
-  months: MONTHS,
-  weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => ({ short: d, name: d })),
-  calendar: <p>first calendar</p>,
-  levels: LEVELS.map(({ id }) => ({ id, label: levels[id], hint: levelHints[id] })),
+  week: 7,
+  level: null,
   areas: AREAS.map((a) => ({ ...a, label: areas[a.id as keyof typeof areas] })),
   copy,
   ui,
-  kit: { stand: null, run: null },
-  line: null,
-  opener: null,
-  children: <p>first cards</p>,
+  sportsTitle: 'Sports',
   ...over,
 })
-const answer = () => screen.getByRole('region', { name: ui.answer })
-/** Opens the sheet a part of the card leads to, by the part's name. */
-const open = (part: string) => {
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${part}(: |$)`) }))
-  return screen.getByRole('dialog')
-}
-const pick = async (part: string, name: string | RegExp) => {
-  // The calendar's code comes with the first press.
-  const link = await within(open(part)).findByRole('link', { name })
+const city = () => document.getElementById('city')!
+const count = () => city().querySelector('[data-count]')?.textContent ?? null
+const card = () => city().querySelector<HTMLElement>('[data-show]')
+const part = (name: 'sport' | 'day' | 'area') =>
+  document.querySelector<HTMLDetailsElement>(`[data-part='${name}']`)!
+const said = (name: 'sport' | 'day' | 'area') => part(name).querySelector('strong')!.textContent
+const answerLink = (name: 'sport' | 'day' | 'area', text: string | RegExp) =>
+  within(part(name)).getByRole('link', { name: text, hidden: true })
+const pick = async (name: 'sport' | 'day' | 'area', text: string | RegExp) => {
+  part(name).open = true
+  const link = answerLink(name, text)
   await act(async () => void fireEvent.click(link))
 }
 
-// The cards are a chunk of their own: import it first, so no test waits for a slow machine to.
-beforeAll(async () => void (await import('@/components/landing/late')))
 beforeEach(() => {
-  // jsdom has the element without its methods.
-  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
-    this.open = false
-  }
-  // jsdom does not scroll.
-  Element.prototype.scrollTo ??= () => {}
+  Element.prototype.scrollIntoView = vi.fn()
   replace.mockReset()
   history.replaceState(null, '', '/en')
 })
 
 test('every choice is a link that says the whole choice, so it works without JavaScript', () => {
-  render(<Finder {...props({ choices: { ...NO_CHOICES, sport: 'tennis', level: 2 } })} />)
-  const sports = open(ui.partSport)
-  const link = (name: string | RegExp) => within(sports).getByRole('link', { name })
-  expect(link('Football')).toHaveAttribute('href', '/en?sport=football&level=2')
-  expect(link(/^Tennis/)).toHaveAttribute('aria-current', 'true')
+  render(
+    <Finder
+      {...props({ level: levels[2], choices: { ...NO_CHOICES, sport: 'tennis', level: 2 } })}
+    />,
+  )
+  expect(answerLink('sport', 'Football')).toHaveAttribute('href', '/en?sport=football&level=2')
+  expect(answerLink('sport', /^Tennis/)).toHaveAttribute('aria-current', 'true')
   // Every answer can be taken back.
-  expect(link(ui.allSports)).toHaveAttribute('href', '/en?level=2')
-  sports.removeAttribute('open')
-  fireEvent.click(screen.getByRole('button', { name: ui.where }))
-  expect(
-    within(screen.getByRole('dialog')).getByRole('link', { name: 'District 7' }),
-  ).toHaveAttribute('href', '/en?sport=tennis&area=quan-7&level=2')
+  expect(answerLink('sport', ui.allSports)).toHaveAttribute('href', '/en?level=2')
+  expect(answerLink('area', 'District 7')).toHaveAttribute(
+    'href',
+    '/en?sport=tennis&area=quan-7&level=2',
+  )
+  // The bar does not ask for a level; an address that has one says so and can drop it.
+  expect(city()).toHaveTextContent(ui.level.replace('{level}', levels[2]))
+  expect(within(city()).getByRole('link', { name: ui.allLevels })).toHaveAttribute(
+    'href',
+    '/en?sport=tennis',
+  )
 })
 
-test('a choice answers in place: the game, the address, the cards and the way to join', async () => {
+test('a choice answers in place: the number, the courts, the card and the way to join', async () => {
   render(<Finder {...props()} />)
-  expect(answer()).toHaveAttribute('data-answer', 'a')
-  await pick(ui.partSport, 'Tennis')
-  expect(answer()).toHaveAttribute('data-answer', 'b')
+  expect(count()).toBe('2')
+  expect(city().querySelectorAll('.lp-court[data-lit]')).toHaveLength(2)
+  // The soonest game first, its area and places in words.
+  expect(card()).toHaveTextContent('19:00')
+  expect(card()).toHaveTextContent(areas['phu-nhuan'])
+  expect(card()).toHaveTextContent('7 places left')
+  await pick('sport', 'Tennis')
+  expect(part('sport')).not.toHaveAttribute('open')
+  expect(said('sport')).toBe('Tennis')
+  expect(count()).toBe('1')
+  expect(city().querySelectorAll('.lp-court[data-lit]')).toHaveLength(1)
   expect(location.search).toBe('?sport=tennis')
   expect(replace).not.toHaveBeenCalled()
-  const join = within(answer()).getByRole('link')
   // This host answers requests, and what was chosen goes along.
+  const join = within(card()!).getByRole('link')
   expect(join).toHaveTextContent(copy.joinAsk)
+  expect(card()).toHaveTextContent(ui.leftOne)
   expect(join).toHaveAttribute(
     'href',
     `/en/sign-up?redirect_url=${encodeURIComponent('/en/games/b?sport=tennis')}`,
   )
-  await waitFor(() => expect(screen.queryByText('first cards')).toBeNull())
-  expect(screen.getByRole('heading', { name: copy.fitOne })).toBeInTheDocument()
 })
 
-test('nothing suits: the nearest one, and what differs, in words', async () => {
+test('a press on a lit ball shows its game; an unlit one is only a picture', () => {
   render(<Finder {...props()} />)
-  await pick(ui.partSport, 'Tennis')
-  await pick(ui.partDay, new RegExp(`Full ${DAYS[0]}`))
-  expect(answer()).toHaveAttribute('data-answer', 'b')
-  // The day once, the venue, and that it is not the day they asked for.
-  expect(answer()).toHaveTextContent('Tomorrow')
-  expect(answer().textContent!.match(/tomorrow/gi)).toHaveLength(1)
-  expect(answer()).toHaveTextContent('Pitch b')
-  expect(answer()).toHaveTextContent(copy.notDay)
-  expect(await screen.findByRole('heading', { name: copy.none })).toBeInTheDocument()
+  const courts = within(city()).getByRole('group', { name: ui.courts })
+  const balls = within(courts).getAllByRole('button')
+  expect(balls).toHaveLength(2)
+  const tennis = within(courts).getByRole('button', { name: /^Tennis, 19:30, Tomorrow/ })
+  expect(tennis).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(tennis)
+  expect(tennis).toHaveAttribute('aria-expanded', 'true')
+  expect(card()).toHaveTextContent('19:30')
+  expect(city().querySelectorAll('[data-show]')).toHaveLength(1)
 })
 
-test('the answer names an area once: after the venue, or in what differs', async () => {
-  const far = { at: null, area: 'phu-nhuan', district: areas['phu-nhuan'] }
-  render(<Finder {...props({ games: [game('a', far)] })} />)
-  const times = () => answer().textContent!.split(areas['phu-nhuan']).length - 1
-  expect(times()).toBe(1)
-  await pick(ui.where, areas['quan-7'])
-  expect(answer()).toHaveTextContent(copy.notArea.replace('{area}', areas['phu-nhuan']))
-  expect(times()).toBe(1)
+test('a card names nobody, and says when no area was given', () => {
+  const nowhere = { at: null, area: null, district: null }
+  render(<Finder {...props({ games: [game('a', nowhere)] })} />)
+  expect(card()).toHaveTextContent(copy.notPlace)
+  // What a card may know at all: no host, no note, no venue.
+  expect(Object.keys(game('a')).sort()).toEqual(
+    'area asks at city day district id left levelMax levelMin sport sportName startsAt time when'.split(
+      ' ',
+    ),
+  )
 })
 
-test('on a Saturday the weekend is one answer beside today and tomorrow', async () => {
-  const days = daysOf('2026-12-26', '2026-12-27', '2026-12-28')
-  render(<Finder {...props({ days })} />)
-  await pick(ui.partDay, new RegExp(`^${ui.weekend}`))
-  expect(location.search).toBe('?days=2026-12-26,2026-12-27')
-  expect(
-    screen.getByRole('button', { name: new RegExp(`^${ui.partDay}: ${ui.weekend}`) }),
-  ).toHaveTextContent('26\u201327')
+test('more games than courts: the number is whole and a link shows them all', async () => {
+  const games = ['a', 'b', 'c'].map((id) => game(id))
+  render(<Finder {...props({ games })} />)
+  expect(count()).toBe('3')
+  expect(city().querySelectorAll('.lp-court[data-lit]')).toHaveLength(2)
+  const all = within(city()).getByRole('link', { name: ui.seeAll })
+  expect(all).not.toHaveAttribute('data-tall')
+  await pick('sport', 'Football')
+  expect(new URL(all.getAttribute('href')!, 'http://h').searchParams.get('redirect_url')).toBe(
+    '/en/welcome?sport=football&to=games',
+  )
 })
 
-/** The parts of the card by name; looked for in the card only, which a slow machine feels. */
-const cardOf = (container: HTMLElement) => {
-  const card = container.querySelector<HTMLElement>('.pick')!
-  return {
-    part: (name: string) => within(card).getByRole('button', { name: new RegExp(`^${name}: `) }),
-    force: () => card.querySelector<HTMLElement>('.force')!,
+test('two football games: only the phone, with one football court, needs the link to all', () => {
+  render(<Finder {...props({ games: [game('a'), game('b')] })} />)
+  expect(within(city()).getByRole('link', { name: ui.seeAll })).toHaveAttribute('data-tall', 'true')
+})
+
+test('no game: the number says so, and the way on is a game of their own, filled in', async () => {
+  render(<Finder {...props()} />)
+  await pick('sport', 'Tennis')
+  await pick('day', new RegExp(`Full ${DAYS[0]}`))
+  expect(count()).toBe('0')
+  expect(city()).toHaveAttribute('data-state', 'none')
+  expect(card()).toBeNull()
+  expect(within(city()).getByRole('link', { name: ui.create })).toHaveAttribute(
+    'href',
+    `/en/sign-in?redirect_url=${encodeURIComponent('/en/games/new?sport=tennis&date=2026-12-25')}`,
+  )
+})
+
+test('games that did not load are never told as zero', () => {
+  render(<Finder {...props({ games: [], failed: true })} />)
+  expect(city()).toHaveAttribute('data-state', 'failed')
+  expect(count()).toBeNull()
+  expect(screen.getByRole('heading', { name: ui.failed })).toBeInTheDocument()
+  expect(within(city()).getByRole('link', { name: ui.retry })).toHaveAttribute('href', '/en#city')
+  // Nor does a day say that it has none.
+  expect(part('day')).not.toHaveTextContent(ui.dayFree)
+})
+
+test('the day: seven to pick, several from an address, the number on the shirts', async () => {
+  const week = daysOf(...Array.from({ length: 7 }, (_, i) => `2026-12-${25 + i}`))
+  const far = daysOf('2027-01-20')
+  const view = render(
+    <Finder
+      {...props({ days: [...week, ...far], choices: { ...NO_CHOICES, days: ['2027-01-20'] } })}
+    />,
+  )
+  expect(said('day')).toBe('Short 2027-01-20')
+  expect(within(part('day')).getAllByRole('link', { hidden: true })).toHaveLength(8)
+  const digits = () => view.container.querySelectorAll('.lp-number path')
+  expect(digits()).toHaveLength(4)
+  await pick('day', ui.allDays)
+  expect(said('day')).toBe(ui.allDays)
+  expect(digits()).toHaveLength(2)
+  // A day without a game can still be asked for, and says it.
+  expect(answerLink('day', /Full 2026-12-27/)).toHaveAccessibleName(
+    `Full 2026-12-27, ${ui.dayFree}`,
+  )
+  view.unmount()
+  for (const [days, text] of [
+    [['2026-12-26', '2026-12-27'], ui.weekend],
+    [['2026-12-25', '2026-12-29'], '25, 29'],
+  ] as const) {
+    const other = render(
+      <Finder {...props({ days: week, choices: { ...NO_CHOICES, days: [...days] } })} />,
+    )
+    expect(said('day')).toBe(text)
+    other.unmount()
   }
-}
-const WEEKEND_DAYS = daysOf(...DAYS, '2026-12-27', '2026-12-28', '2026-12-29')
-
-test('the card says what was chosen: its sport and its level open their sheets', async () => {
-  const { container } = render(<Finder {...props({ days: WEEKEND_DAYS })} />)
-  const { part, force } = cardOf(container)
-  const sport = part(ui.partSport)
-  const level = part(ui.partLevel)
-  expect(sport).toHaveAccessibleName(`${ui.partSport}: ${ui.allSports}`)
-  expect(level).toHaveAccessibleName(`${ui.partLevel}: ${ui.allLevels}`)
-  expect(part(ui.partDay)).toHaveAccessibleName(`${ui.partDay}: ${ui.allDays}`)
-  // Three balls when any sport will do, and no level drawn.
-  expect(force().querySelectorAll('.force-pic')).toHaveLength(3)
-  expect(force()).toHaveAttribute('data-level', '0')
-
-  const sheet = open(ui.partSport)
-  expect(within(sheet).getAllByRole('link')).toHaveLength(9)
-  await act(async () => void fireEvent.click(within(sheet).getByRole('link', { name: 'Tennis' })))
-  expect(sheet).not.toHaveAttribute('open')
-  expect(sport).toHaveAccessibleName(`${ui.partSport}: Tennis`)
-  expect(force().querySelectorAll('.force-pic')).toHaveLength(1)
-
-  await pick(ui.partLevel, new RegExp(`^${levels[4]}.*${levelHints[4]}$`))
-  expect(level).toHaveAccessibleName(`${ui.partLevel}: ${levels[4]}`)
-  expect(force()).toHaveAttribute('data-level', '4')
-  expect(location.search).toBe('?sport=tennis&level=4')
-})
-
-test('the day on the card: the weekend, then several days in a sheet that stays open', async () => {
-  const choices = { ...NO_CHOICES, sport: 'tennis' as const, level: 4 as const }
-  const { container } = render(<Finder {...props({ days: WEEKEND_DAYS, choices })} />)
-  const chosen = cardOf(container).part(ui.partDay)
-  await pick(ui.partDay, new RegExp(`^${ui.weekend}`))
-  expect(location.search).toBe('?sport=tennis&days=2026-12-26,2026-12-27&level=4')
-  expect(chosen).toHaveTextContent('26\u201327')
-  expect(chosen).toHaveAccessibleName(
-    `${ui.partDay}: ${ui.weekend} , Full 2026-12-26, Full 2026-12-27`,
-  )
-  // In the calendar days can be several: a press adds one or takes it off, and the sheet stays.
-  const daySheet = open(ui.partDay)
-  const day = (key: string) =>
-    within(daySheet).getByRole('link', { name: new RegExp(`Full ${key}`) })
-  const press = (link: HTMLElement) => act(async () => void fireEvent.click(link))
-  const saturday = day('2026-12-26')
-  const tuesday = day('2026-12-29')
-  expect(saturday).toHaveAttribute('aria-current', 'true')
-  // No tennis game is of this level; a day without says so, but not on screen.
-  expect(saturday).toHaveAccessibleName(`Full 2026-12-26, ${ui.dayFree} (${ui.chosen})`)
-  expect(tuesday).toHaveAccessibleName(`Full 2026-12-29, ${ui.dayFree}`)
-  await press(tuesday)
-  await press(saturday)
-  expect(daySheet).toHaveAttribute('open')
-  expect(location.search).toBe('?sport=tennis&days=2026-12-27,2026-12-29&level=4')
-  expect(chosen).toHaveTextContent('27, 29')
-  await press(within(daySheet).getByRole('link', { name: ui.allDays }))
-  expect(daySheet).not.toHaveAttribute('open')
-  expect(location.search).toBe('?sport=tennis&level=4')
-})
-
-test('the calendar: whole months, only days in reach are links, and an arrow names the next one', async () => {
-  const days = daysOf('2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02')
-  const games = [game('a', { day: '2026-12-30' })]
-  render(<Finder {...props({ days, games, choices: { ...NO_CHOICES, days: ['2027-01-02'] } })} />)
-  expect(within(open(ui.partDay)).getByText('first calendar')).toBeInTheDocument()
-  const [december, january] = await screen.findAllByRole('table')
-  expect(december).toHaveAccessibleName('December 2026')
-  expect(within(december!).getAllByRole('columnheader')).toHaveLength(7)
-  expect(within(december!).getAllByRole('link')).toHaveLength(2)
-  expect(within(december!).getByText('29').closest('a')).toBeNull()
-  expect(within(january!).getAllByRole('link')).toHaveLength(2)
-  // No way back before the first month or on after the last.
-  expect(screen.queryByRole('link', { name: `${ui.prevMonth}, November 2026` })).toBeNull()
-  expect(screen.getAllByRole('link', { name: new RegExp(`^${ui.nextMonth}`) })).toHaveLength(1)
-  fireEvent.click(screen.getByRole('link', { name: `${ui.nextMonth}, January 2027` }))
-  expect(screen.getByRole('heading', { name: 'January 2027' })).toHaveFocus()
-  expect(location.hash).toBe('')
-  // A day with a game shows its ball, and says it.
-  expect(screen.getAllByRole('link', { name: new RegExp(ui.dayGame) })).toHaveLength(1)
-  expect(within(december!).getAllByRole('presentation')).toHaveLength(1)
-  // Two months never read as one.
-  fireEvent.click(within(december!).getByRole('link', { name: /Full 2026-12-30/ }))
-  expect(screen.getByRole('button', { name: new RegExp(`^${ui.partDay}`) })).toHaveTextContent(
-    '30/12, 2/1',
-  )
 })
 
 test('a list that was cut never says "none", and asks the server for the day or the sport', async () => {
-  const until = '2026-12-25T16:00:00.000Z'
+  const until = { at: '2026-12-25T16:00:00.000Z', label: 'Friday' }
   const cut = { until, cutAt: until, games: [game('a')] }
   const { rerender } = render(<Finder {...props(cut)} />)
-  const sheet = open(ui.partDay)
-  const day = await within(sheet).findByRole('link', { name: new RegExp(`Full ${DAYS[1]}`) })
-  expect(day).not.toHaveTextContent(ui.dayFree)
-  await act(async () => void fireEvent.click(day))
+  // What is known is a lower bound.
+  expect(count()).toBe('1+')
+  expect(answerLink('day', new RegExp(`Full ${DAYS[1]}`))).not.toHaveTextContent(ui.dayFree)
+  await pick('day', new RegExp(`Full ${DAYS[1]}`))
   expect(replace).toHaveBeenCalledWith(`/en?days=${DAYS[1]}`, { scroll: false })
-  expect(sheet).toHaveAttribute('open')
-  expect(await screen.findByRole('heading', { name: copy.nonePartial })).toBeInTheDocument()
+  expect(count()).toBeNull()
+  expect(screen.getByRole('heading', { name: ui.noneYet })).toBeInTheDocument()
+  expect(city()).toHaveTextContent(ui.lookedTo.replace('{day}', 'Friday'))
 
-  // Until the server has answered, another press asks again instead of dropping the question.
-  await act(
-    async () =>
-      void fireEvent.click(
-        within(sheet).getByRole('link', { name: new RegExp(`Full ${DAYS[0]}`) }),
-      ),
-  )
-  expect(replace).toHaveBeenLastCalledWith(`/en?days=${DAYS.join()}`, { scroll: false })
   // Read, and nothing there: now it may say so, and nothing is asked twice.
   replace.mockReset()
-  const answered = { ...NO_CHOICES, days: DAYS }
+  const answered = { ...NO_CHOICES, days: [DAYS[1]!] }
   rerender(<Finder {...props({ ...cut, choices: answered, read: [DAYS[1]!] })} />)
-  const told = within(sheet).getByRole('link', { name: new RegExp(`Full ${DAYS[1]}`) })
-  expect(told).toHaveTextContent(ui.dayFree)
-  await act(async () => void fireEvent.click(told))
+  expect(count()).toBe('0')
+  await pick('day', new RegExp(`Full ${DAYS[1]}`))
   expect(replace).not.toHaveBeenCalled()
-
-  sheet.removeAttribute('open')
-  await pick(ui.partSport, 'Tennis')
-  expect(replace).toHaveBeenCalledWith(`/en?sport=tennis&days=${DAYS[0]}`, { scroll: false })
+  await pick('sport', 'Tennis')
+  expect(replace).toHaveBeenCalledWith(`/en?sport=tennis&days=${DAYS[1]}`, { scroll: false })
 })
 
-test('a card says the day differs without its date a second time', async () => {
-  render(<Finder {...props({ choices: { ...NO_CHOICES, sport: 'tennis' } })} />)
-  await pick(ui.partDay, new RegExp(`Full ${DAYS[0]}`))
-  const card = (await screen.findByRole('heading', { name: copy.none })).closest('section')!
-  expect(within(card).getByText(copy.notDay)).toBeInTheDocument()
-  expect(copy.notDay).not.toContain('{')
+test('another city keeps the question open and brings its own areas', async () => {
+  render(<Finder {...props()} />)
+  await pick('area', cities['ha-noi'])
+  expect(part('area')).toHaveAttribute('open')
+  expect(said('area')).toBe(cities['ha-noi'])
+  expect(location.search).toBe('?city=ha-noi')
+  expect(count()).toBe('0')
+  await pick('area', areas['ba-dinh'])
+  expect(part('area')).not.toHaveAttribute('open')
+  expect(said('area')).toBe(areas['ba-dinh'])
+  expect(location.search).toBe('?area=ba-dinh')
 })
 
-test('no games: the question on the map, and a first game filled in from the choices', () => {
-  render(
-    <Finder
-      {...props({ games: [], choices: { ...NO_CHOICES, sport: 'tennis', days: [DAYS[1]!] } })}
-    />,
-  )
-  expect(document.querySelector('.map-ask')).toHaveTextContent(ui.askWhere)
-  expect(within(answer()).getByRole('link', { name: copy.openFirst })).toHaveAttribute(
-    'href',
-    `/en/sign-up?redirect_url=${encodeURIComponent('/en/games/new?sport=tennis&date=2026-12-26')}`,
-  )
-  expect(screen.queryByText(ui.knowTitle)).toBeNull()
+test('Escape and a press outside close a question; Escape gives the focus back', () => {
+  render(<Finder {...props()} />)
+  part('sport').open = true
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(part('sport')).not.toHaveAttribute('open')
+  expect(part('sport').querySelector('summary')).toHaveFocus()
+  part('day').open = true
+  // jsdom has no PointerEvent of its own.
+  fireEvent(part('day'), new Event('pointerdown', { bubbles: true }))
+  expect(part('day')).toHaveAttribute('open')
+  fireEvent(city(), new Event('pointerdown', { bubbles: true }))
+  expect(part('day')).not.toHaveAttribute('open')
 })
 
-test('a place we have no drawing of has cards and no map', () => {
-  const { container } = render(<Finder {...props({ city: 'elsewhere', drawn: null })} />)
-  expect(container.querySelector('.city-map')).toBeNull()
-  expect(screen.getByRole('link', { name: areas['da-nang'] })).toHaveAttribute(
-    'href',
-    '/en?area=da-nang',
-  )
-  expect(screen.queryByText(ui.credit)).toBeNull()
+test('the search and a sport panel lead to the city, and its heading is read next', async () => {
+  render(<Finder {...props()} />)
+  const search = screen.getByRole('link', { name: ui.search })
+  expect(search).toHaveAttribute('href', '/en#city')
+  fireEvent.click(search)
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1)
+  expect(city().querySelector('h2')).toHaveFocus()
+  const panels = screen.getByRole('region', { name: 'Sports' })
+  expect(within(panels).getAllByRole('link')).toHaveLength(8)
+  const tennis = within(panels).getByRole('link', { name: 'Tennis' })
+  expect(tennis).toHaveAttribute('href', '/en?sport=tennis#city')
+  await act(async () => void fireEvent.click(tennis))
+  expect(said('sport')).toBe('Tennis')
+  expect(count()).toBe('1')
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(2)
 })
 
-test('the position is asked for on a press, and never goes into the address', async () => {
+const position = (latitude: number, longitude: number) => {
   const getCurrentPosition = vi.fn((ok: PositionCallback) =>
-    ok({ coords: { latitude: 10.80123, longitude: 106.68123 } } as GeolocationPosition),
+    ok({ coords: { latitude, longitude } } as GeolocationPosition),
   )
   Object.defineProperty(navigator, 'geolocation', {
     configurable: true,
     value: { getCurrentPosition },
   })
+  return getCurrentPosition
+}
+const nearMe = () => screen.getByRole('button', { name: ui.nearMe, hidden: true })
+
+test('the position is asked for on a press, and never goes into the address', async () => {
+  const asked = position(10.80123, 106.68123)
   render(<Finder {...props()} />)
-  expect(getCurrentPosition).not.toHaveBeenCalled()
-  await act(async () => void fireEvent.click(screen.getByRole('button', { name: ui.nearMe })))
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: ui.nearMe })).toHaveAttribute('aria-pressed', 'true'),
-  )
+  part('area').open = true
+  expect(asked).not.toHaveBeenCalled()
+  await act(async () => void fireEvent.click(nearMe()))
+  await waitFor(() => expect(nearMe()).toHaveAttribute('aria-pressed', 'true'))
+  expect(said('area')).toBe(ui.nearMe)
+  await waitFor(() => expect(part('area')).not.toHaveAttribute('open'))
   expect(location.search).toBe('')
   expect(replace).not.toHaveBeenCalled()
   expect(document.body.innerHTML).not.toContain('10.801')
+})
+
+test('a position in another place: that city is offered, and only a press puts it in the address', async () => {
+  position(16.05, 108.2)
+  render(<Finder {...props()} />)
+  part('area').open = true
+  await act(async () => void fireEvent.click(nearMe()))
+  const offer = await within(part('area')).findByRole('link', {
+    name: ui.inOther.replace('{city}', cities.elsewhere),
+    hidden: true,
+  })
+  expect(part('area')).toHaveAttribute('open')
+  expect(location.search).toBe('')
+  await act(async () => void fireEvent.click(offer))
+  expect(location.search).toBe('?city=elsewhere')
+})
+
+test('no position: it says what to do instead', async () => {
+  Object.defineProperty(navigator, 'geolocation', {
+    configurable: true,
+    value: {
+      getCurrentPosition: (_: PositionCallback, no: PositionErrorCallback) =>
+        no({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError),
+    },
+  })
+  render(<Finder {...props()} />)
+  part('area').open = true
+  await act(async () => void fireEvent.click(nearMe()))
+  await waitFor(() => expect(part('area')).toHaveTextContent(ui.denied))
+  expect(nearMe()).toHaveAttribute('aria-pressed', 'false')
 })

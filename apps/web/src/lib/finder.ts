@@ -317,6 +317,10 @@ export const hasChoices = (c: Choices, me: Point | null) =>
 export const signUpHref = (locale: string, path: string) =>
   `/${locale}/sign-up?redirect_url=${encodeURIComponent(`/${locale}${path}`)}`
 
+/** Sign-in, then back to a page that needs an account. */
+export const signInHref = (locale: string, path: string) =>
+  `/${locale}/sign-in?redirect_url=${encodeURIComponent(`/${locale}${path}`)}`
+
 /**
  * Sign-in for somebody who joins no game in particular: `/welcome` asks a new player the rest and
  * sends everybody else on with these choices (ADR 0064).

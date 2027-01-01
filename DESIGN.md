@@ -80,11 +80,12 @@ what is drawn.
 | Role    | Family                                                                                               | Use                                                                     |
 | ------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Display | **Nunito** 800/900 (`--font-num`, `.numerals`, `.page-title`, `.section-title`)                      | Headings, the brand, times and numbers.                                 |
+| Landing | **Saira** 900 italic (`font-display`, `--font-display`)                                             | The common flat style (ADR 0081): headings, buttons, names, numbers.    |
 | Body    | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`)                                      | Paragraphs, buttons, fields, empty states, titles of games.             |
 | Facts   | **Info Condensed** 500/600 (`font-info`, `--font-info`, `.info-label`, `.info-value`, `.info-table`) | Labels and values, second lines, counts, table cells, notes about data. |
 
 - Self-hosted, `display: swap`, declared in `styles/fonts.css`: one file per weight with Latin and
-  Vietnamese together (seven files, 125 KB). Other Latin letters are in `-ext` files that load only when
+  Vietnamese together (eight files, 141 KB). Other Latin letters are in `-ext` files that load only when
   a name needs one. `design/fonts/build.py` builds them.
 - Facts are always upright, labels 15px and values 17px (ADR 0075). Info Condensed is IBM Plex Sans Condensed, cut and renamed
   because its name is reserved.
@@ -246,8 +247,8 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   native inputs over JS pickers; images through `next/image` with explicit sizes.
 - Fonts are not preloaded (`styles/fonts.css`): on a throttled phone their files held the hero
   picture back by a second. A size-matched fallback keeps the layout still.
-- The landing's largest paint is its headline. The drawn city is inline SVG in small pieces; the ball
-  pictures are lazy, and the cards' code and the player's motion load after the first paint.
+- The landing's largest paint is its headline. Its pictures come after it, the effects after the page's load event, and
+  what is further down only when it is near.
 
 ## 8. Components and icons
 
@@ -422,33 +423,22 @@ with nobody in it.
 - **The first questions** (`/welcome`, `components/welcome`, `styles/welcome.css`, ADR 0064): one question per
   screen in a panel over the court's edge; the figure above it (beside it from 900px) is the progress, never a bar.
   Its court and pose change with every step, and each answer puts something on it. Choices are quiet blocks,
-  the chosen one dark green; how you play is told by the ball (`BallForce`), and the figure rests for that question. One main
+  the chosen one dark green; how you play is told by the ball (`LevelPicture`), and the figure rests for that question. One main
   button, "Next"; until there is an answer it is a quiet "Skip this one".
 - **The viewer's own figure** (`OwnFigure`): worn, with their given name on the chest, only on pages nobody else
   sees. The question mark is for a place that waits for somebody, not for somebody who is here.
 - **Team page** (`/onboarding`): two panels with a picture to choose from (`TeamPicture`), then the form of one in a panel.
 - **Nothing there, or an error** (`Lost`): one panel in the middle with a picture, one main button and at most one beside it.
-- **Ball force** (`BallForce`, `styles/ball-force.css`, ADR 0066): how hard somebody plays is what the ball does, never
-  a person: it lies still, bounces, flies out over the edge, or tears the picture's corner open. Not chosen is a large
-  ball cut by the edge. Use it wherever a level is asked for. A shuttle leads with its cork, court lines never run
-  through words, wind and tear never touch them.
-- **Landing** (`styles/landing.css`, loaded by that page only, ADR 0063, 0066): find a game that suits. Sport, days, area and
-  level are links in sheets; the first screen has three blocks, told apart by surface and space, never by lines: the
-  headline on the court's deep colour, one slanted picker card, the map and its answer as one panel. The card's parts
-  are buttons. Sport and level end in one small open wedge (`.pick-mark`), drawn like a letter of the word: its colour,
-  weight and slant, never a line chevron, never in a circle or box. The day is a calendar's page: date, weekday, month
-  and a corner that lifts. In a sheet the chosen answer is filled with the sport's deep colour.
-- **The calendar** (`Days`, `.cal`): Monday first, big italic numerals, a soft leaning shape for a picked day, sun yellow
-  for today, small faint upright numerals for days that cannot be picked, full ink for all others. A day with a game that suits has that sport's small
-  ball; a day known to have none looks like any other and says so to a screen reader; a day we have not read says nothing.
-  Months lie side by side, so the height never jumps. Quick answers above it are plain words.
-- **The landing's answer**: the map and the cards answer together and the kit stands at the best game. One best
-  answer, then a few cards; a near miss says what differs. No counts or "none" when the list was cut. On a phone the
-  first screen holds the headline, the card, the map with its answer and the way to join, and the best
-  game stays docked. The city is drawn from OpenStreetMap (credit on the page); a city we have not drawn
-  gets cards, never a wrong map. On the map nothing covers anything: close balls become one group, a
-  name without room is left out. No translations or auth in the client. A visitor sees the organiser's
-  given name only, and no note that carries a phone number (`lib/landing.ts`).
+- **Ball force** (`LevelPicture`, ADR 0066): how hard somebody plays is what the ball does, never a person: it lies still,
+  bounces, flies, or tears the corner open. Use it wherever a level is asked for.
+- **The common flat style** (ADR 0081; tokens `--flat-*`, `--wall-*`, `--font-display`): three hard tones, no gradients, no shadow
+  on a panel, a dry-brush edge only where light meets shade. Pictures break out of a flat rounded panel. Buttons are slanted. Only
+  the landing so far; the app follows in later PRs.
+- **Landing** (`components/landing`, `styles/landing/*.css`, loaded by that page only, ADR 0063, 0081): find a game that suits.
+  Header, changing room, city and sport panels are independent sections: own component, stylesheet and effects, order
+  only in `Finder.tsx`. Little text. Every answer is a link. The number is the real number of games; a court is an
+  illustration, so its card names the area. No "none" when the list was cut. No translations or auth in the client. Nobody's name on a card.
+  A ball never covers the small lead text.
 
 ## 10. Checklist before handing off UI
 

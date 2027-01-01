@@ -256,6 +256,28 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     expect(contrast(c('brand-sun'), c('board'))).toBeGreaterThanOrEqual(4.5)
   })
 
+  test('the common flat style of the landing (ADR 0081)', () => {
+    for (const [text, on] of [
+      ['on-art', 'flat-ink'],
+      ['on-art', 'flat-bar'],
+      ['on-art', 'flat-bar-hover'],
+      ['on-art', 'flat-pitch'],
+      ['on-art', 'flat-pitch-deep'],
+      ['on-art', 'flat-blue'],
+      ['on-art', 'flat-night'],
+      ['on-art', 'main'],
+      ['on-art', 'flat-main-deep'],
+      ['flat-ink', 'flat-paper'],
+      ['flat-ink', 'flat-sun'],
+      ['flat-ink', 'flat-sand'],
+      ['flat-slate', 'flat-paper'],
+    ] as const)
+      expect(contrast(c(text), c(on)), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5)
+    // The name of a sport on its panel and the number of games are large and bold.
+    expect(contrast(c('flat-ink'), c('flat-tomato'))).toBeGreaterThanOrEqual(3)
+    expect(contrast(c('flat-sun'), c('flat-pitch'))).toBeGreaterThanOrEqual(3)
+  })
+
   test('marks and focus rings', () => {
     expect(contrast(c('faint'), c('surface'))).toBeGreaterThanOrEqual(3)
     for (const on of ['surface', 'field'])

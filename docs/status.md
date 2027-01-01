@@ -205,6 +205,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **The landing as a changing room and a lit city** (`cccuong-jason/landing5`, ADR 0081). The approved prototype as the real
+  page: three questions in a bar, the number of games and their lit courts, a panel per sport, and motion loaded after the page.
+  Saira and the flat colours are tokens for the app pages that follow. The sections are independent: the owner wants the page to
+  read as one story later, with more sections after the city. Do not merge before the owner looked.
 - **Overture Places as a venue source** (`cccuong-jason/overture-places`, ADR 0073, migrations 0075-0076; the owner judges a
   sample first). A monthly import of names, phones and websites for seven sports, off and on
   probation: nothing of it is published. It only fills what no other source states, and it is one

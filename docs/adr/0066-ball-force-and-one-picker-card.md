@@ -4,6 +4,7 @@
 - Date: 2026-12-26
 - Builds on: ADR 0059 (the renders), 0063 (the landing's finder), 0064 (the first questions), 0065 (the cast)
 - Replaces: the four poses that stood for a level (0063, 0064, 0065), and the landing's two trays of questions (0063)
+- Superseded in part by: [0081](0081-the-landing-is-a-changing-room-and-a-lit-city.md) (the landing's picker card, sheets and calendar). The ball as the level stays on `/welcome`.
 
 ## Context
 

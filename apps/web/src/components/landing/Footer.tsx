@@ -12,12 +12,12 @@ export async function Footer() {
     getLocale(),
   ])
   return (
-    <footer className="landing-foot">
+    <footer className="lp-foot">
       <Wordmark />
       <div>
         <p>
           {t('teams.body')}{' '}
-          <a href={signUpHref(locale, '/onboarding')} className="landing-link">
+          <a href={signUpHref(locale, '/onboarding')} className="lp-link">
             {t('teams.cta')}
           </a>
         </p>

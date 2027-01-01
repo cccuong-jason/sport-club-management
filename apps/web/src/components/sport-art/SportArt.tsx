@@ -9,7 +9,6 @@ import { cn } from '@/lib/utils'
  * the scrim under white text is mixed from the sport's own hue (`--k`).
  *
  *   SportBall   the ball alone
- *   SportCourt  the empty court with its curved lower edge, across the top of a card
  *   SportTile   a small picture with a name on it
  */
 
@@ -48,27 +47,6 @@ export function SportBall({
       // No `cn`: it would bring tailwind-merge to the landing page (ADR 0063).
       className={className ? `sport-ball ${className}` : 'sport-ball'}
     />
-  )
-}
-
-/** The empty court across the top of a card, under a shade for the white words on it. */
-export function SportCourt({ sport }: { sport: string | null }) {
-  const { court } = sportArt(sport)
-  return (
-    <span className="sport-court" aria-hidden>
-      {court && (
-        <img
-          src={court.src}
-          srcSet={court.srcSet}
-          sizes="430px"
-          width={court.width}
-          height={court.height}
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
-      )}
-    </span>
   )
 }
 
