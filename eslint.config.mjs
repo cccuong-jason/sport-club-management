@@ -30,6 +30,8 @@ export default tseslint.config(
       '**/test-results/**',
       '**/next-env.d.ts',
       '**/drizzle/**',
+      // The vision library as its package ships it, copied by scripts/vision-files.mjs.
+      'apps/web/public/vision/**',
     ],
   },
   js.configs.recommended,
@@ -73,6 +75,19 @@ export default tseslint.config(
         {
           selector: 'ExportAllDeclaration[source.value!=/^\\.{1,2}\\/.*$/]',
           message: '@scm/contract re-exports only its own files.',
+        },
+      ],
+    },
+  },
+  {
+    // The card's drawing and colours: the web, the shared picture and the app use the same.
+    files: ['packages/card/src/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: ':matches(ImportDeclaration, ExportAllDeclaration)[source.value!=/^\\.\\//]',
+          message: '@scm/card has no dependencies.',
         },
       ],
     },

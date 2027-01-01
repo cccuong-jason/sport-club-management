@@ -1,4 +1,4 @@
-import { shiftDay, vnWeekday } from './week'
+import { dayStart, shiftDay, vnWeekday } from './week'
 
 /*
  * The calendar's month: "YYYY-MM" keys and the whole weeks around them, as Vietnam calendar days.
@@ -25,3 +25,9 @@ export function monthGrid(month: string): string[] {
   for (let d = from; d <= to; d = shiftDay(d, 1)) days.push(d)
   return days
 }
+
+/** Midnight in Vietnam where the month starts and where the next one does. */
+export const monthBounds = (month: string): [from: Date, to: Date] => [
+  dayStart(`${month}-01`),
+  dayStart(`${shiftMonth(month, 1)}-01`),
+]

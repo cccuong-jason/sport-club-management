@@ -155,10 +155,16 @@
   display: block;
   transform-origin: 0 100%;
 }
-.pick > button:active > :is(span, b):not(.sr-only) {
-  transform: scale(0.95);
+/* Only the sport leans with the card; the other words stand straight on it. */
+.pick > .pick-level,
+.pick-day > :is(span, b, small):not(.sr-only) {
+  transform: skewY(calc(-1 * var(--slant)));
+  transform-origin: 0 50%;
 }
-/* A small open wedge after the word: its colour, as heavy and as slanted as its letters. */
+.pick > button:active > :is(span, b):not(.sr-only) {
+  scale: 0.95;
+}
+/* A small open wedge after the word: its colour, and as heavy as its letters. */
 .pick-mark {
   width: 0.46em;
   height: 0.299em;
@@ -171,8 +177,6 @@
 }
 .pick-level > .pick-mark {
   margin-block: 0.52em 0;
-  /* This word stands upright. */
-  transform: skewX(12deg);
 }
 .pick > button:is(:hover, :focus-visible, :active) > .pick-mark {
   translate: 0 22%;
@@ -184,7 +188,6 @@
 .pick-sport,
 .pick-day > b {
   font-family: var(--font-num), var(--font-body), sans-serif;
-  font-style: italic;
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.035em;
@@ -196,6 +199,7 @@
   align-items: flex-end;
   padding-left: calc(14 * var(--u));
   font-size: calc(var(--fit) * var(--u));
+  font-style: italic;
   color: hsl(var(--on-art));
 }
 .pick-level {
@@ -471,8 +475,9 @@
 }
 .cal th {
   padding-block: 0.25rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: hsl(var(--muted-foreground));
 }
 .cal td {
@@ -487,7 +492,7 @@
   height: 2.75rem;
   place-content: center;
   justify-items: center;
-  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-family: var(--font-info), var(--font-body), sans-serif;
   line-height: 1;
 }
 /* Gone by, or further than anybody can look: small and faint, and every other day in full ink. */
@@ -498,9 +503,7 @@
 }
 .cal td b {
   font-size: 1.375rem;
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: -0.04em;
+  font-weight: 600;
 }
 .cal td .sport-ball {
   position: absolute;
@@ -535,7 +538,6 @@
   background: var(--deep);
 }
 .cal td a[aria-current] b {
-  font-weight: 900;
   color: hsl(var(--on-art));
 }
 .cal td [data-today][aria-current] b {
@@ -644,7 +646,9 @@
   translate: -50% -50%;
 }
 .map-name {
-  font-size: 0.8125rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.875rem;
+  font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
   color: hsl(var(--brand-cream) / 0.96);
@@ -685,11 +689,10 @@
   left: 50%;
   translate: -50% -2px;
   padding: 0.0625rem 0.4375rem;
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.1875rem;
-  font-weight: 900;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: -0.03em;
   color: hsl(var(--brand-ink));
   background: hsl(var(--brand-sun));
   border-radius: 6px;
@@ -875,7 +878,9 @@
 }
 .finder-note > a {
   margin-left: auto;
-  font-size: 0.6875rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -909,7 +914,6 @@
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.05em;
-  transform: skewX(-8deg);
 }
 .finder-answer > div {
   min-width: 0;
@@ -922,7 +926,9 @@
   overflow-wrap: break-word;
 }
 .finder-answer > div :is(span, small) {
-  font-size: 0.875rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
 }
 .answer-area {
   display: none;
@@ -1087,7 +1093,6 @@
   line-height: 1;
   letter-spacing: -0.05em;
   color: var(--tone);
-  transform: skewX(-8deg);
 }
 .know li > b[data-word] {
   font-size: 1.625rem;
@@ -1124,18 +1129,20 @@
   transform: skewX(-3deg);
 }
 .blank-card dl {
+  transform: skewX(3deg);
   display: grid;
   gap: 0.25rem;
 }
 .blank-card dt {
+  font-family: var(--font-info), var(--font-body), sans-serif;
   font-size: 0.9375rem;
+  font-weight: 500;
 }
 .blank-card dd {
-  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-family: var(--font-info), var(--font-body), sans-serif;
   font-size: 1.75rem;
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1.1;
-  letter-spacing: -0.04em;
 }
 .blank-card dd[data-blank] {
   color: hsl(var(--brand-sun));

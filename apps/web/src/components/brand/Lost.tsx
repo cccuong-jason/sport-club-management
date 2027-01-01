@@ -12,11 +12,11 @@ export function Lost({
   children: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 py-10 text-center" data-lost>
+    <div className="panel lost" data-lost>
       <Art scene="notFound" className="mb-3" />
       <h1 className="page-title">{title}</h1>
-      <p className="max-w-prose text-muted-foreground">{body}</p>
-      <div className="mt-3 flex flex-wrap justify-center gap-2.5">{children}</div>
+      <p className="panel-text">{body}</p>
+      <div className="lost-ways">{children}</div>
     </div>
   )
 }

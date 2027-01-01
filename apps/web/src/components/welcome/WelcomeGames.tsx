@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl'
 import { useMemo, type ReactNode } from 'react'
 import { reasonsOf, type AreaView, type Copy, type Told } from '@/components/landing/view'
-import { CardRow } from '@/components/match/CardRow'
 import { Link } from '@/i18n/routing'
 import { findGames, newGameQuery, NO_CHOICES, type FinderSport, type LevelId } from '@/lib/finder'
 import { useOrigin } from '@/lib/viewer-position'
@@ -31,7 +30,6 @@ export function WelcomeGames({
   locale,
   figure,
   offer,
-  home,
 }: {
   games: (Told & { card: ReactNode })[]
   sports: FinderSport[]
@@ -44,8 +42,6 @@ export function WelcomeGames({
   figure: ReactNode
   /** The player card, for who has none. */
   offer: ReactNode
-  /** The way to their own page. */
-  home: ReactNode
 }) {
   const t = useTranslations('Welcome.games')
   const origin = useOrigin()
@@ -70,23 +66,20 @@ export function WelcomeGames({
   // Never the area: a link is fetched ahead, and the area stays on this device (ADR 0062).
   const open = `/games/new${newGameQuery({ ...NO_CHOICES, sport: sports[0] ?? null, level })}`
   const title = shown.length === 0 ? t('none') : fits ? t('fit', { name }) : t('near')
+  const some = shown.length > 0
   return (
     <>
-      <header className="welcome-done">
+      <header className="stage welcome-done" data-drawn data-stage>
         {figure}
-        <h1>{title}</h1>
-        {shown.length === 0 && (
-          <>
-            <p>{t('noneBody')}</p>
-            <Link href={open} className="btn welcome-go">
-              {t('open')}
-            </Link>
-          </>
-        )}
+        <div className="stage-row">
+          <div className="stage-words">
+            <h1 className="stage-title">{title}</h1>
+          </div>
+        </div>
       </header>
-      {shown.length > 0 && (
+      {some && (
         <section aria-label={t('list')} className="welcome-games">
-          <CardRow label={t('list')}>
+          <ul aria-label={t('list')} className="calm-row">
             {shown.map((j) => {
               const off = reasonsOf(j, words).filter((r) => !r.ok)
               return (
@@ -98,30 +91,28 @@ export function WelcomeGames({
                 </li>
               )
             })}
-          </CardRow>
+          </ul>
         </section>
       )}
-      <footer className="welcome-foot">
-        {offer}
-        <div className="welcome-on">
-          <p>
-            {home}
-            {shown.length > 0 && (
-              <Link href="/games" className="btn btn-secondary">
-                {t('all')}
-              </Link>
-            )}
-          </p>
-          {shown.length > 0 && (
-            <div>
-              <Link href={open} className="welcome-open">
-                {t('open')}
-              </Link>
-              <small>{t('openBody')}</small>
-            </div>
-          )}
+      <div className="welcome-foot">
+        <div className="panel">
+          <p className="font-semibold">{t(some ? 'openBody' : 'noneBody')}</p>
+          <Link href={open} className={some ? 'btn btn-secondary btn-small' : 'btn btn-primary'}>
+            {t('open')}
+          </Link>
         </div>
-      </footer>
+        {offer}
+        <p className="welcome-on">
+          <Link href="/home" className={some ? 'btn btn-primary' : 'btn btn-quiet'}>
+            {t('home')}
+          </Link>
+          {some && (
+            <Link href="/games" className="btn btn-secondary">
+              {t('all')}
+            </Link>
+          )}
+        </p>
+      </div>
     </>
   )
 }

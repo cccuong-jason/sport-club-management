@@ -14,6 +14,7 @@ export const ClerkDeleteAccount = (p: Delete) => <DeleteAccount {...p} hooks={cl
 export const ClerkProblemActions = (p: Problem) => <ProblemActions {...p} hooks={clerkAccount} />
 
 /* The tests' stand-in for Clerk, in a chunk of its own: rendered only with test sign-in on. */
-const fake = () => import('./fake/FakeAccountHosts')
+// One chunk for all stand-ins: every late chunk is listed in the runtime that each page loads.
+const fake = () => import(/* webpackChunkName: "fake" */ './fake/FakeAccountHosts')
 export const FakeDeleteAccount = dynamic<Delete>(() => fake().then((m) => m.FakeDeleteAccount))
 export const FakeProblemActions = dynamic<Problem>(() => fake().then((m) => m.FakeProblemActions))

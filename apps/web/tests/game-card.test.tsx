@@ -5,7 +5,7 @@ import { factsOf, levelOf, levelPhrase, type MatchT } from '@/components/match/c
 import { GameAction } from '@/components/match/GameAction'
 import { GameCard } from '@/components/match/GameCard'
 import { LevelMark } from '@/components/match/LevelMark'
-import { rowLayout, ShirtLine, shirtsOf } from '@/components/match/Shirts'
+import { rowLayout, shirtsOf } from '@/components/match/Shirts'
 
 const count = (shirts: string[], kind: string) => shirts.filter((s) => s === kind).length
 const t = ((key: string, values?: Record<string, unknown>) =>
@@ -31,13 +31,6 @@ describe('a shirt per place', () => {
       // 214px is the button's inside on the narrowest card.
       expect(214 / cols, `${capacity} wide`).toBeGreaterThanOrEqual(15)
     }
-  })
-
-  test('on a hero the line is one picture with the numbers in words', () => {
-    render(<ShirtLine places={{ taken: 3, capacity: 5, mine: 'next' }} label="3 of 5" you="You" />)
-    const row = screen.getByRole('img', { name: '3 of 5' })
-    expect(row.querySelectorAll('[data-shirt]')).toHaveLength(5)
-    expect(row.querySelectorAll('[data-shirt=next]')).toHaveLength(1)
   })
 })
 
@@ -133,14 +126,17 @@ describe('the level mark', () => {
   const level = (levelMin: number, levelMax: number, levelGap: number | null) =>
     levelOf({ levelMin, levelMax, levelGap }, t)
 
-  test('says how a game compares with the viewer, or the numbers when nobody knows', () => {
+  test('says how a game compares with the viewer, or the names of its levels when nobody knows', () => {
     expect(level(2, 3, 0)).toMatchObject({ kind: 'fits', label: 'card.level.fits' })
     expect(level(3, 4, 1).kind).toBe('stronger')
     expect(level(1, 2, -2).kind).toBe('easier')
     // A game for everybody says so, whoever looks.
     expect([level(1, 5, null).kind, level(1, 5, 0).kind]).toEqual(['any', 'any'])
-    expect(level(2, 4, null)).toMatchObject({ kind: 'range', label: 'card.level.range 2-4' })
-    expect(level(3, 3, null).label).toBe('3')
+    expect(level(2, 4, null)).toMatchObject({
+      kind: 'range',
+      label: 'card.level.range levels.2-levels.4',
+    })
+    expect(level(3, 3, null).label).toBe('levels.3')
   })
 
   test('is always a drawing of its own beside the words', () => {
@@ -152,9 +148,11 @@ describe('the level mark', () => {
     expect(new Set(shapes).size).toBe(5)
   })
 
-  test('has the whole sentence, with the size of the gap', () => {
-    expect(level(1, 2, -2).say).toBe('Card.level.say.easier card.level.span 1-2-2')
-    expect(levelPhrase({ levelMin: 2, levelMax: 4, levelGap: null }, t)).toContain('2-4')
+  test('has the whole sentence, with the levels by name', () => {
+    expect(level(1, 2, -2).say).toBe('Card.level.say.easier card.level.span levels.1-levels.2')
+    expect(levelPhrase({ levelMin: 2, levelMax: 4, levelGap: null }, t)).toContain(
+      'levels.2-levels.4',
+    )
   })
 })
 

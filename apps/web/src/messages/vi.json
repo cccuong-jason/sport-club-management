@@ -23,9 +23,9 @@
     },
     "levelHints": {
       "1": "Vừa tập, còn làm quen với luật.",
-      "2": "Biết chơi, ra sân cho vui.",
-      "3": "Tuần nào cũng ra sân.",
-      "4": "Chơi chắc, thích trận căng."
+      "2": "Biết chơi và ra sân cho vui.",
+      "3": "Ra sân hằng tuần, chơi khá chắc.",
+      "4": "Chơi mạnh cả trận, và cả người hay dự giải."
     },
     "cities": {
       "ho-chi-minh-city": "TP.HCM",
@@ -101,7 +101,7 @@
       "knowTitle": "Thông tin rõ ràng trước khi tham gia",
       "knowLead": "Số chỗ trống, trình độ và chủ kèo đều hiển thị trên thẻ.",
       "knowLeft": "chỗ còn trống. Mỗi áo trên thẻ là một chỗ thật.",
-      "knowLevel": "là trình độ chủ kèo đang tìm, trên thang 5.",
+      "knowLevel": "là trình độ chủ kèo đang tìm.",
       "knowHostWord": "Lịch sử chủ kèo",
       "knowHost": "Bạn xem được chủ kèo có thường huỷ kèo hay không.",
       "openTitle": "Chưa có kèo phù hợp? Hãy mở kèo của bạn",
@@ -126,9 +126,9 @@
       "failed": "Chưa tải được kèo",
       "failedBody": "Bạn hãy thử lại sau, hoặc mở kèo mới",
       "seeAll": "Xem hết trên bản đồ kèo",
-      "join": "Vào chơi",
-      "joinLast": "Vào cho đủ đội",
-      "joinAsk": "Xin vào chơi",
+      "join": "Vào kèo",
+      "joinLast": "Vào kèo",
+      "joinAsk": "Xin vào kèo",
       "people": "người",
       "levelTitle": "Trình độ",
       "levelFits": "Vừa sức",
@@ -155,6 +155,29 @@
       "cta": "Quản lý đội"
     },
     "copyright": "© {brand}. Bảo lưu mọi quyền."
+  },
+  "Dates": {
+    "dateTime": "{time} ngày {date}",
+    "today": "Hôm nay",
+    "this": {
+      "morning": "sáng nay",
+      "noon": "trưa nay",
+      "afternoon": "chiều nay",
+      "evening": "tối nay"
+    },
+    "next": {
+      "morning": "sáng mai",
+      "noon": "trưa mai",
+      "afternoon": "chiều mai",
+      "evening": "tối mai"
+    },
+    "on": {
+      "morning": "sáng {weekday}",
+      "noon": "trưa {weekday}",
+      "afternoon": "chiều {weekday}",
+      "evening": "tối {weekday}"
+    },
+    "dated": "{when} {date}"
   },
   "Common": {
     "save": "Lưu",
@@ -292,8 +315,6 @@
     "matchOwn": "Đây là kèo của đội bạn.",
     "matchPaymentAccountRequired": "Kèo này có đặt cọc: đội bạn cần thêm tài khoản ngân hàng trước.",
     "matchPhoneRequired": "Kèo này có đặt cọc: bạn cần xác minh số điện thoại trước.",
-    "playerRated": "Đã lưu điểm.",
-    "playerRatingClosed": "Trận này đã đóng chấm điểm, hoặc bạn đã hết lượt chấm.",
     "figureSaved": "Đã đổi hình",
     "accountEmailUnverified": "Email này chưa được xác nhận. Hãy nhập mã đã gửi đến email.",
     "accountEmailTaken": "Email này không dùng được ở đây. Hãy chọn email khác.",
@@ -305,7 +326,19 @@
     "accountDeletionUnfinished": "Dữ liệu của bạn ở đây đã được xóa, nhưng phần đăng nhập thì chưa. Hãy thử lại sau một phút.",
     "profileBirthdayInvalid": "Ngày sinh chưa đúng.",
     "sportAdded": "Đã thêm môn vào thẻ.",
-    "sportRemoved": "Đã bỏ môn khỏi thẻ."
+    "sportRemoved": "Đã bỏ môn khỏi thẻ.",
+    "cardSaved": "Đã lưu thẻ.",
+    "cardPhotoRemoved": "Đã xóa ảnh.",
+    "cardPhotoInvalid": "Không dùng được ảnh này. Hãy thử ảnh khác.",
+    "cardPhotoOff": "Chưa lưu được ảnh lúc này. Hãy thử lại sau.",
+    "cardPhotoTooMany": "Bạn đã đổi ảnh nhiều lần. Hãy thử lại sau một giờ.",
+    "cardReportTooMany": "Bạn đã gửi nhiều báo cáo hôm nay. Hãy thử lại vào ngày mai.",
+    "cardPhotoReported": "Đã gửi báo cáo.",
+    "cardDesignLocked": "Mẫu này chưa mở.",
+    "strengthsSaved": "Đã ghi nhận.",
+    "strengthsClosed": "Phần chọn điểm mạnh đã đóng, hoặc bạn đã chọn đủ ba người.",
+    "cardPublic": "Thẻ của bạn đã công khai.",
+    "cardPrivate": "Thẻ của bạn giờ chỉ mình bạn xem được."
   },
   "Notifications": {
     "title": "Thông báo",
@@ -337,7 +370,7 @@
       "settlementOverdueDebtor": "Đội của bạn còn nợ {club} khoản {amount} đã quá hạn",
       "settlementOverdueCreditor": "{club} còn nợ đội của bạn khoản {amount} đã quá hạn",
       "digest": "{count, plural, other {# cập nhật mới}}{category, select, matches { về trận đấu} payments { về thanh toán} reminders { (nhắc nhở)} venues { về sân bóng} club { từ đội} other {}}",
-      "playerRatingInvite": "Hãy chấm điểm tối đa 3 cầu thủ đối phương trong trận gặp {opponent} tại {venue} trước khi hết hạn chấm điểm",
+      "playerRatingInvite": "Bạn chọn được điểm mạnh cho tối đa 3 người trong trận gặp {opponent} tại {venue}",
       "matchResultDisputeDecided": "{final, select, 1 {Quyết định cuối cùng} other {Quyết định}} về kết quả tranh chấp với {opponent}: {absentSide, select, us {đội bạn bị ghi vắng mặt} them {{opponent} bị ghi vắng mặt} other {{scored, select, 1 {{ourScore} - {theirScore}} other {trận đã diễn ra}}}}{final, select, 1 {} other {. Hai đội có thể kháng nghị đến {appealClosesAt}}}",
       "matchResultDisputeVoidDecided": "{final, select, 1 {Quyết định cuối cùng} other {Quyết định}} về kết quả tranh chấp với {opponent}: trận đấu bị huỷ kết quả{final, select, 1 {} other {. Hai đội có thể kháng nghị đến {appealClosesAt}}}",
       "matchResultDisputeAppealed": "{byUs, select, 1 {Đội bạn đã kháng nghị} other {{opponent} đã kháng nghị}} quyết định về kết quả trận tại {venue}",
@@ -368,63 +401,55 @@
   },
   "Events": {
     "title": "Sự kiện",
-    "subtitle": "Trận đấu và buổi tập của CLB.",
-    "back": "← Sự kiện",
     "type": {
       "match": "Trận đấu",
       "training": "Tập luyện"
     },
-    "detailType": {
-      "match": "Trận đấu",
-      "training": "Buổi tập"
-    },
     "locationUnknown": "Chưa xác định",
-    "matchFee": "Phí trận: {amount} / người",
     "rsvpTitle": "Bạn có tham gia?",
     "rsvpClosed": "Sự kiện đã đóng đăng ký.",
-    "rsvpCounts": "{yes} tham gia · {maybe} chưa chắc · {no} vắng",
     "rsvpGroup": "Phản hồi tham gia",
     "rsvp": {
       "yes": "Tham gia",
       "maybe": "Chưa chắc",
       "no": "Vắng"
     },
-    "responses": "Phản hồi ({count})",
+    "responses": "Câu trả lời",
     "noResponses": "Chưa có ai phản hồi.",
     "links": {
-      "details": "Chi tiết",
       "attendance": "Điểm danh",
       "voting": "Bình chọn MVP",
-      "payments": "Thanh toán",
       "matchFee": "Phí trận"
     },
     "list": {
-      "search": "Tìm kiếm sự kiện...",
+      "search": "Tìm kiếm sự kiện",
       "typePlaceholder": "Loại sự kiện",
-      "allTypes": "Tất cả loại",
-      "statusPlaceholder": "Trạng thái",
-      "allTime": "Tất cả thời gian",
+      "allTypes": "Tất cả",
       "upcoming": "Sắp tới",
       "past": "Đã qua",
-      "empty": "Không tìm thấy sự kiện nào."
+      "empty": "Không tìm thấy sự kiện nào.",
+      "morePast": "{count, plural, other {Xem thêm # sự kiện đã qua}}",
+      "searchHint": "Tên hoặc địa điểm"
     },
     "form": {
       "title": "Tạo sự kiện",
       "eventTitle": "Tiêu đề",
       "eventTitlePlaceholder": "VD: Giao hữu với FC Bến Nghé",
       "type": "Loại",
-      "date": "Ngày",
-      "start": "Bắt đầu",
-      "end": "Kết thúc",
       "location": "Địa điểm",
       "locationPlaceholder": "Sân hoặc địa chỉ",
       "season": "Mùa giải (tuỳ chọn)",
       "noSeason": "Không thuộc mùa giải",
-      "fee": "Phí trận mỗi người (VND, chỉ với trận đấu)",
+      "fee": "Phí mỗi người (tuỳ chọn)",
       "feePlaceholder": "VD: 100000",
       "submit": "Tạo sự kiện",
-      "submitting": "Đang tạo..."
-    }
+      "time": "Giờ bắt đầu và kết thúc",
+      "where": "Địa điểm và chi phí",
+      "needTitle": "Bạn đặt tên cho buổi này nhé.",
+      "needPlace": "Bạn viết tên sân hoặc địa chỉ nhé.",
+      "feeError": "Bạn chỉ viết số tiền nhé, ví dụ 100000."
+    },
+    "until": "đến {time}"
   },
   "Attendance": {
     "title": "Điểm danh",
@@ -433,16 +458,15 @@
     "status": {
       "present": "Có mặt",
       "absent": "Vắng",
-      "unexpected": "Vắng không báo"
+      "unexpected": "Không báo"
     },
-    "counts": "{present} có mặt · {absent} vắng · {unexpected} vắng không báo · {unmarked} chưa điểm danh",
-    "rowGroup": "Điểm danh {name}"
+    "rowGroup": "Điểm danh {name}",
+    "unmarked": "Chưa ghi",
+    "people": "Thành viên"
   },
   "Voting": {
     "title": "Bình chọn MVP",
     "subtitle": "Chọn 3 cầu thủ xuất sắc nhất sau mỗi trận. Phiếu được mã hoá; đồng đội không thấy bạn bầu ai.",
-    "noMatches": "Chưa có trận đấu nào đã diễn ra.",
-    "back": "← Bình chọn MVP",
     "results": "Kết quả ({count} phiếu)",
     "noVotes": "Chưa có phiếu bầu.",
     "points": "{total} điểm",
@@ -452,18 +476,17 @@
     "announce": "Công bố kết quả",
     "form": {
       "title": "Bình chọn MVP",
-      "description": "Vui lòng bình chọn cho 3 cầu thủ xuất sắc nhất trận đấu.",
-      "note": "Lưu ý: Bạn không thể tự bầu chọn cho chính mình và mỗi cầu thủ chỉ được chọn cho một hạng mục.",
+      "note": "Bạn không thể tự chọn mình, và mỗi cầu thủ chỉ được chọn cho một hạng.",
       "rank": {
         "first": "MVP Hạng 1",
         "second": "MVP Hạng 2",
         "third": "MVP Hạng 3"
       },
-      "rankPoints": "({points} điểm)",
-      "pickPlayer": "Chọn cầu thủ *",
-      "pickPlaceholder": "Chọn cầu thủ...",
+      "rankPoints": "{points} điểm",
+      "pickPlayer": "Chọn cầu thủ",
+      "pickPlaceholder": "Chưa chọn ai",
       "alreadyPicked": "(đã chọn)",
-      "reasonQuestion": "Lý do bạn chọn cầu thủ này cho {rank}? *",
+      "reasonQuestion": "Vì sao bạn chọn cầu thủ này?",
       "reasons": {
         "defending": "Phòng ngự chắc chắn (cản phá, cắt bóng, phá bóng giải nguy, tranh chấp tay đôi) | Hậu vệ",
         "saves": "Cứu thua xuất sắc | Thủ môn",
@@ -472,16 +495,23 @@
         "playmaking": "Đam mê kiến tạo (Tạo ra nhiều cơ hội thành bàn, kiến tạo thành bàn)",
         "scoring": "Nòng súng chủ lực (Ghi nhiều bàn thắng giúp đội chiến thắng)"
       },
-      "other": "Mục khác:",
+      "other": "Lý do khác",
       "otherPlaceholder": "Nhập lý do khác...",
-      "submit": "Gửi Bình Chọn",
+      "submit": "Gửi bình chọn",
       "confirmTitle": "Xác nhận bình chọn",
-      "confirmDescription": "Bạn có chắc chắn muốn gửi bình chọn này không? Bạn sẽ không thể thay đổi sau khi gửi.",
-      "cancel": "Hủy",
-      "confirm": "Xác nhận & Gửi",
+      "confirmDescription": "Gửi rồi thì không đổi được nữa.",
+      "cancel": "Huỷ",
+      "confirm": "Gửi",
       "pickThree": "Hãy chọn đủ 3 cầu thủ",
-      "distinct": "Mỗi hạng phải là một cầu thủ khác nhau"
-    }
+      "distinct": "Mỗi hạng phải là một cầu thủ khác nhau",
+      "rules": "Lưu ý"
+    },
+    "latest": "Trận gần nhất",
+    "open": "Bình chọn",
+    "earlier": "Các trận trước",
+    "played": "Các trận đã đá",
+    "how": "Cách bình chọn",
+    "places": "Hạng 1: {first}, hạng 2: {second}, hạng 3: {third}"
   },
   "Funds": {
     "title": "Quỹ đội",
@@ -508,7 +538,7 @@
     },
     "tabs": {
       "overview": "Tổng quan",
-      "monthly": "Quỹ hàng tháng",
+      "monthly": "Hàng tháng",
       "penalties": "Tiền phạt"
     },
     "money": {
@@ -538,7 +568,8 @@
       "titlePlaceholder": "VD: Quỹ tháng 12/2026",
       "perMember": "Mỗi người (VND)",
       "dueDate": "Hạn nộp",
-      "submit": "Tạo đợt thu cho cả đội"
+      "submit": "Tạo đợt thu cho cả đội",
+      "open": "Tạo đợt thu"
     },
     "requests": {
       "status": {
@@ -546,7 +577,6 @@
         "paid": "Đã nộp",
         "waived": "Được miễn"
       },
-      "paidCount": "{paid}/{total} đã nộp",
       "progress": "Tiến độ thu {title}",
       "remind": "Nhắc {count} người chưa nộp",
       "markPaid": "Đã nộp",
@@ -556,7 +586,6 @@
   "MatchPayments": {
     "title": "Phí trận",
     "perPerson": "{fee} / người",
-    "summary": "{count} đã xác nhận · đã thu {collected}",
     "status": {
       "pending": "Chờ xác nhận",
       "paid": "Đã xác nhận",
@@ -573,11 +602,15 @@
     "formerMember": "Thành viên cũ",
     "confirm": "Xác nhận",
     "reject": "Từ chối",
-    "rejectPrompt": "Lý do từ chối?"
+    "rejectPrompt": "Lý do từ chối?",
+    "reportTitle": "Báo đã chuyển tiền",
+    "listTitle": "Đã báo nộp",
+    "fee": "mỗi người",
+    "collected": "{count, plural, other {đã thu từ # người}}"
   },
   "Seasons": {
-    "title": "Mùa giải & bảng xếp hạng",
-    "scoring": "Điểm = điểm MVP (hạng 1/2/3 = {first}/{second}/{third}) + điểm chuyên cần (có mặt = {present} ÷ {divisor}).",
+    "title": "Mùa giải",
+    "scoring": "Điểm MVP (hạng 1, 2, 3 được {first}, {second}, {third} điểm) cộng điểm chuyên cần (mỗi lần có mặt được {present} điểm, chia {divisor}).",
     "createTitle": "Tạo mùa giải",
     "chooseSeason": "Chọn mùa giải",
     "all": "Tất cả",
@@ -595,14 +628,12 @@
       "start": "Bắt đầu",
       "end": "Kết thúc",
       "submit": "Tạo mùa giải"
-    }
+    },
+    "scoringTitle": "Cách tính điểm",
+    "parts": "MVP {mvp}, có mặt {present}, chuyên cần {attendance}"
   },
   "Calendar": {
     "title": "Lịch",
-    "previousMonth": "Tháng trước",
-    "nextMonth": "Tháng sau",
-    "match": "Trận đấu",
-    "training": "Buổi tập",
     "weekdays": {
       "mon": "T2",
       "tue": "T3",
@@ -612,12 +643,32 @@
       "sat": "T7",
       "sun": "CN"
     },
-    "cancelled": "Đã huỷ"
+    "previous": "Tháng trước",
+    "next": "Tháng sau",
+    "today": "hôm nay",
+    "sheetTitle": "{month}, {year}",
+    "typeLabel": "Ngày",
+    "typePlaceholder": "dd/mm/yyyy",
+    "typeError": "Bạn viết ngày theo dạng 02/01/2027 nhé.",
+    "rangeError": "Bạn chọn một ngày từ {from} đến {to} nhé.",
+    "dial": {
+      "half": "Buổi",
+      "morning": "Sáng",
+      "afternoon": "Chiều tối",
+      "start": "Bắt đầu",
+      "end": "Kết thúc",
+      "until": "đến {time}",
+      "endValue": "{time}, chơi {minutes} phút",
+      "length": "Thời gian chơi",
+      "minutes": "{minutes} phút",
+      "typeError": "Bạn viết giờ theo dạng 18:30 nhé.",
+      "lengthError": "Kèo dài từ 30 phút đến {hours} giờ, bạn chọn lại giờ kết thúc nhé."
+    },
+    "count": "{count, plural, other {# buổi}}"
   },
   "Reports": {
     "attendance": {
       "title": "Báo cáo điểm danh",
-      "summary": "{events} sự kiện · thành viên đang hoạt động của CLB",
       "empty": "Chưa có dữ liệu.",
       "columns": {
         "member": "Thành viên",
@@ -625,7 +676,9 @@
         "absent": "Vắng",
         "unexpected": "Vắng không báo",
         "rate": "Tỉ lệ"
-      }
+      },
+      "parts": "Có mặt {present}, vắng {absent}, vắng không báo {unexpected}",
+      "unmarked": "Chưa điểm danh lần nào"
     }
   },
   "Team": {
@@ -643,7 +696,6 @@
       "approveLeave": "Duyệt rời đội",
       "revokeAdmin": "Bỏ quyền quản trị",
       "grantAdmin": "Cấp quyền quản trị",
-      "editLabel": "Sửa thông tin {name}",
       "editTitle": "Sửa thông tin thành viên",
       "name": "Họ và tên",
       "position": "Vị trí",
@@ -651,14 +703,15 @@
       "save": "Lưu",
       "removeLabel": "Xoá {name} khỏi CLB",
       "confirmRemove": "Xoá {name} khỏi CLB?",
-      "positionOwn": "Vị trí do thành viên tự chọn: {position}"
+      "positionOwn": "Vị trí do thành viên tự chọn: {position}",
+      "edit": "Sửa thông tin"
     },
     "list": {
       "title": "Thành viên",
       "searchLabel": "Tìm thành viên",
       "searchPlaceholder": "Tìm kiếm thành viên...",
-      "pending": "Yêu cầu tham gia",
-      "noMatch": "Không có thành viên nào khớp."
+      "noMatch": "Không có thành viên nào khớp.",
+      "waiting": "Chờ bạn duyệt"
     },
     "add": {
       "title": "Thêm thành viên mới",
@@ -672,22 +725,21 @@
     },
     "profile": {
       "back": "Thành viên",
-      "roleAdmin": "Quản trị viên",
-      "roleMember": "Thành viên",
-      "joined": "tham gia {date}",
       "position": "Vị trí",
       "email": "Email",
-      "phone": "Điện thoại"
+      "phone": "Điện thoại",
+      "asking": "Muốn vào đội.",
+      "leaving": "Muốn rời đội.",
+      "rights": "Quyền trong đội"
     },
     "hero": {
       "findOpponent": "Tìm đối thủ",
-      "addMember": "Thêm thành viên",
+      "addMember": "Thêm người",
       "admin": "Bạn là quản trị.",
       "member": "Bạn là thành viên."
     },
     "stats": {
       "label": "Đội qua các con số",
-      "members": "{count, plural, other {thành viên}}",
       "upcoming": "{count, plural, other {trận sắp tới}}",
       "kept": "đúng hẹn"
     },
@@ -695,32 +747,29 @@
       "title": "Trận tới",
       "against": "Gặp {opponent}",
       "noOpponent": "Chưa chốt đối thủ",
-      "going": "{count, plural, =0 {Chưa ai xác nhận} other {# người đi}}",
-      "schedule": "Xem lịch của tôi",
-      "empty": "Chưa chốt trận nào.",
       "mine": {
         "going": "Bạn đi trận này",
-        "pending": "Bạn chưa xác nhận",
         "absent": "Bạn báo vắng"
-      }
+      },
+      "days": "{count, plural, other {Còn # ngày}}",
+      "hours": "{count, plural, other {Còn # giờ}}"
     },
     "attendance": {
       "going": "Đi trận tới",
       "pending": "Chưa trả lời",
       "absent": "Báo vắng"
-    }
+    },
+    "dock": "Việc của đội"
   },
   "Shell": {
     "roles": {
       "admin": "Quản trị",
       "member": "Thành viên"
     },
-    "openMenu": "Mở menu",
     "signOut": "Đăng xuất",
     "switchClub": "Đổi đội",
     "selected": "Đang chọn",
     "createOrJoin": "Tạo hoặc vào đội khác",
-    "menu": "Menu",
     "profile": "Hồ sơ",
     "language": {
       "label": "Ngôn ngữ",
@@ -730,12 +779,12 @@
     "sections": {
       "home": "Của tôi",
       "games": "Kèo",
-      "profile": "Hồ sơ",
+      "schedule": "Lịch",
+      "map": "Bản đồ",
       "teams": "Đội",
-      "venues": "Sân"
+      "card": "Thẻ"
     },
     "tabs": {
-      "home": "Của tôi",
       "gamesOpen": "Kèo đang mở",
       "gamesMine": "Lịch của tôi",
       "profileCard": "Thẻ người chơi",
@@ -750,7 +799,9 @@
       "teamsSeasons": "Mùa giải",
       "teamsFunds": "Quỹ đội",
       "teamsReports": "Báo cáo",
-      "venues": "Tìm sân"
+      "venues": "Tìm sân",
+      "mapMine": "Bản đồ của tôi",
+      "mapMeet": "Điểm hẹn giữa"
     },
     "actions": {
       "findGame": "Tìm kèo",
@@ -758,26 +809,23 @@
       "editProfile": "Sửa hồ sơ",
       "joinTeam": "Tạo hoặc vào đội",
       "newEvent": "Tạo sự kiện",
-      "teamEvents": "Sự kiện của đội"
+      "teamEvents": "Sự kiện của đội",
+      "createGame": "Tạo kèo"
     },
     "skipToContent": "Bỏ qua, đến nội dung chính",
     "sectionsLabel": "Các mục",
-    "tabsLabel": "{section}: các trang",
     "accountMenu": "Tài khoản",
     "theme": {
       "label": "Giao diện",
       "dark": "Tối",
       "light": "Sáng",
       "system": "Theo thiết bị"
-    }
+    },
+    "morePages": "Trang khác"
   },
   "Profile": {
     "title": "Thông tin cá nhân",
     "cardTitle": "Thẻ người chơi",
-    "noCardSubtitle": "Tạo thẻ để lưu độ tin cậy, trình độ và điểm mạnh của bạn ở một chỗ.",
-    "visibilityPrivate": "Thẻ của bạn đang ở chế độ riêng tư: chỉ bạn xem được.",
-    "visibilityPublic": "Thẻ của bạn đang công khai: ai có đường link đều thấy điểm mạnh, không bao giờ thấy điểm yếu.",
-    "levelNone": "Chưa có trình độ: sẽ hiện sau trận đầu tiên có kết quả được xác nhận.",
     "create": {
       "title": "Tạo thẻ của bạn",
       "displayName": "Tên trên thẻ",
@@ -788,23 +836,17 @@
     },
     "figure": {
       "title": "Hình của bạn",
-      "hint": "Chọn hình bạn thích, đổi lúc nào cũng được. Chỉ bạn thấy hình này.",
-      "done": "Về hồ sơ",
+      "done": "Về thẻ",
       "neutral": "Hình mặc định, áo cam",
-      "label": "Hình {number}, {kit, select, tomato {áo cam} cream {áo kem} sun {áo vàng} lime {áo xanh nõn chuối} sky {áo xanh da trời} pitch {áo xanh lá} plum {áo tím} other {áo đen}}{thing, select, ball {, có bóng} racket {, cầm vợt} paddle {, cầm vợt pickleball} tea {, cầm ly trà đá} other {}}"
+      "label": "Hình {number}, {kit, select, tomato {áo cam} cream {áo kem} sun {áo vàng} lime {áo xanh nõn chuối} sky {áo xanh da trời} pitch {áo xanh lá} plum {áo tím} other {áo đen}}{thing, select, ball {, có bóng} racket {, cầm vợt} paddle {, cầm vợt pickleball} tea {, cầm ly trà đá} other {}}",
+      "back": "Về thông tin"
     },
     "card": {
       "sports": "Môn của bạn",
       "add": "Thêm môn",
-      "addHint": "Môn được chọn sẽ có trên thẻ của bạn.",
       "back": "Về thẻ",
       "remove": "Bỏ {sport} khỏi thẻ",
       "matches": "{sport, select, football {Trận bóng đá} futsal {Trận futsal} basketball {Trận bóng rổ} volleyball {Trận bóng chuyền} badminton {Trận cầu lông} tennis {Trận quần vợt} pickleball {Trận pickleball} table_tennis {Trận bóng bàn} other {Trận đã chơi}}{count, plural, other {}}",
-      "attendance": "Có mặt {percent}% số trận đã nhận.",
-      "attendanceStreak": "Có mặt {percent}% số trận đã nhận, {streak} trận gần nhất không vắng trận nào.",
-      "attendanceAll": "Có mặt đủ cả {count} trận đã nhận.",
-      "attendanceNone": "Chưa có trận nào được xác nhận.",
-      "counting": "Số trận theo từng môn đang được tính.",
       "medals": "Huy chương",
       "medalAll": "tính mọi môn",
       "medal": {
@@ -817,25 +859,15 @@
         "reliable25": "Bền bỉ",
         "fairPlay20": "Fair-play"
       },
-      "skills": "Kỹ năng",
-      "best": "Kỹ năng nổi bật",
-      "score": "{value} trên 5",
-      "missing": "{skills}: cần thêm lượt chấm.",
-      "othersMissing": "Các kỹ năng khác cần thêm lượt chấm.",
-      "noScores": "Chưa đủ lượt chấm để có điểm. Người chơi cùng trận chấm sau khi trận được xác nhận.",
-      "closed": "Điểm kỹ năng và trình độ chưa mở cho môn này.",
-      "closedFutsal": "Điểm kỹ năng và trình độ chưa mở riêng cho futsal. Lượt chấm ở trận futsal nằm trong thẻ bóng đá.",
-      "levelIs": "Trình độ {band} trên 5",
-      "levelProvisional": "Trình độ {band} trên 5, tạm tính",
-      "onlyYou": "Chỉ bạn xem được",
-      "levelShared": "Dữ liệu thẻ công khai của bạn có trình độ này",
-      "openPublic": "Mở thẻ công khai"
+      "levelIs": "Trình độ: {band}",
+      "levelProvisional": "Trình độ: {band} (tạm tính)",
+      "openPublic": "Mở thẻ công khai",
+      "level": "Trình độ",
+      "whoSees": "Ai xem được thẻ"
     },
     "public": {
       "title": "Thẻ người chơi {name}",
-      "matches": "{count, plural, other {Trận đã chơi}}",
-      "strength": "Điểm mạnh",
-      "noStrengths": "Điểm mạnh có trên thẻ khi đủ lượt chấm."
+      "matches": "{count, plural, other {Trận đã chơi}}"
     },
     "info": {
       "photo": "Đổi ảnh",
@@ -845,58 +877,52 @@
       "about": "Về bạn",
       "name": "Họ và tên",
       "birthday": "Ngày sinh",
-      "day": "Ngày",
-      "month": "Tháng",
-      "year": "Năm",
-      "monthName": "Tháng {month}",
       "phone": "Số điện thoại",
       "phoneNote": "Bạn và quản trị viên của các đội bạn đã vào hoặc xin vào xem được số này.",
       "position": "Vị trí",
-      "positionNote": "Vị trí có trên thẻ. Đồng đội ở đội cùng môn cũng xem được.",
       "noPosition": "Không ghi vị trí",
       "several": "Đang lưu: {positions}. Một lựa chọn mới sẽ thay tất cả.",
       "oldNote": "Ghi chú vị trí trước đây: {text}",
       "oldNoteRemove": "Xóa ghi chú này",
       "figure": "Hình của bạn",
-      "figureBody": "Hình trên thẻ và các trang của bạn. Chỉ bạn xem được.",
       "figureOpen": "Đổi hình",
       "save": "Lưu thay đổi",
       "saving": "Đang lưu...",
       "email": "Email: {email}",
-      "positionPrivate": "Vị trí này hiện chỉ bạn xem được.",
+      "positionPrivate": "Hiện tại chỉ mình bạn xem được vị trí này.",
       "positionShare": "Cho đồng đội xem vị trí này",
-      "sports": "Môn"
+      "sports": "Môn",
+      "picture": "Ảnh của bạn",
+      "changes": "Thay đổi",
+      "birthdayFormat": "ngày/tháng/năm",
+      "birthdayHint": "Bạn chỉ cần gõ số, ví dụ 05/09/1998.",
+      "birthdayWrong": "Ngày sinh này chưa đúng. Hãy gõ đủ ngày, tháng và năm, ví dụ 05/09/1998."
     }
   },
   "Dashboard": {
     "title": "Tổng quan",
-    "greeting": "Chào {name}.",
     "balance": "Số dư quỹ",
-    "activeMembers": "Thành viên hoạt động",
-    "upcomingEvents": "Sự kiện sắp tới",
-    "nextEvent": "Gần nhất: {date}",
     "youOwe": "Bạn cần nộp",
-    "dueCount": "{count} khoản",
-    "noDues": "Không còn khoản nào",
     "recentAttendance": "Có mặt ở các buổi gần đây",
     "noPastEvents": "Chưa có buổi nào đã diễn ra.",
     "attendanceChartLabel": "Số người có mặt theo buổi",
     "upcoming": "Sắp tới",
     "noSchedule": "Chưa có lịch.",
-    "createEvent": "Tạo sự kiện",
-    "recentTransactions": "Giao dịch gần đây",
     "noTransactions": "Chưa có giao dịch.",
     "expense": "Chi",
-    "income": "Thu"
+    "income": "Thu",
+    "openDues": "Xem khoản cần nộp"
   },
   "Onboarding": {
     "title": "Đội của bạn",
-    "intro": "Mỗi môn một đội, lúc nào thêm cũng được.",
+    "intro": "Mỗi môn có thể có một đội riêng, và bạn thêm đội mới lúc nào cũng được.",
     "options": {
       "player": "Tìm đội của tôi",
       "playerHint": "Đội đã có trên này: tìm tên rồi xin vào.",
       "manager": "Đưa đội lên đây",
-      "managerHint": "Lập đội rồi mời anh em vào. Bạn là quản trị viên."
+      "managerHint": "Lập đội rồi mời anh em vào. Bạn là quản trị viên.",
+      "joinSay": "Khi bạn xin tham gia, quản trị viên của đội sẽ xem và trả lời.",
+      "createSay": "Đội của bạn sẽ có trang riêng, và bạn mời mọi người vào ngay sau đó."
     },
     "create": {
       "name": "Tên CLB",
@@ -945,14 +971,20 @@
     "title": "Thẻ người chơi",
     "consent": {
       "title": "Thẻ người chơi của bạn",
-      "intro": "Thẻ cho thấy bạn đáng tin cậy đến đâu và, khi đó là điểm mạnh, lối chơi của bạn. Vui lòng đọc cách chúng tôi xử lý dữ liệu của bạn trước khi tạo thẻ.",
-      "dataCollected": "Chúng tôi ghi nhận các trận đội trưởng xác nhận bạn đã đá, vắng mặt hoặc báo hủy muộn, các báo cáo fair-play đã được chấp nhận, kết quả thi đấu và điểm từ 1 đến 5 mà người chơi khác chấm cho bạn sau trận.",
-      "ratings": "Điểm chấm là dữ liệu cá nhân. Người chấm điểm luôn được ẩn danh: bạn chỉ thấy điểm trung bình khi có ít nhất 3 người đã chấm, và các chỉ số yếu không bao giờ được hiển thị công khai.",
+      "intro": "Thẻ cho thấy bạn đáng tin cậy đến đâu và điểm mạnh nào người chơi cùng nhìn thấy ở bạn. Vui lòng đọc cách chúng tôi xử lý dữ liệu của bạn trước khi tạo thẻ.",
+      "dataCollected": "Chúng tôi ghi nhận các trận bạn đã chơi, vắng mặt hoặc báo hủy muộn, các báo cáo fair-play đã được chấp nhận, kết quả thi đấu, điểm mạnh mà người chơi cùng chọn cho bạn sau trận, và ảnh thẻ nếu bạn thêm ảnh.",
+      "ratings": "Điểm mạnh được chọn là dữ liệu cá nhân. Người chọn luôn được ẩn danh: thẻ chỉ có điểm khi có ít nhất 3 người đã chọn, và không ai chọn được điểm yếu.",
       "visibility": "Thẻ của bạn ở chế độ riêng tư. Chỉ bạn quyết định có chia sẻ hay không, và bạn có thể ẩn lại bất cứ lúc nào.",
-      "rights": "Bạn có thể tải dữ liệu của mình hoặc xóa thẻ bất cứ lúc nào. Khi xóa thẻ, điểm bạn đã chấm cho người khác chỉ còn lại dưới dạng tổng ẩn danh.",
+      "rights": "Bạn có thể tải dữ liệu của mình hoặc xóa thẻ bất cứ lúc nào. Khi xóa thẻ, ảnh thẻ được xóa và điểm mạnh bạn đã chọn cho người khác chỉ còn lại dưới dạng tổng ẩn danh.",
       "legalBasis": "Chúng tôi xử lý dữ liệu này khi có sự đồng ý của bạn, theo Luật Bảo vệ dữ liệu cá nhân và Nghị định 13/2023/NĐ-CP.",
       "accept": "Tôi đồng ý, tạo thẻ của tôi",
-      "version": "Phiên bản điều khoản {version}"
+      "version": "Phiên bản điều khoản {version}",
+      "short": {
+        "data": "Thẻ lưu trận và kết quả, những lần vắng hoặc hủy muộn, báo cáo fair-play, điểm mạnh được chọn và ảnh thẻ.",
+        "private": "Thẻ chỉ mình bạn xem được, cho đến khi bạn muốn chia sẻ.",
+        "rights": "Dữ liệu này chỉ được dùng khi bạn đồng ý, và bạn tải về hoặc xóa thẻ được bất cứ lúc nào."
+      },
+      "whole": "Đọc toàn bộ thông báo"
     },
     "visibility": {
       "private": "Riêng tư",
@@ -1003,7 +1035,7 @@
       "punctualStreak": "Đúng giờ {count, plural, other {# trận}} liên tiếp"
     },
     "level": {
-      "band": "Trình độ {band}",
+      "band": "Mức {band}",
       "provisional": "Tạm tính: cần thêm vài kết quả đã xác nhận",
       "private": "Chỉ bạn thấy trình độ của mình"
     },
@@ -1048,19 +1080,6 @@
       "dispute": "Phản đối danh sách đội bạn",
       "autoConfirm": "Tự động xác nhận vào {date} nếu không bị phản đối"
     },
-    "ratings": {
-      "title": "Chấm điểm cầu thủ",
-      "closesAt": "Mở đến {date}",
-      "opponentsLeft": "{count, plural, =0 {Đã hết lượt chấm đối thủ} other {Còn # lượt chấm đối thủ}}",
-      "anonymous": "Cầu thủ được chấm sẽ không biết bạn là người chấm.",
-      "teammates": "Chấm đồng đội",
-      "scale": "Từ 1 đến 5, 5 là tốt nhất. Bỏ trống mục bạn không rõ.",
-      "teammatesLeft": "{count, plural, =0 {Đã hết lượt chấm đồng đội} other {Còn # lượt chấm đồng đội}}",
-      "skip": "Bỏ qua",
-      "save": "Lưu điểm",
-      "saveFor": "Lưu điểm cho {name}",
-      "closed": "Trận này không còn mở chấm điểm."
-    },
     "conduct": {
       "reasons": {
         "violent_conduct": "Hành vi bạo lực",
@@ -1079,7 +1098,7 @@
     "data": {
       "export": "Tải dữ liệu của tôi",
       "deleteTitle": "Xóa thẻ của tôi",
-      "deleteBody": "Thẻ, các chỉ số và điểm bạn nhận được sẽ bị xóa. Điểm bạn đã chấm cho người khác chỉ còn lại dưới dạng tổng ẩn danh. Không thể hoàn tác.",
+      "deleteBody": "Thẻ, ảnh thẻ và điểm mạnh bạn nhận được sẽ bị xóa. Điểm mạnh bạn đã chọn cho người khác chỉ còn lại dưới dạng tổng ẩn danh. Không thể hoàn tác.",
       "deleteConfirm": "Xóa thẻ của tôi"
     }
   },
@@ -1296,7 +1315,7 @@
       "noFailures": "Không có lượt chạy thất bại trong 7 ngày qua.",
       "recent": "Lượt chạy mới nhất",
       "coverage": "Độ phủ theo tỉnh",
-      "coverageAsOf": "Cập nhật {at}: {venues} sân.",
+      "coverageAsOf": "Cập nhật lúc {at}: {venues} sân.",
       "coverageNever": "Báo cáo độ phủ chưa được tạo.",
       "sports": "Độ phủ theo môn",
       "sportsByProvince": "Số sân theo tỉnh và môn",
@@ -1342,7 +1361,7 @@
     },
     "run": {
       "title": "{source} tại {area}",
-      "started": "Bắt đầu {at} ({trigger})",
+      "started": "Bắt đầu lúc {at} ({trigger})",
       "mode": "Chế độ",
       "stopReason": "Lý do dừng",
       "finished": "Kết thúc",
@@ -1544,7 +1563,6 @@
   },
   "Home": {
     "nextMatch": "Trận tiếp theo",
-    "nextMatchEmpty": "Bạn chưa có trận nào sắp tới.",
     "next": {
       "versus": "{home} gặp {away}",
       "pending": "Bạn chưa xác nhận",
@@ -1554,85 +1572,50 @@
       "decline": "Báo vắng",
       "absent": "Đã báo vắng",
       "undo": "Hoàn tác",
-      "youGo": "Bạn đi trận này"
+      "youGo": "Bạn đi trận này",
+      "none": "Chưa có trận nào sắp tới"
     },
     "week": {
       "title": "Tuần này",
-      "today": "Hôm nay",
+      "morning": "Sáng",
+      "afternoon": "Chiều",
+      "evening": "Tối",
+      "find": "Tìm kèo: {when}",
       "organising": "Bạn tổ chức",
       "unanswered": "Chưa xác nhận",
-      "free": "Trống",
-      "freeDay": "{date}: bạn chưa có lịch. Tìm kèo ngày này",
-      "several": "{count} lịch"
+      "allDay": "Cả ngày"
     },
     "hero": {
-      "against": "{day} gặp {opponent}",
-      "game": "{day}: {title}",
-      "thisWeekday": "{weekday} này",
-      "onDate": "{weekday}, {date}",
-      "with": "{time} tại <venue></venue>, cùng {team}",
-      "hosted": "{time} tại <venue></venue>, {host} tổ chức",
+      "against": "Kèo gặp {opponent}",
       "going": "{count} người đi",
       "goingOf": "{count}/{size} người đi",
-      "you": "Bạn"
+      "youAnd": "{count, plural, =0 {Mới có bạn} other {Bạn và # người nữa}}"
     },
-    "weekday": {
-      "mon": "Thứ 2",
-      "tue": "Thứ 3",
-      "wed": "Thứ 4",
-      "thu": "Thứ 5",
-      "fri": "Thứ 6",
-      "sat": "Thứ 7",
-      "sun": "Chủ nhật"
-    },
-    "greeting": "Chào {name}",
-    "greetingNext": "Chào {name}, còn <time></time> nữa là ra sân",
     "needs": {
       "title": "Đang chờ bạn",
-      "offer": "Đã có chỗ cho bạn. Hãy xác nhận.",
-      "offerUntil": "Có chỗ cho bạn, giữ đến {time}",
-      "confirm": "Xác nhận chỗ",
-      "match": "Bạn có đi trận gặp {title} không?",
-      "event": "Bạn có tham gia {title} không?",
       "answer": "Trả lời",
       "going": "Có đi",
       "absent": "Vắng",
-      "requests": "{count, plural, other {# người xin vào chơi}}",
-      "review": "Xem và duyệt",
-      "rateTitle": "Đồng đội chơi thế nào?",
-      "against": "Trận gặp {opponent}, {date}",
-      "rate": "Chấm đồng đội"
-    },
-    "me": {
-      "label": "Về bạn",
-      "card": "Thẻ người chơi",
-      "create": "Tạo thẻ người chơi",
-      "noCard": "Chọn vị trí của bạn. Trình độ sẽ tính từ kết quả các trận.",
-      "won": "Trận vừa rồi: thắng",
-      "drew": "Trận vừa rồi: hòa",
-      "lost": "Trận vừa rồi: chưa thắng",
-      "teams": "{ours} gặp {theirs}, {date}",
-      "streak": "{count, plural, =1 {Bạn đã đi đủ trận gần nhất} other {Đi đủ # trận liền}}",
-      "next": "Thêm trận {day} là {count}.",
-      "keep": "Thêm trận tới là {count}."
-    },
-    "teams": {
-      "title": "Đội của tôi",
-      "against": "gặp {opponent}",
-      "noMatch": "Chưa có trận sắp tới",
-      "posts": "{count, plural, other {# đội đang tìm đối tuần này}}",
-      "manyPosts": "Hơn {count} đội đang tìm đối tuần này",
-      "all": "Cả {count} đội"
+      "requests": "{count, plural, other {# người xin vào kèo}}",
+      "review": "Duyệt",
+      "rateTitle": "Điểm mạnh của đồng đội",
+      "rate": "Chọn điểm mạnh"
     },
     "suggested": {
       "title": "Kèo dành cho bạn",
-      "lead": "Những kèo còn chỗ trong tuần này.",
-      "all": "Tất cả kèo",
+      "others": "Các kèo khác",
+      "all": "{count, plural, other {Xem tất cả # kèo}}",
+      "allOpen": "Tất cả kèo",
       "sport": "Môn thể thao yêu thích",
       "none": "Tuần này chưa có kèo nào còn chỗ.",
-      "invite": "Chọn môn và khu vực để nhận gợi ý sát hơn.",
-      "inviteCta": "Chọn ngay",
+      "choose": "Chọn môn và khu vực",
       "change": "Đổi môn và sức chơi"
+    },
+    "until": {
+      "days": "{count} ngày nữa",
+      "tomorrow": "Ngày mai",
+      "hours": "{count} tiếng nữa",
+      "minutes": "{count} phút nữa"
     }
   },
   "Games": {
@@ -1657,7 +1640,6 @@
     "empty": "Chưa có kèo nào mở trong 14 ngày tới.",
     "emptyTeam": "Kèo mới sẽ hiển thị tại đây khi có đội đăng.",
     "mineTitle": "Lịch của tôi",
-    "mineEmpty": "Bạn chưa có lịch nào trong 30 ngày tới.",
     "versus": "Kèo gặp {opponent}",
     "awaitingOpponent": "Kèo đang chờ đối thủ",
     "matchStatus": {
@@ -1680,9 +1662,64 @@
     "emptyOpenOne": "Hãy mở một kèo, người chơi gần bạn sẽ thấy.",
     "subtitleTeam": "Kèo đang tìm đối thủ mà {team} có thể nhận.",
     "emptyBody": "Kèo mới sẽ hiển thị tại đây khi có người đăng.",
-    "mineHeadline": "{count, plural, =0 {Chưa có trận nào trong {days} ngày tới} other {# trận trong {days} ngày tới}}",
-    "mineLater": "Sau đó",
-    "wholeMonth": "Cả tháng"
+    "answer": {
+      "yes": "Tham gia",
+      "no": "Vắng mặt",
+      "open": "Trả lời"
+    },
+    "schedule": {
+      "dayTitle": "{weekday}, ngày {day}",
+      "findOn": "Tìm kèo ngày {date}",
+      "row": {
+        "gameOf": "Kèo của {host}",
+        "versus": "{club} gặp {opponent}",
+        "noOpponent": "{club} đang tìm đối",
+        "kinds": {
+          "team_match": "Đội gặp đội",
+          "singles": "Đánh đơn",
+          "doubles": "Đánh đôi",
+          "open_session": "Giao lưu",
+          "fill_in": "Đội thiếu người"
+        },
+        "match": "Trận giữa hai đội",
+        "event": {
+          "training": "Buổi tập của {club}",
+          "match": "Trận đấu của {club}"
+        },
+        "until": "{place}, đến {time}",
+        "noVenue": "Chưa chốt sân"
+      },
+      "state": {
+        "answer": "Đội đang chờ bạn trả lời",
+        "offer": "Kèo đang giữ chỗ, chờ bạn xác nhận",
+        "place": "Bạn đã có chỗ",
+        "own": "Bạn là người mở kèo",
+        "maybe": "Bạn trả lời là có thể đến",
+        "late": "Đã hết hạn trả lời",
+        "away": "Bạn đã báo vắng",
+        "requested": "Chờ người tổ chức duyệt",
+        "waitlisted": "Bạn đang trong danh sách chờ",
+        "opponent": "Đang chờ một đội nhận lời",
+        "settled": "Trận đã chốt",
+        "owed": "Bạn chưa trả {amount}",
+        "cancelled": "Đã huỷ",
+        "pending": "Chưa chốt, đang chờ trả lời"
+      },
+      "tiles": {
+        "games": "{count, plural, other {buổi}}",
+        "sports": "{count, plural, other {môn}}",
+        "waiting": "chờ bạn"
+      },
+      "upcoming": "Sắp tới",
+      "empty": "Chưa có buổi nào trong tháng.",
+      "freeDay": "Chưa có buổi nào."
+    }
+  },
+  "GameParts": {
+    "waiting": "Đang chờ bạn",
+    "confirm": "Xác nhận",
+    "heldUntil": "Giữ đến {time}",
+    "several": "{count, plural, other {# kèo}}"
   },
   "Match": {
     "formats": {
@@ -1702,8 +1739,8 @@
     "label": "{title}, {when}",
     "venueTbc": "Chưa chốt sân",
     "venueTrust": {
-      "verified": "Sân đã xác minh",
-      "multiSource": "Sân khớp nhiều nguồn",
+      "verified": "Sân đã được kiểm tra",
+      "multiSource": "Nhiều nguồn cùng ghi vị trí sân này",
       "possiblyClosed": "Sân có thể đã đóng cửa"
     },
     "distance": "cách bạn {distance}",
@@ -1734,8 +1771,8 @@
       "placesLeft": "Còn {count} chỗ"
     },
     "cta": {
-      "join": "Vào chơi",
-      "request": "Xin vào chơi",
+      "join": "Vào kèo",
+      "request": "Xin vào kèo",
       "waitlist": "Vào hàng chờ",
       "accept": "Nhận kèo cho {team}"
     },
@@ -1769,7 +1806,7 @@
       "places": "{taken} trên {capacity} chỗ đã có người",
       "people": "người",
       "teams": "đội",
-      "last": "Vào cho đủ đội",
+      "last": "Vào kèo",
       "accept": "Nhận kèo",
       "open": "Đang tìm đội",
       "level": {
@@ -1778,17 +1815,19 @@
         "stronger": "Mạnh hơn",
         "easier": "Nhẹ hơn",
         "any": "Mọi người",
-        "range": "{min}–{max}",
-        "phrase": "trình độ {level}",
-        "one": "trình độ {min} (thang 5 bậc)",
-        "span": "trình độ {min} đến {max} (thang 5 bậc)",
+        "range": "{min} đến {max}",
+        "phrase": "mức {level}",
+        "one": "mức {min}",
+        "span": "từ mức {min} đến {max}",
         "say": {
           "fits": "Vừa sức bạn: {scale}",
-          "stronger": "Cao hơn bạn {gap} bậc: {scale}",
-          "easier": "Thấp hơn bạn {gap} bậc: {scale}",
+          "stronger": "Cao hơn mức của bạn: {scale}",
+          "easier": "Thấp hơn mức của bạn: {scale}",
           "any": "Ai cũng chơi được",
           "range": "{scale}"
-        }
+        },
+        "from": "Từ mức",
+        "to": "Đến mức"
       },
       "wanted": "Đang cần",
       "host": {
@@ -1796,13 +1835,52 @@
         "onTime": "Đúng hẹn {percent}%",
         "neverCancelled": "Chưa huỷ kèo"
       },
-      "awayFrom": "km từ {area}"
+      "awayFrom": "km từ {area}",
+      "when": "{day}, chơi {minutes} phút",
+      "levelFits": "Kèo vừa sức với bạn.",
+      "levelStronger": "Kèo mạnh hơn mức hiện tại của bạn.",
+      "levelEasier": "Kèo nhẹ hơn mức hiện tại của bạn.",
+      "say": {
+        "fill_in": "{joined, plural, =0 {Đội đang mong gặp thêm {wanted}.} other {Đội đã có # người và đang mong gặp thêm {wanted}.}}",
+        "open": "{joined, plural, =0 {Kèo đang chờ những người đầu tiên và còn {left} chỗ.} other {Đã có # người vào kèo, và kèo đang chờ thêm {left} người nữa.}}",
+        "full": "Kèo đã đủ người, nhưng bạn vẫn có thể vào danh sách chờ.",
+        "locked": "Chủ kèo đã chốt đội hình, nên kèo không nhận thêm người.",
+        "cancelled": "Kèo này đã được huỷ nên sẽ không diễn ra.",
+        "team": "{host} đang chờ một đội nhận lời đá trận này.",
+        "teamFull": "{host} đã có đối thủ cho trận này."
+      },
+      "positionCount": "{count} {position}"
     },
-    "distanceFrom": "cách {area} {distance}"
+    "distanceFrom": "{distance} từ {area}",
+    "levels": {
+      "1": "Mới chơi",
+      "2": "Chơi vui",
+      "3": "Chơi đều",
+      "4": "Chơi cứng",
+      "5": "Thi đấu"
+    },
+    "levelHints": {
+      "1": "Vừa tập, còn làm quen với luật.",
+      "2": "Biết chơi và ra sân cho vui.",
+      "3": "Ra sân hằng tuần, chơi khá chắc.",
+      "4": "Chơi mạnh, giữ nhịp cao cả trận.",
+      "5": "Thường xuyên dự giải."
+    },
+    "seat": {
+      "taken": "Đã vào",
+      "open": "Còn trống",
+      "count": "Đã vào {taken}, còn trống {left}",
+      "rival": "Đội đối thủ",
+      "rivalOpen": "Đang tìm đối"
+    },
+    "steps": {
+      "label": "Các bước",
+      "done": "{name}, đã xong, bấm để xem lại",
+      "of": "Bước {step} trên {total}"
+    }
   },
   "Teams": {
     "title": "Đội của tôi",
-    "subtitle": "Các đội bạn đang chơi. Mở một đội để quản lý lịch, thành viên và quỹ.",
     "listTitle": "Các đội",
     "active": "Đang chọn",
     "open": "Mở {team}",
@@ -1816,11 +1894,11 @@
   },
   "Venues": {
     "title": "Tìm sân",
-    "subtitle": "Sân gần bạn, kèm mức độ chắc chắn của thông tin từng sân.",
     "query": "Tên sân",
     "queryPlaceholder": "Ví dụ: Chảo Lửa",
     "useLocation": "Dùng vị trí của tôi",
     "locating": "Đang xác định vị trí...",
+    "loading": "Đang tìm sân...",
     "locationDenied": "Không lấy được vị trí. Hãy cho phép truy cập vị trí rồi thử lại.",
     "search": "Tìm",
     "needLocationTitle": "Chia sẻ vị trí để xem sân gần bạn",
@@ -1828,18 +1906,17 @@
     "results": "Gần bạn",
     "count": "{count, plural, =0 {Không có sân nào} other {# sân}} trong bán kính {km} km",
     "empty": "Không tìm thấy sân nào gần bạn.",
-    "emptyBody": "Hãy thử tên ngắn hơn, hoặc tìm không cần tên.",
-    "distance": "{km} km",
+    "emptyBody": "Một tên ngắn hơn có thể giúp bạn tìm thấy sân, hoặc bạn để trống tên để xem mọi sân ở gần.",
     "priceFrom": "Từ {amount}",
     "perHour": "mỗi giờ",
     "perMatch": "mỗi trận",
     "lastVerified": "Kiểm tra ngày {date}",
     "status": {
-      "verified": "Đã xác minh",
-      "multi_source": "Nhiều nguồn khớp nhau",
-      "unverified": "Chưa xác minh",
-      "possibly_closed": "Có thể đã đóng cửa",
-      "owner_claimed": "Chủ sân quản lý"
+      "verified": "Sân này đã được kiểm tra, nên bạn có thể yên tâm hẹn mọi người ở đây.",
+      "multi_source": "Nhiều nguồn cùng ghi một vị trí cho sân này, nên bạn sẽ dễ tìm đúng nơi.",
+      "unverified": "Chưa ai kiểm tra sân này, nên bạn hãy hỏi lại trước khi hẹn cả nhóm.",
+      "possibly_closed": "Sân này có thể đã đóng cửa, nên bạn hãy hỏi lại trước khi đi.",
+      "owner_claimed": "Thông tin ở đây do chính chủ sân cập nhật."
     },
     "pitch": {
       "5": "Sân 5",
@@ -1854,6 +1931,7 @@
     "light": "Giao diện sáng",
     "dark": "Giao diện tối",
     "sections": {
+      "parts": "Phần chung của trang",
       "people": "Kèo theo người",
       "team": "Kèo đội đấu đội (đội trưởng)",
       "states": "Trạng thái",
@@ -1871,25 +1949,30 @@
       "scenes": "Cảnh",
       "plays": "Hình ở trang đăng nhập",
       "icons": "Biểu tượng"
+    },
+    "parts": {
+      "panel": "Tấm",
+      "stats": "Con số",
+      "attention": "Chờ trả lời",
+      "past": "Đã qua hoặc đã huỷ",
+      "switch": "Chuyển mục",
+      "dock": "Thanh chính",
+      "field": "Ô nhập",
+      "level": "Trình độ",
+      "status": "Trạng thái",
+      "choice": "Lựa chọn",
+      "court": "Thẻ kèo",
+      "row": "Hàng kèo",
+      "month": "Tờ lịch tháng",
+      "steps": "Các bước",
+      "dial": "Giờ chơi",
+      "alone": "Thẻ đứng một mình"
     }
   },
   "GameDetail": {
     "metaTitle": "Kèo",
     "back": "Tất cả kèo đang mở",
-    "subtitle": "Do {organiser} tổ chức.",
-    "organiserSubtitle": "Bạn là người tổ chức kèo này.",
-    "note": "Lời nhắn của người tổ chức",
-    "joinModeLabel": "Tham gia",
-    "joinMode": {
-      "instant": "Vào ngay: ai đến trước có chỗ trước",
-      "request": "Người tổ chức duyệt từng người"
-    },
-    "leaveLabel": "Rời kèo",
-    "leaveAnytime": "Tự do đến giờ đá",
-    "leaveBefore": "Tự do đến {time}",
     "placesValue": "Đã có {taken}/{capacity}",
-    "waitlistLabel": "Danh sách chờ",
-    "waitlistValue": "{count, plural, =0 {Chưa ai chờ} other {# người chờ}}",
     "priceLabel": "Mỗi người",
     "priceFree": "Miễn phí",
     "actions": {
@@ -1908,13 +1991,14 @@
       "instantMode": "Cho vào ngay",
       "cancel": "Huỷ kèo",
       "cancelConfirm": "Đồng ý huỷ",
-      "copyLink": "Sao chép link mời",
       "accept": "Nhận",
       "decline": "Từ chối",
       "markPaid": "Đã trả",
       "markUnpaid": "Chưa trả",
       "noShow": "Vắng mặt",
-      "remove": "Mời ra"
+      "remove": "Mời ra",
+      "share": "Chia sẻ kèo",
+      "findGame": "Tìm kèo khác"
     },
     "lateWarning": "Đã qua hạn rời kèo: rời bây giờ sẽ tính là rời sát giờ trong hồ sơ uy tín của bạn.",
     "ended": {
@@ -1924,19 +2008,11 @@
       "lapsed": "Bạn không xác nhận kịp, chỗ đã chuyển cho người tiếp theo.",
       "no_show": "Người tổ chức đã đánh dấu bạn vắng mặt."
     },
-    "closed": {
-      "cancelled": "Kèo này đã bị huỷ.",
-      "started": "Trận này đã bắt đầu.",
-      "locked": "Người tổ chức đã chốt đội hình: không nhận thêm người."
-    },
-    "requestHint": "Người tổ chức duyệt từng người. Bạn sẽ nhận kết quả ở đây và trong thông báo.",
-    "fullHint": "{count, plural, =0 {Kèo đã đủ người. Vào danh sách chờ: khi có chỗ trống, bạn được mời trước.} other {Kèo đã đủ người và có # người đang chờ. Khi có chỗ trống, chỗ được mời theo thứ tự chờ.}}",
     "organiserNotPlaying": "Bạn tổ chức kèo này nhưng không giữ chỗ chơi.",
     "mine": {
       "offered": "Đã có chỗ trống dành cho bạn.",
       "offeredBy": "Hãy xác nhận trước {time}, nếu không chỗ sẽ chuyển cho người tiếp theo.",
-      "waitlistedHint": "Khi có chỗ trống, bạn sẽ nhận thông báo và có ít thời gian để xác nhận.",
-      "requested": "Đang chờ người tổ chức duyệt."
+      "waitlistedHint": "Khi có chỗ trống, bạn sẽ nhận thông báo và có ít thời gian để xác nhận."
     },
     "myPlace": "Chỗ của bạn",
     "paid": "Đã trả {amount} lúc {time}.",
@@ -1945,8 +2021,9 @@
       "amount": "Cần trả người tổ chức",
       "to": "Tài khoản",
       "reference": "Nội dung chuyển khoản",
-      "auto": "Quét bằng ứng dụng ngân hàng. Khoản chuyển được ghi nhận tự động khi có đúng nội dung.",
-      "manual": "Quét bằng ứng dụng ngân hàng. Người tổ chức đánh dấu đã trả khi nhận được tiền."
+      "copy": "Sao chép",
+      "copyLabel": "Sao chép nội dung chuyển khoản",
+      "copied": "Đã chép"
     },
     "organiser": "Công cụ người tổ chức",
     "cancelWarning": "{count, plural, =0 {Huỷ kèo này?} other {Huỷ kèo này? # người trong kèo sẽ được báo ngay.}}",
@@ -1955,9 +2032,8 @@
     "keepPlace": "Giữ chỗ",
     "keepGame": "Giữ kèo",
     "position": "Vị trí",
-    "positionLeft": "{position}: còn {count} chỗ",
     "lineUp": "Đội hình",
-    "requests": "{count, plural, other {# yêu cầu cần trả lời}}",
+    "requests": "Yêu cầu vào kèo",
     "aria": {
       "accept": "Nhận {name}",
       "decline": "Từ chối {name}",
@@ -2005,68 +2081,30 @@
       "played": "Trận đã diễn ra"
     },
     "youTag": "Bạn",
-    "ticketLabel": "Vé của bạn",
     "boardLabel": "Bảng kèo",
     "boardRequests": "Yêu cầu",
-    "hero": {
-      "where": "{time} {day}, <venue></venue>.",
-      "what": "{sport}, {format}, {level}."
-    },
     "directions": "Chỉ đường",
     "before": "Trước khi vào sân",
-    "addressLabel": "Địa chỉ",
     "hostSays": "{host} nhắn",
     "mapLabel": "Bản đồ quanh {venue}",
-    "lineUpCount": "{count, plural, =0 {Chưa có ai, {capacity} chỗ} other {#/{capacity} người đã vào}}",
-    "freePlaces": "{count, plural, other {Còn # chỗ trống}}",
-    "couldBeYou": "Có thể là bạn",
-    "hostLabel": "Chủ kèo",
-    "hostRecord": {
-      "rate": "Đúng hẹn {percent}% trong {hosted} kèo đã mở",
-      "never_cancelled": "Chưa huỷ kèo nào trong {hosted} kèo đã mở",
-      "new": "Mới mở kèo, chưa đủ 3 kèo để có đánh giá"
-    },
-    "timeLabel": "Giờ chơi",
-    "timeValue": "{start} đến {end}, {day}",
-    "levelLabel": "Trình độ",
-    "formerPlayer": "Người chơi cũ"
+    "formerPlayer": "Người chơi cũ",
+    "people": "Người trong kèo",
+    "dock": "Việc chính"
   },
   "GameForm": {
-    "title": "Mở kèo",
-    "back": "Tất cả kèo đang mở",
-    "sections": {
-      "where": "Khi nào, ở đâu",
-      "places": "Cần thêm mấy người?",
-      "who": "Ai chơi được?",
-      "money": "Mỗi người trả bao nhiêu?",
-      "words": "Nhắn người chơi",
-      "rules": "Vào và rời kèo"
-    },
     "sport": "Môn",
-    "format": "Loại kèo",
+    "format": "Kiểu chơi",
     "formatHint": {
       "open_session": "Một nhóm chơi cùng nhau, không chia đội cố định.",
       "fill_in": "Đội bạn đang thiếu người."
     },
     "byPosition": "Cần theo vị trí",
-    "positions": "Số người cần cho từng vị trí",
-    "positionsHint": "Tổng số chỗ được cộng từ các số này.",
-    "positionNames": {
-      "gk": "Thủ môn",
-      "df": "Hậu vệ",
-      "mf": "Tiền vệ",
-      "fw": "Tiền đạo"
-    },
+    "positions": "Vị trí đang thiếu",
+    "positionsHint": "Bạn chạm vào áo để thêm người, hoặc bấm dấu trừ để bớt.",
     "capacity": "Số chỗ",
-    "capacityHint": "Số người bạn cần, không tính bạn trừ khi bạn cũng chơi.",
+    "capacityHint": "Đây là số người của cả kèo, và nếu bạn cũng chơi thì bạn giữ một chỗ trong đó.",
     "venueName": "Sân",
     "venueAddress": "Địa chỉ (không bắt buộc)",
-    "date": "Ngày",
-    "startTime": "Bắt đầu",
-    "endTime": "Kết thúc",
-    "levelMin": "Trình độ từ",
-    "levelMax": "Trình độ đến",
-    "band": "Mức {band}",
     "genderMix": "Người chơi",
     "gender": {
       "any": "Ai cũng được",
@@ -2092,10 +2130,8 @@
       "unlisted": "Chỉ người có link"
     },
     "forClub": "Đăng cho {club}",
-    "price": "Giá mỗi người (VND)",
-    "priceHint": "Mỗi người chơi chuyển khoản thẳng cho bạn. Để 0 nếu miễn phí.",
+    "price": "Mỗi người trả",
     "account": "Tài khoản ngân hàng của bạn",
-    "accountHint": "Người chơi chuyển vào tài khoản này qua VietQR. Chúng tôi không giữ tiền.",
     "bankBin": "Mã ngân hàng",
     "bankBinHint": "Mã VietQR 6 số của ngân hàng bạn, ví dụ 970436.",
     "accountNumber": "Số tài khoản",
@@ -2103,21 +2139,91 @@
     "note": "Lời nhắn cho người chơi (không bắt buộc)",
     "submit": "Mở kèo",
     "creating": "Đang mở...",
-    "pickSport": "Bạn muốn chơi môn gì?",
     "level": "Trình độ",
-    "levels": {
-      "any": "Ai cũng được",
-      "mine": "Ngang sức tôi",
-      "strong": "Chơi khá trở lên",
-      "custom": "Tự chọn mức"
-    },
-    "bandUp": "Từ mức {band}",
     "fewer": "Bớt: {what}",
     "more": "Thêm: {what}",
     "hours": "số giờ",
-    "noteHint": "Lời nhắn sẽ là tiêu đề của kèo.",
-    "rulesHint": "Ai được vào, được rời đến khi nào, ai tìm thấy kèo.",
-    "preview": "Người khác sẽ thấy"
+    "preview": "Người khác sẽ thấy",
+    "pageTitle": "Mở kèo",
+    "title": {
+      "sport": "Bạn muốn chơi môn gì?",
+      "when": "Khi nào bạn ra sân?",
+      "where": "Mọi người gặp nhau ở đâu?",
+      "who": "Bạn cần thêm những ai?",
+      "review": "Kèo của bạn đã sẵn sàng"
+    },
+    "say": {
+      "sport": "Bạn chọn môn trước để {brand} gợi ý thời gian chơi phù hợp.",
+      "when": "Những ngày có quả bóng là ngày bạn đã có kèo khác.",
+      "where": "Các sân gần bạn và hợp với môn này được xếp lên trước.",
+      "who": "Khi mọi người thấy rõ số chỗ và chi phí, họ sẽ yên tâm vào kèo hơn.",
+      "review": "Đây đúng là tấm thẻ mọi người sẽ thấy, nên bạn xem lại một lượt rồi hãy mở kèo."
+    },
+    "steps": {
+      "sport": "Môn chơi",
+      "when": "Ngày giờ",
+      "where": "Sân",
+      "who": "Người chơi",
+      "review": "Xem lại"
+    },
+    "next": "Tiếp theo: {step}",
+    "toReview": "Xem lại kèo",
+    "backToReview": "Về phần xem lại",
+    "previous": "Quay lại",
+    "close": "Đóng, về trang kèo",
+    "dock": "Đi tiếp",
+    "leave": {
+      "title": "Bạn muốn rời đi lúc này?",
+      "say": "Kèo này chưa được mở, nên những gì bạn vừa chọn sẽ không được giữ lại.",
+      "stay": "Ở lại viết tiếp",
+      "go": "Rời đi"
+    },
+    "soon": "Ngày gần đây",
+    "time": "Giờ chơi",
+    "timeHint": "Bạn kéo quả bóng tới giờ bắt đầu, rồi kéo đầu kia để chọn lúc kết thúc.",
+    "busy": "{count, plural, other {# kèo: {what}}}",
+    "clash": "Hôm đó bạn đã có kèo {sport} lúc {time}, nên hai kèo sẽ trùng giờ nhau.",
+    "venueSearch": "Tên sân",
+    "venuesNear": "Sân gần bạn",
+    "venuesNone": "Chưa có sân nào quanh đây khớp với tên này, nhưng bạn vẫn có thể dùng tên bạn vừa viết.",
+    "venuesFailed": "Danh sách sân chưa tải được, nhưng bạn vẫn có thể tự viết tên sân.",
+    "bookFirst": "Bạn nhớ đặt sân trước, vì {brand} không giữ sân thay bạn.",
+    "positionCount": "{name}: {count}",
+    "levelHint": "Bạn kéo hai đầu để chọn những mức chơi hợp với kèo.",
+    "levelSay": "Kèo này hợp với người chơi {levels}.",
+    "money": "Chi phí",
+    "moneyHint": "Mỗi người chơi sẽ chuyển khoản thẳng cho bạn.",
+    "currency": "đồng",
+    "priceSay": "Mỗi người sẽ trả {amount}.",
+    "priceNone": "Khi để trống, kèo sẽ miễn phí.",
+    "accountKnown": "Tiền sẽ vào tài khoản có số cuối {last} mà bạn đã lưu.",
+    "bankHint": "Tài khoản này được dùng để tạo mã QR cho người chơi, và tiền sẽ chuyển thẳng đến bạn mà không qua {brand}.",
+    "rules": "Vào và rời kèo",
+    "rulesHint": "Phần này quyết định ai được vào, được rời đến khi nào và ai tìm thấy kèo.",
+    "answers": "Những gì bạn đã chọn",
+    "edit": "Sửa",
+    "editWhat": "Sửa: {what}",
+    "putRight": "Sửa lại",
+    "review": {
+      "sport": "Môn và kiểu chơi",
+      "time": "{day}, từ {from} đến {to}",
+      "who": "{count} chỗ trống, {levels}",
+      "price": "{amount} mỗi người",
+      "free": "Miễn phí"
+    },
+    "noteHint": "Lời nhắn này sẽ là tiêu đề của kèo, nên một câu ngắn là đủ.",
+    "after": "Sau khi mở, bạn vẫn có thể đổi cách vào kèo, chốt đội hình hoặc huỷ kèo ở trang của kèo.",
+    "errors": {
+      "past": "Giờ này đã qua, bạn chọn một giờ muộn hơn nhé.",
+      "venue": "Bạn viết tên sân để mọi người biết chỗ đến nhé.",
+      "positions": "Bạn chọn ít nhất một vị trí còn thiếu nhé.",
+      "capacity": "Kèo cần từ {min} đến {max} chỗ, bạn chọn lại số người nhé.",
+      "price": "Mỗi người trả nhiều nhất {amount}, bạn viết lại số tiền nhé.",
+      "bin": "Mã ngân hàng gồm 6 chữ số, bạn kiểm tra lại nhé.",
+      "number": "Số tài khoản có từ 4 đến 19 chữ số, bạn kiểm tra lại nhé.",
+      "name": "Bạn viết tên chủ tài khoản như trên thẻ nhé."
+    },
+    "levelAny": "Ai cũng chơi được kèo này."
   },
   "GamesMap": {
     "mapLabel": "Bản đồ các kèo đang mở. Danh sách kèo nằm bên cạnh.",
@@ -2127,7 +2233,6 @@
     "searching": "Đang tìm...",
     "zoomInToSearch": "Phóng to để xem kèo",
     "loadMore": "Xem thêm kèo",
-    "unplaced": "{count, plural, other {# kèo chưa có vị trí trên bản đồ, xem ở cuối danh sách}}",
     "error": "Không tải được danh sách kèo. Hãy kiểm tra kết nối rồi thử lại.",
     "retry": "Thử lại",
     "mapUnavailable": "Không tải được bản đồ. Danh sách kèo vẫn dùng được.",
@@ -2155,12 +2260,14 @@
     },
     "sports": {
       "label": "Môn",
-      "all": "Tất cả"
+      "all": "Tất cả",
+      "more": "Môn khác"
     },
     "days": {
       "label": "Ngày",
       "all": "14 ngày",
-      "today": "Hôm nay"
+      "today": "Hôm nay",
+      "now": "Nay"
     },
     "controls": {
       "label": "Điều khiển bản đồ",
@@ -2181,19 +2288,16 @@
       "collapse": "Thu gọn danh sách"
     },
     "empty": {
-      "title": "Chưa có kèo nào đang mở trong vùng này",
       "titleDay": "Chưa có kèo nào ở đây vào {day}",
       "zoomOut": "Thu nhỏ bản đồ",
       "allDays": "Xem cả 14 ngày",
-      "allSports": "Xem mọi môn",
-      "body": "Kèo sẽ hiện ở đây ngay khi có đội đăng."
+      "allSports": "Xem mọi môn"
     },
     "when": {
       "today": "Hôm nay",
       "tonight": "Tối nay",
       "tomorrow": "Ngày mai"
     },
-    "more": "Đang hiện 50 kèo gần nhất ở đây. Phóng to để xem các kèo còn lại.",
     "elsewhere": "Chưa có trên bản đồ",
     "cluster": {
       "label": "{count, plural, other {# kèo}} ở {places} sân",
@@ -2203,8 +2307,8 @@
       "moreShort": "Thêm sân"
     },
     "header": {
-      "count": "{count, plural, =0 {Chưa có kèo ở đây} other {#{plus} kèo trong khung này}}",
-      "short": "{count, plural, =0 {Chưa có kèo} other {#{plus} kèo ở đây}}"
+      "near": "{count, plural, =0 {Chưa có kèo quanh bạn} other {#{plus} kèo quanh bạn}}",
+      "here": "{count, plural, =0 {Chưa có kèo ở đây} other {#{plus} kèo ở đây}}"
     },
     "filters": {
       "open": "Lọc",
@@ -2212,32 +2316,13 @@
       "close": "Đóng bộ lọc",
       "active": "{count, plural, other {# bộ lọc đang bật}}"
     },
-    "peek": {
-      "soonest": "Sớm nhất",
-      "nearest": "Gần bạn nhất",
-      "none": "Không có kèo nào trong vùng này. Kéo hoặc thu nhỏ bản đồ để tìm thêm.",
-      "open": "Mở trong danh sách"
-    },
     "deck": {
-      "hint": "Chọn một môn để lật từng thẻ kèo.",
       "games": "{count, plural, other {# kèo}}",
       "gamesAtLeast": "{count}+ kèo",
       "capped": "Bản đồ chỉ đếm {count} sân đầu tiên ở đây. Phóng to để xem đủ.",
-      "times": "Giờ bắt đầu",
-      "you": "Bạn",
-      "load": "Xem thêm giờ",
       "loading": "Đang tải...",
       "loadFailed": "Chưa tải thêm được. Hãy thử lại.",
-      "noScript": "Các kèo, sớm nhất trước",
-      "band": "{count, plural, other {#{plus} kèo}}",
-      "bandFrom": "{count, plural, other {#{plus} kèo, sớm nhất {time}}}",
-      "railGame": "{time}, kèo của {host}, {taken} trên {capacity} người",
-      "railTeam": "{time}, {host} tìm đối",
-      "cards": "Các kèo, mỗi kèo một thẻ"
-    },
-    "place": {
-      "back": "Quay lại",
-      "summary": "{count, plural, other {#{plus} kèo, mỗi kèo một chủ}}"
+      "noScript": "Các kèo, sớm nhất trước"
     },
     "whole": "Cả khu vực",
     "level": {
@@ -2245,8 +2330,8 @@
       "2": "Chơi vui",
       "3": "Chơi đều",
       "4": "Chơi cứng",
-      "only": "Chỉ hiện kèo hợp mức “{level}”.",
-      "all": "Xem mọi mức"
+      "all": "Xem mọi mức",
+      "label": "Trình độ"
     },
     "area": {
       "short": {
@@ -2257,21 +2342,17 @@
         "commune": "Xã {name}",
         "special_zone": "Đặc khu {name}"
       },
-      "summary": "{count, plural, =0 {Chưa có kèo} other {#{plus} kèo}}, {province}",
-      "summaryCity": "{count, plural, =0 {Chưa có kèo} other {#{plus} kèo ở {units} {kind, select, ward {phường} commune {xã} other {phường, xã}}}}",
+      "summaryCity": "{units, plural, =0 {Chưa có kèo} other {Các kèo nằm ở {units} {kind, select, ward {phường} commune {xã} other {phường, xã}}.}}",
       "choose": "Chọn phường, xã",
       "change": "Đổi khu vực",
       "beside": "{kind, select, ward {Phường bên cạnh} commune {Xã bên cạnh} province {Tỉnh, thành phố bên cạnh} other {Phường, xã bên cạnh}}",
       "drawn": "Ranh giới của {name} được tô trên bản đồ, giáp {beside}.",
       "drawnAlone": "Ranh giới của {name} được tô trên bản đồ.",
       "noOutline": "Chưa có ranh giới của {name} trên bản đồ.",
-      "games": "Kèo ở {name}",
-      "seeksTeam": "Tìm đối",
       "whole": "Xem cả {name}",
       "empty": {
         "title": "Chưa có kèo ở {name}",
-        "titleDay": "Chưa có kèo ở {name} vào {day}",
-        "body": "Kèo sẽ hiện ở đây khi có người đăng."
+        "titleDay": "Chưa có kèo ở {name} vào {day}"
       },
       "picker": {
         "title": "Khu vực",
@@ -2414,11 +2495,11 @@
       "noneBody": "Hãy là người mở kèo đầu tiên. Mọi người tìm kèo đều thấy kèo của bạn.",
       "list": "Kèo hợp với bạn",
       "open": "Mở kèo của bạn",
-      "openBody": "Môn và sức chơi đã điền sẵn.",
+      "openBody": "Kèo của bạn đã được điền sẵn môn và sức chơi, chỉ cần thêm giờ và sân.",
       "all": "Xem tất cả kèo",
       "home": "Về trang của tôi",
       "card": "Thẻ người chơi",
-      "cardBody": "Tạo thẻ để trình độ được tính từ kết quả các trận. Không bắt buộc, bạn có thể làm sau.",
+      "cardBody": "Tấm thẻ cho biết trình độ của bạn sau mỗi trận, và bạn có thể tạo thẻ sau cũng được.",
       "cardCta": "Xem và tạo thẻ"
     }
   },
@@ -2583,7 +2664,7 @@
         "title": "Thiết bị khác",
         "loading": "Đang tải danh sách thiết bị...",
         "this": "Thiết bị đang dùng",
-        "seen": "Dùng lần cuối {when}",
+        "seen": "Dùng lần cuối lúc {when}",
         "phone": "Điện thoại",
         "computer": "Máy tính",
         "end": "Đăng xuất",
@@ -2596,7 +2677,6 @@
       },
       "delete": {
         "title": "Xóa tài khoản",
-        "body": "Trang tiếp theo cho biết những gì bị xóa và những gì được giữ lại.",
         "open": "Xem trước"
       },
       "signIn": "Cách đăng nhập"
@@ -3084,6 +3164,430 @@
           "wordByItself": "Một từ đơn rất dễ đoán."
         }
       }
+    }
+  },
+  "Card": {
+    "title": "Thẻ của bạn",
+    "skill": {
+      "finishing": "Dứt điểm",
+      "pace": "Tốc độ",
+      "passing": "Chuyền",
+      "dribbling": "Rê bóng",
+      "stamina": "Thể lực",
+      "defending": "Phòng thủ",
+      "ball_control": "Kiểm soát",
+      "tight_space": "Xử lý hẹp",
+      "long_shot": "Ném xa",
+      "ball_handling": "Dẫn bóng",
+      "jumping": "Bật nhảy",
+      "attack": "Đập bóng",
+      "block": "{sport, select, table_tennis {Chặn đẩy} other {Chắn bóng}}",
+      "reception": "Đỡ bóng",
+      "serve": "{sport, select, badminton {Giao cầu} volleyball {Phát bóng} other {Giao bóng}}",
+      "smash": "{sport, select, badminton {Đập cầu} other {Đập bóng}}",
+      "movement": "Di chuyển",
+      "net_drop": "Bỏ nhỏ",
+      "reflexes": "Phản xạ",
+      "forehand": "Thuận tay",
+      "backhand": "Trái tay",
+      "net_play": "Lên lưới",
+      "volley": "Vô lê",
+      "dink": "Dink",
+      "topspin": "Giật bóng",
+      "spin": "Độ xoáy"
+    },
+    "design": {
+      "home_ground": "Sân nhà",
+      "floodlights": "Lên đèn",
+      "afternoon_sun": "Nắng chiều",
+      "rainy_season": "Mùa mưa",
+      "around_town": "Khắp phố",
+      "hundred": "Trăm trận"
+    },
+    "how": {
+      "home_ground": "Có ngay từ đầu",
+      "floodlights": "{need} trận buổi tối",
+      "afternoon_sun": "{need} trận trước 18 giờ",
+      "rainy_season": "{need} trận từ tháng 5 đến tháng 11",
+      "around_town": "{need} phường khác nhau",
+      "hundred": "{need} trận đã chơi"
+    },
+    "progress": "Đã có {have} trên {need}",
+    "say": "Thẻ {sport} của {name}, mẫu {design}.",
+    "sayScore": "Điểm {score}.",
+    "sayNew": "Chưa có điểm.",
+    "flip": "Mặt sau",
+    "present": "Có mặt đúng hẹn",
+    "joined": "Tháng tham gia",
+    "hint": "Điểm do người chơi cùng chọn.",
+    "newNote": "Ba đồng đội đầu tiên chọn điểm mạnh cho bạn là thẻ có điểm.",
+    "edit": "Sửa thẻ",
+    "share": {
+      "open": "Chia sẻ thẻ",
+      "title": "Ảnh thẻ",
+      "shape": "Khổ ảnh",
+      "tall": "Dọc 9:16",
+      "square": "Vuông 1:1",
+      "name": "Tên trên ảnh",
+      "send": "Chia sẻ",
+      "save": "Tải ảnh",
+      "making": "Đang tạo ảnh",
+      "failed": "Chưa tạo được ảnh. Hãy thử lại.",
+      "alt": "Ảnh thẻ để chia sẻ",
+      "close": "Đóng"
+    },
+    "report": {
+      "open": "Báo cáo ảnh",
+      "title": "Lý do báo cáo",
+      "not_the_player": "Không phải ảnh của người này",
+      "offensive": "Ảnh phản cảm",
+      "against_my_will": "Ảnh của tôi, tôi không cho phép",
+      "other": "Lý do khác",
+      "note": "Ảnh được ẩn cho đến khi có người xem lại.",
+      "send": "Gửi báo cáo"
+    },
+    "edits": {
+      "photo": "Ảnh",
+      "choose": "Chọn ảnh",
+      "take": "Chụp ảnh",
+      "remove": "Bỏ ảnh",
+      "hidden": "Ảnh đang được xem lại nên người khác chưa thấy.",
+      "working": "Đang tìm mặt và tách nền",
+      "ready": "Mặt đã về đúng chỗ.",
+      "noFace": "Chưa thấy khuôn mặt nào. Hãy kéo và phóng ảnh cho vừa khung.",
+      "poorCut": "Nền ảnh này khó tách. Thẻ dùng nền gốc.",
+      "noTool": "Máy này chưa tách được nền. Hãy kéo và phóng ảnh cho vừa khung.",
+      "small": "Ảnh hơi nhỏ, thẻ có thể bị mờ.",
+      "unreadable": "Không mở được ảnh này. Hãy thử ảnh JPG hoặc PNG.",
+      "cut": "Tách nền",
+      "zoom": "Cỡ ảnh",
+      "drag": "Kéo ảnh trên thẻ, hoặc dùng phím mũi tên.",
+      "place": "Vị trí ảnh trên thẻ",
+      "again": "Đặt lại",
+      "design": "Mẫu thẻ",
+      "colour": "Màu",
+      "ready_colour": "Màu có sẵn {number}",
+      "depth": "Độ đậm nhạt",
+      "ownColour": "Màu của mẫu",
+      "save": "Lưu thẻ",
+      "saving": "Đang lưu",
+      "back": "Về thẻ",
+      "cardColour": "Màu thẻ",
+      "yourColour": "Màu riêng của bạn",
+      "undo": "Bỏ thay đổi"
+    },
+    "camera": {
+      "title": "Chụp ảnh thẻ",
+      "aim": "Đặt mặt vào vòng tròn",
+      "fits": "Mặt đã vừa khung",
+      "shoot": "Chụp",
+      "refused": "Không mở được máy ảnh. Bạn vẫn chọn được ảnh có sẵn.",
+      "close": "Đóng"
+    },
+    "strengths": {
+      "title": "Điểm mạnh bạn thấy",
+      "mate": "Đồng đội {number} trong {count}",
+      "rival": "Đối thủ {number} trong {count}",
+      "person": "Người chơi {number} trong {count}",
+      "skip": "Bỏ qua",
+      "next": "Tiếp theo",
+      "send": "Gửi",
+      "sent": "Đã gửi",
+      "skipped": "Đã bỏ qua",
+      "done": "Về trang của tôi",
+      "again": "Xem lại lựa chọn",
+      "closed": "Phần chọn điểm mạnh của trận này đã đóng.",
+      "waiting": "Danh sách người chơi của trận này chưa được xác nhận.",
+      "nobody": "Trận này không còn ai để chọn.",
+      "needCard": "Bạn cần có thẻ để chọn điểm mạnh cho người khác.",
+      "create": "Tạo thẻ",
+      "open": "Chọn điểm mạnh"
+    },
+    "scoreTitle": "Điểm trên thẻ",
+    "sees": {
+      "label": "Ai xem được thẻ",
+      "private": "Chỉ mình tôi",
+      "public": "Ai có đường link",
+      "ask": "Công khai thẻ của bạn?",
+      "others": "Ai có đường link cũng xem được những điều sau:",
+      "who": "Tên, ảnh thẻ, vị trí, tỉnh/thành và tháng bạn tham gia",
+      "strengths": "Điểm mạnh đồng đội chọn cho bạn và các huy chương",
+      "matches": "Số trận, tỷ lệ giữ hẹn, những lần vắng hoặc hủy muộn, và báo cáo fair-play đã được chấp nhận",
+      "data": "{what, select, level {Trình độ} foot {Chân thuận} other {Trình độ và chân thuận}}, trong dữ liệu của thẻ",
+      "never": "Email, số điện thoại và ngày sinh của bạn không nằm trong thẻ.",
+      "back": "Khi bạn chuyển lại thành riêng tư, đường link ngừng hoạt động ngay.",
+      "backKnown": "Đường link bạn từng gửi sẽ mở lại được. Khi bạn chuyển lại thành riêng tư, nó ngừng hoạt động ngay.",
+      "yes": "Công khai",
+      "no": "Để riêng tư"
+    }
+  },
+  "WardMap": {
+    "zoomIn": "Phóng to",
+    "zoomOut": "Thu nhỏ",
+    "twoFingers": "Dùng hai ngón tay để di chuyển bản đồ",
+    "scroll": "Giữ {key} và cuộn để phóng to bản đồ"
+  },
+  "MyMap": {
+    "title": "Bản đồ của tôi",
+    "games": "{count, plural, other {# trận}}",
+    "findGame": "Tìm kèo gần đây",
+    "mapLabel": "Bản đồ các phường, xã đã chơi. Danh sách bên dưới có cùng nội dung.",
+    "loading": "Đang tải...",
+    "failed": "Chưa tải được các trận. Bạn hãy thử lại sau.",
+    "more": "{count} trận gần nhất",
+    "without": "Chưa rõ phường",
+    "withoutBody": "Sân của các trận này chưa có vị trí trên bản đồ, nên không phường nào được tô.",
+    "withoutRow": "Sân chưa rõ phường",
+    "private": "Chỉ mình bạn xem được bản đồ này. Một trận được ghi lại khi đã diễn ra và bạn có mặt.",
+    "game": "Kèo bạn đã tham gia",
+    "playedFor": "Bạn chơi cho {club}"
+  },
+  "Meeting": {
+    "title": "Điểm hẹn giữa",
+    "back": "Về bản đồ của tôi",
+    "sport": "Môn",
+    "mapLabel": "Bản đồ nơi xuất phát và các sân được chọn. Danh sách có cùng nội dung.",
+    "start": "Nơi xuất phát của từng người",
+    "choose": "Chọn phường, xã",
+    "near": "Gần {area}",
+    "spot": "Nơi đã chọn trên bản đồ",
+    "add": "Thêm người",
+    "shirt": {
+      "1": "Áo đỏ",
+      "2": "Áo vàng",
+      "3": "Áo xanh",
+      "4": "Áo tím"
+    },
+    "move": "{name}, {area}. Phím mũi tên để di chuyển, Enter để chọn phường.",
+    "minutes": "{count, plural, other {# phút}}",
+    "longest": "Xa nhất {far}",
+    "byRoute": "Thời gian được tính cho xe máy và chưa kể lúc kẹt xe.",
+    "working": "Đang tính đường đi...",
+    "none": "Chưa có sân {sport} nào ở gần tất cả mọi người, nên một người trong nhóm hãy thử đổi nơi xuất phát.",
+    "problem": {
+      "ward_unplaced": "Khu vực này chưa có trên bản đồ. Một phường bên cạnh có thể dùng thay.",
+      "too_far_apart": "Hai người ở cách nhau hơn 80 km, nên khó có một sân ở giữa cho cả nhóm.",
+      "rate_limited": "Nhiều lượt tính trong một phút. Bạn hãy thử lại sau ít phút.",
+      "failed": "Chưa tính được điểm hẹn. Bạn hãy thử lại."
+    },
+    "retry": "Thử lại",
+    "next": "Bước tiếp theo",
+    "create": "Mở kèo ở sân này",
+    "open": "{count, plural, other {# kèo đang mở}}",
+    "directions": "Chỉ đường",
+    "others": "{count, select, 1 {Một sân khác} 2 {Hai sân khác} other {Sân khác}}",
+    "private": "Khu vực và tên không được lưu lại.",
+    "picker": {
+      "title": "Nơi xuất phát",
+      "name": "Tên trên áo",
+      "noOutlines": "Tỉnh, thành phố này chưa có ranh giới phường, xã trên bản đồ.",
+      "remove": "Bỏ {name}"
+    }
+  },
+  "Lead": {
+    "schedule": {
+      "waiting": "Khi bạn trả lời sớm, đội sẽ biết còn thiếu bao nhiêu người và dễ xếp đội hình hơn."
+    },
+    "game": {
+      "lead": "Kèo {sport} này diễn ra {when} ở {area}, hợp với những ai chơi {level} và đang mong có một buổi ra sân vui vẻ.",
+      "lineup": "Đã có {joined} người vào kèo, chỉ cần thêm {left} người nữa là đội hình đủ để bắt đầu.",
+      "lineupFull": "Kèo đã đủ người, nhưng bạn vẫn có thể vào danh sách chờ. Nếu có chỗ trống, chủ kèo sẽ mời người theo thứ tự.",
+      "venue": "Sân nằm cách chỗ bạn {distance}.",
+      "beforeApprove": "Chủ kèo sẽ xem yêu cầu của bạn rồi báo lại. Bạn vẫn rời kèo được cho đến hết {leaveBy} nếu lịch thay đổi.",
+      "beforeOpen": "Ai vào kèo trước sẽ có chỗ trước. Nếu lịch thay đổi, bạn vẫn rời kèo được cho đến hết {leaveBy}.",
+      "requested": "Yêu cầu vào kèo của bạn đang chờ người tổ chức duyệt, nên chỗ của bạn chưa được xác nhận.",
+      "unpaid": "Khoản tiền của bạn chưa được ghi nhận là đã trả. Hãy quét mã QR bằng ứng dụng ngân hàng; người tổ chức sẽ đánh dấu đã trả khi nhận được tiền.",
+      "organiser": "Có {count} yêu cầu đang chờ bạn trả lời, và mỗi phản hồi giúp người chơi biết mình có chỗ hay chưa.",
+      "leadNoArea": "Kèo {sport} này diễn ra {when}, hợp với những ai chơi {level} và đang mong có một buổi ra sân vui vẻ.",
+      "leadStarted": "Trận đấu đang diễn ra trên sân, nên kèo không nhận thêm người nữa.",
+      "leadOver": "Trận này đã diễn ra xong, và những ai từng vào kèo vẫn xem lại được tại đây.",
+      "leadCancelled": "Kèo này đã được huỷ nên sẽ không diễn ra, nhưng bạn vẫn có thể tìm một kèo khác.",
+      "sportOther": "thể thao",
+      "levelOne": "ở mức {min}",
+      "levelRange": "từ mức {min} đến {max}",
+      "levelAny": "ở mọi trình độ",
+      "fits": "Trình độ này vừa sức với bạn.",
+      "stronger": "Trình độ này cao hơn mức hiện tại của bạn một chút.",
+      "easier": "Trình độ này nhẹ hơn mức hiện tại của bạn một chút.",
+      "lineupEmpty": "Kèo đang chờ những người đầu tiên, và cần {left} người để đội hình đủ bắt đầu.",
+      "lineupReady": "Kèo đã đủ người, nên đội hình đã sẵn sàng cho buổi ra sân.",
+      "lineupLocked": "Chủ kèo đã chốt đội hình với {joined} người, nên kèo không nhận thêm ai nữa.",
+      "lineupOver": "Đã có {joined} người vào kèo này.",
+      "waitlist": "Hiện có {count} người trong danh sách chờ.",
+      "venueFrom": "Từ {area} đến sân là {distance}.",
+      "how": {
+        "request": "Chủ kèo sẽ xem yêu cầu của bạn rồi báo lại.",
+        "instant": "Ai vào kèo trước sẽ có chỗ trước."
+      },
+      "leaveUntil": "Nếu lịch thay đổi, bạn vẫn rời kèo được cho đến hết {leaveBy}.",
+      "leaveAnytime": "Nếu lịch thay đổi, bạn vẫn rời kèo được cho đến giờ ra sân.",
+      "leaveLate": "Hạn rời kèo đã qua, nên việc rời lúc này sẽ được ghi là rời sát giờ trong hồ sơ của người chơi.",
+      "leavePlayers": "Người chơi có thể rời kèo cho đến hết {leaveBy} mà không ảnh hưởng đến hồ sơ của mình.",
+      "host": {
+        "rate": "Chủ kèo là {host}, người đã mở {hosted} kèo và giữ đúng hẹn {percent}% số lần.",
+        "never_cancelled": "Chủ kèo là {host}, người đã mở {hosted} kèo và chưa từng huỷ kèo nào.",
+        "new": "Chủ kèo là {host}, người mới bắt đầu mở kèo nên chưa có đánh giá về việc giữ hẹn."
+      },
+      "kind": {
+        "team_match": "Đây là trận đấu giữa hai đội.",
+        "singles": "Đây là buổi đánh đơn.",
+        "doubles": "Đây là buổi đánh đôi.",
+        "open_session": "Đây là buổi giao lưu, ai cũng vào được.",
+        "fill_in": "Đây là kèo đang tìm thêm người cho đủ đội."
+      },
+      "joined": "Bạn đã vào kèo này, và mọi người sẽ gặp bạn trên sân {when}.",
+      "joinedAt": "Bạn đã vào kèo này ở vị trí {position}, và mọi người sẽ gặp bạn trên sân {when}.",
+      "joinedOver": "Bạn đã vào kèo này, và khoản tiền của kèo được ghi lại ở đây.",
+      "unpaidAuto": "Khoản tiền của bạn chưa được ghi nhận là đã trả. Hãy quét mã QR bằng ứng dụng ngân hàng và giữ đúng nội dung chuyển khoản để khoản tiền được ghi nhận tự động.",
+      "unpaidNoCode": "Khoản tiền của bạn chưa được ghi nhận là đã trả. Bạn hãy trả trực tiếp cho người tổ chức, và người tổ chức sẽ đánh dấu khi nhận được tiền.",
+      "tools": "Bạn là người tổ chức kèo này, nên bạn quyết định khi nào chốt đội hình và ai được vào.",
+      "people": "Đây là những người sẽ ra sân cùng bạn.",
+      "peopleOver": "Đây là những người đã vào kèo này.",
+      "peopleTools": "Bạn theo dõi chỗ chơi và khoản tiền của từng người tại đây.",
+      "log": "Mọi thay đổi của kèo được ghi lại tại đây, và thay đổi mới nhất nằm ở trên cùng.",
+      "stage": "{when}, chơi {minutes} phút"
+    },
+    "games": {
+      "empty": "Bạn có thể mở một kèo ở đây."
+    },
+    "map": {
+      "lead": "Bạn đã chơi {games} trận ở {wards} {kind, select, ward {phường} commune {xã} other {phường, xã}}, và mỗi nơi đều ghi dấu một buổi ra sân của bạn.",
+      "empty": "Bạn chưa chơi trận nào nên bản đồ chưa có phường nào để ghi lại.",
+      "openWard": "Khi bạn chọn một nơi trong danh sách, những trận đã chơi ở đó sẽ hiện ra."
+    },
+    "meet": {
+      "lead": "Mỗi người chọn nơi xuất phát của mình, rồi cả nhóm tìm một sân ở giữa để quãng đường dễ thu xếp hơn.",
+      "result": "Người đi xa nhất trong nhóm sẽ mất {minutes} phút để tới {venue}.",
+      "resultKm": "Người đi xa nhất trong nhóm cách {venue} {far} theo đường chim bay, vì hiện chưa tính được thời gian đi.",
+      "tapMap": "Chạm vào bản đồ cũng chọn được nơi xuất phát.",
+      "othersNote": "{count, select, 1 {Sân này cũng ở gần cả nhóm, bạn chọn để xem quãng đường của từng người.} other {Những sân này cũng ở gần cả nhóm, bạn chọn để xem quãng đường của từng người.}}"
+    },
+    "team": {
+      "lead": "Đội của bạn có {members} thành viên và đã chơi {played} trận, cùng chờ những buổi ra sân tiếp theo.",
+      "next": "Đã có {accepted} người nhận lời cho trận tới, còn những câu trả lời khác sẽ giúp đội hình rõ hơn.",
+      "members": "Bạn có thể mời thêm người chơi vào đội để cùng tham gia các trận.",
+      "leadNew": "Đội của bạn có {members} thành viên và đang chờ trận đầu tiên cùng nhau.",
+      "nextAll": "Cả {accepted} người trong đội đều đã nhận lời cho trận tới, nên đội hình đã rõ.",
+      "nextNone": "Chưa có ai nhận lời cho trận tới, nên đội đang chờ những câu trả lời đầu tiên.",
+      "nextEmpty": "Đội chưa có trận nào sắp tới. Khi một trận được chốt, giờ và sân sẽ hiện ở đây để mọi người cùng sắp xếp.",
+      "people": "Đây là những người cùng bạn ra sân. Bấm vào một chiếc áo để biết thêm về người đó.",
+      "requests": "Có {count} người đang chờ bạn trả lời để vào hoặc rời đội.",
+      "person": "{name} vào đội từ {date} và hiện là {role, select, admin {quản trị viên} other {thành viên}} của đội.",
+      "self": "Bạn vào đội từ {date} và hiện là {role, select, admin {quản trị viên} other {thành viên}} của đội.",
+      "personWaits": "{name} đang chờ quản trị viên của đội trả lời.",
+      "rights": "Quản trị viên cùng bạn tạo sự kiện, ghi quỹ và chăm lo danh sách thành viên.",
+      "teams": "{count, plural, one {Bạn đang chơi cùng một đội, nơi có lịch, quỹ và đồng đội của bạn.} other {Bạn đang chơi cùng # đội, và mỗi đội có lịch, quỹ và đồng đội riêng.}}",
+      "teamsWaiting": "Quản trị viên của đội đang xem yêu cầu của bạn và sẽ trả lời bạn.",
+      "overview": "Đội có {members} thành viên và {count} sự kiện sắp tới, gần nhất là {when}.",
+      "overviewQuiet": "Đội có {members} thành viên và chưa có sự kiện nào sắp tới.",
+      "owed": "Bạn còn {count} khoản chưa nộp cho quỹ. Khi nhận được tiền, quản trị viên sẽ ghi nhận cho bạn.",
+      "events": "Đội có {count} sự kiện sắp tới, và buổi gần nhất là {when}.",
+      "eventsEmpty": "Đội chưa có sự kiện nào sắp tới. Khi có buổi mới, giờ và sân sẽ hiện ở đây.",
+      "upcoming": "Bấm vào một buổi để xem chi tiết và cho đội biết bạn có đến không.",
+      "past": "Những buổi này đã qua, và thông tin của từng buổi vẫn được giữ lại cho đội.",
+      "came": "Mỗi thanh cho biết có bao nhiêu người đã đến một buổi gần đây.",
+      "balance": "Đây là số tiền đội đang có, sau những khoản thu và chi đã được ghi.",
+      "event": "{type, select, match {Trận đấu} other {Buổi tập}} này diễn ra {when} ở {place}, và đội mong gặp bạn trên sân.",
+      "eventNoPlace": "{type, select, match {Trận đấu} other {Buổi tập}} này diễn ra {when}, còn địa điểm sẽ được báo sau.",
+      "eventOver": "{type, select, match {Trận đấu} other {Buổi tập}} này đã diễn ra {when} ở {place}.",
+      "eventOverNoPlace": "{type, select, match {Trận đấu} other {Buổi tập}} này đã diễn ra {when}.",
+      "answered": "{answer, select, yes {Đội đã biết bạn sẽ đến.} no {Đội đã biết bạn không đến được buổi này.} other {Đội đã biết bạn chưa chắc chắn.}} Nếu kế hoạch thay đổi, bạn đổi câu trả lời ngay tại đây.",
+      "responses": "Những câu trả lời này giúp cả đội biết buổi ra sân sẽ đông đến đâu.",
+      "seasonsAll": "Bảng này cộng điểm bình chọn và số lần có mặt của mọi người từ trước đến nay.",
+      "season": "Mùa này diễn ra từ {from} đến {to}, và bảng cộng điểm bình chọn với số lần có mặt của mọi người.",
+      "voteOpen": "Trận gần nhất của đội đang chờ lá phiếu của bạn để chọn ra ba người nổi bật.",
+      "voteDone": "Bạn đã bình chọn cho trận gần nhất, và kết quả nằm trong trang của từng trận.",
+      "voteEmpty": "Sau trận đầu tiên của đội, bạn sẽ chọn ba người nổi bật nhất tại đây.",
+      "votePlayed": "Bấm vào một trận để bình chọn hoặc xem lại kết quả.",
+      "vote": "Hãy chọn ba đồng đội mà bạn thấy chơi hay nhất trong trận này.",
+      "voted": "Cảm ơn bạn đã bình chọn. Kết quả sẽ thay đổi khi có thêm phiếu của đồng đội.",
+      "ballots": "Chỉ quản trị viên thấy danh sách này, nên bạn hãy giữ kín giúp đồng đội.",
+      "funds": "Bạn không còn khoản nào cần nộp, và đây là tình hình quỹ của đội.",
+      "transactions": "Mỗi khoản thu hoặc chi được ghi ở đây để cả đội cùng theo dõi.",
+      "contributors": "Những người này đã góp nhiều nhất cho quỹ của đội.",
+      "paid": "{paid, plural, =0 {Chưa có ai nộp khoản này trong số {total} người.} other {Đã có # trong số {total} người nộp khoản này.}}",
+      "paidBy": "{paid, plural, =0 {Chưa có ai nộp khoản này trong số {total} người, và hạn nộp là {date}.} other {Đã có # trong số {total} người nộp khoản này, và hạn nộp là {date}.}}",
+      "report": "Qua {events} sự kiện của đội, bảng này cho biết mỗi thành viên có mặt thường xuyên đến đâu.",
+      "reportEmpty": "Sau khi đội có sự kiện đầu tiên, bảng này sẽ cho biết mỗi thành viên có mặt thường xuyên đến đâu.",
+      "rollCall": "Bạn ghi lại những ai đã đến {title}, và mỗi lựa chọn được lưu ngay.",
+      "rollCallAll": "Nếu cả đội đều đến, nút “{button}” sẽ ghi cho mọi người cùng một lúc.",
+      "fee": "Sau khi chuyển tiền cho {title}, bạn báo lại ở đây để quản trị viên ghi nhận.",
+      "feeSent": "Bạn đã báo chuyển tiền cho {title}, và quản trị viên sẽ xác nhận khi thấy khoản này.",
+      "feePaid": "Khoản của bạn cho {title} đã được ghi nhận. Cảm ơn bạn đã góp cùng đội.",
+      "feeReport": "Ghi đúng nội dung chuyển khoản sẽ giúp quản trị viên tìm thấy khoản của bạn nhanh hơn.",
+      "feeConfirm": "Khi thấy tiền đã về, bạn xác nhận để người gửi yên tâm.",
+      "addMember": "Người này sẽ có trong danh sách ngay, và vào được đội khi đăng nhập bằng email bạn ghi.",
+      "editMember": "Tên và vị trí ở đây hiện với tất cả mọi người trong đội.",
+      "createEvent": "Cả đội sẽ thấy buổi này trong lịch và trả lời có đến được không.",
+      "createSeason": "Những buổi diễn ra trong khoảng ngày này sẽ được tính vào bảng của mùa.",
+      "addTransaction": "Khoản này sẽ được tính ngay vào số dư quỹ của đội.",
+      "createMonthly": "Mỗi thành viên đang hoạt động sẽ có một khoản cần nộp trong đợt này.",
+      "penalty": "Người này sẽ thấy khoản phạt trong phần cần nộp của mình.",
+      "onDay": "{date}",
+      "leadPlayed": "Đội của bạn có {members} thành viên và đã chơi {played} trận cùng nhau.",
+      "leadQuiet": "Đội của bạn có {members} thành viên và chưa chơi trận nào cùng nhau.",
+      "back": "Về trang đội",
+      "dayTaken": "Ngày này đội đã có {what}. Bạn vẫn có thể thêm một buổi nữa.",
+      "eventTime": "Bạn kéo quả bóng tới giờ bắt đầu, rồi kéo đầu kia để chọn lúc kết thúc.",
+      "eventWhere": "Địa chỉ rõ ràng giúp mọi người tới đúng sân và đúng giờ."
+    },
+    "card": {
+      "lead": "Đây là thẻ của bạn, nơi ghi lại những điểm nổi bật sau các trận đã chơi cùng đồng đội.",
+      "score": "Con số này được tính từ những điểm mạnh mà đồng đội chọn cho bạn sau mỗi trận.",
+      "numbers": "Bạn đã chơi <b>{games}</b> trận và giữ đúng hẹn với đồng đội ở <b>{rate}</b> số trận.",
+      "new": "Thẻ của bạn chưa có điểm, nhưng sau vài buổi ra sân nữa đồng đội sẽ giúp bạn có những con số đầu tiên.",
+      "none": "Bạn chưa có thẻ người chơi. Hãy đọc những điều dưới đây rồi tạo thẻ, để các trận của bạn bắt đầu được ghi lại.",
+      "played": "Bạn đã chơi <b>{games}</b> trận cùng đồng đội.",
+      "noMatches": "Bạn chưa có trận nào được xác nhận. Sau buổi ra sân đầu tiên, số trận và những lần giữ hẹn của bạn sẽ hiện ở đây.",
+      "counting": "Số trận theo từng môn vẫn đang được tính, nên con số này gồm mọi môn bạn chơi.",
+      "wards": "Những trận ấy đã đưa bạn đến <b>{wards}</b> phường.",
+      "wardsAll": "Tính cả các môn khác, bạn đã ra sân ở <b>{wards}</b> phường.",
+      "streak": "Trong {streak} trận gần nhất, bạn luôn có mặt như đã hẹn.",
+      "medals": "Mỗi huy chương ghi lại một chặng bạn đã đi qua trên sân.",
+      "level": "Trình độ này được tính từ kết quả các trận của bạn, và chỉ mình bạn xem được.",
+      "levelShared": "Trình độ này nằm trong dữ liệu của thẻ công khai, nên người khác cũng có thể xem được.",
+      "levelNone": "Trình độ của bạn sẽ hiện ở đây sau trận đầu tiên có kết quả được xác nhận.",
+      "private": "Thẻ của bạn đang ở chế độ riêng tư, nên chỉ mình bạn xem được.",
+      "public": "Thẻ của bạn đang công khai, nên ai có đường link cũng xem được.",
+      "addSport": "Hãy chọn môn bạn đang chơi, và môn ấy sẽ có một thẻ với những con số riêng.",
+      "create": "Bạn chọn tên hiện trên thẻ, còn các con số sẽ đến dần sau những trận bạn chơi.",
+      "theirs": "Đây là thẻ người chơi của {name}, nơi ghi lại những trận đã chơi cùng đồng đội.",
+      "theirNumbers": "{name} đã chơi <b>{games}</b> trận và giữ đúng hẹn với đồng đội ở <b>{rate}</b> số trận.",
+      "theirPlayed": "{name} đã chơi <b>{games}</b> trận cùng đồng đội.",
+      "theirNone": "{name} chưa có trận nào được xác nhận.",
+      "theirMedals": "Mỗi huy chương ghi lại một chặng đã đi qua trên sân."
+    },
+    "edit": {
+      "photo": "Ảnh được cắt ngay trên thiết bị của bạn và ảnh gốc không được gửi đi, nên bạn có thể yên tâm chọn ảnh.",
+      "design": "Các mẫu thẻ sẽ mở dần khi bạn chơi đủ số trận, để bạn chọn kiểu mình thích.",
+      "colour": "Bạn chọn màu thẻ hợp với mình để mỗi lần mở thẻ đều thấy thân quen.",
+      "share": "Ảnh này không cho biết sân, khu vực hay giờ chơi của bạn."
+    },
+    "strengths": {
+      "lead": "Câu trả lời của bạn được giữ kín: sau trận, hãy chọn tối đa hai điểm mạnh của {name} mà bạn đã thấy trên sân.",
+      "sent": "Bạn đã chọn điểm mạnh cho {count, plural, other {# người}}, và không ai biết bạn chọn gì cho ai.",
+      "skipped": "Nếu đổi ý, bạn vẫn quay lại chọn được cho đến {time} ngày {date}."
+    },
+    "account": {
+      "lead": "Tại đây, bạn xem cách đăng nhập và những thiết bị đang dùng.",
+      "details": "Đây là những thông tin giúp đội nhận ra bạn và liên lạc khi cần, và bạn đổi được bất cứ lúc nào.",
+      "about": "Tên này hiện trong các đội và những trận bạn tham gia.",
+      "position": "Hãy chọn nơi bạn thường đứng trên sân, để vị trí ấy hiện trên thẻ của bạn.",
+      "figure": "Hình này có trên thẻ và các trang của bạn, và chỉ mình bạn xem được.",
+      "pickFigure": "Hãy chọn hình bạn thích và đổi lúc nào cũng được, vì chỉ mình bạn thấy hình này.",
+      "email": "Các mã xác nhận được gửi đến email này khi tài khoản cần kiểm tra.",
+      "signIn": "Bạn vào tài khoản bằng những cách đã thiết lập ở đây.",
+      "devices": "Nếu thấy một thiết bị không quen, bạn nên đăng xuất thiết bị đó.",
+      "delete": "Trước khi bạn quyết định, trang tiếp theo sẽ cho biết những gì bị xóa và những gì được giữ lại.",
+      "deletePage": "Hãy xem những gì sẽ bị xóa và những gì được giữ lại trước khi bạn quyết định."
+    },
+    "venues": {
+      "lead": "Bạn nhập tên một sân mình nhớ, hoặc dùng vị trí hiện tại để xem những sân ở gần nhất."
+    },
+    "calendar": {
+      "lead": "Buổi tập và trận đấu của {club} nằm chung một tờ lịch với những kèo bạn đã nhận, nên bạn dễ thấy ngày nào còn trống.",
+      "day": "{when, select, past {{count, plural, =0 {Hôm đó bạn không có buổi nào.} other {Hôm đó bạn đã có {count} buổi.}}} today {{count, plural, =0 {Hôm nay bạn chưa có buổi nào, nên vẫn còn thời gian cho một kèo mới.} other {Hôm nay bạn có {count} buổi.}}} other {{count, plural, =0 {Hôm đó bạn chưa có buổi nào, nên vẫn còn thời gian cho một kèo mới.} other {Hôm đó bạn có {count} buổi.}}}}",
+      "empty": "Tháng này không có buổi nào trên lịch."
     }
   }
 }

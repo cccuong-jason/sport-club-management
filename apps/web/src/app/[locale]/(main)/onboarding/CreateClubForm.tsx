@@ -58,7 +58,7 @@ export function CreateClubForm({ onBack }: { onBack: () => void }) {
         />
       </div>
       <div className="flex gap-2">
-        <button type="button" className="btn btn-secondary" onClick={onBack}>
+        <button type="button" className="btn btn-quiet" onClick={onBack}>
           {t('back')}
         </button>
         <button type="submit" disabled={pending} className="btn btn-primary flex-1">

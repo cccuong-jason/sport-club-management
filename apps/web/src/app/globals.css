@@ -1,6 +1,9 @@
 @import '../styles/fonts.css';
 @import '../styles/tokens.css';
 @import '../styles/shell.css';
+@import '../styles/layout.css';
+@import '../styles/play.css';
+@import '../styles/game-parts.css';
 @import '../styles/match.css';
 @import '../styles/player.css';
 @import '../styles/art.css';
@@ -8,14 +11,15 @@
 @import '../styles/textures.css';
 @import '../styles/sport-art.css';
 @import '../styles/hero.css';
-@import '../styles/court-line-up.css';
 @import '../styles/games-deck.css';
 @import '../styles/game-page.css';
 @import '../styles/schedule.css';
 @import '../styles/game-card.css';
 @import '../styles/home.css';
 @import '../styles/people.css';
+@import '../styles/club.css';
 @import '../styles/profile.css';
+@import '../styles/card.css';
 
 @tailwind base;
 @tailwind components;

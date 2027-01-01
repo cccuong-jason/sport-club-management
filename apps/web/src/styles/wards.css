@@ -1,0 +1,567 @@
+/*
+ * The plain maps of wards (ADR 0077): "my map" and the meeting point. The map is a picture that fills its
+ * panel (or, on a phone, the top of the meeting point); the words are panels (ADR 0078). Loaded with those two
+ * pages. Colours are tokens.
+ */
+
+.ward-map {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: hsl(var(--wards-ground));
+}
+/* What lies on a dark map is a step lighter than the land, which is close to the dock's own green. */
+.dark .ward-map {
+  --dock: var(--surface-strong);
+}
+.ward-credit {
+  position: absolute;
+  z-index: 1;
+  bottom: 0.375rem;
+  left: 0.75rem;
+  font-size: 0.6875rem;
+}
+.ward-credit a {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: flex-end;
+}
+.ward-credit span {
+  padding: 0.25rem 0.5rem;
+  background: hsl(var(--dock) / 0.88);
+  border-radius: 0.5rem;
+}
+
+/* ---- the island ------------------------------------------------------------------------------ */
+
+.flat-map.maplibregl-map {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  font-family: inherit;
+}
+.flat-map .maplibregl-canvas:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: -3px;
+}
+.flat-map .maplibregl-cooperative-gesture-screen {
+  z-index: 3;
+  padding: 1rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: hsl(var(--on-art));
+  background: hsl(var(--board) / 0.7);
+}
+.flat-map-zoom {
+  position: absolute;
+  z-index: 2;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: grid;
+  overflow: hidden;
+  background: hsl(var(--dock));
+  border-radius: var(--radius);
+}
+.flat-map-zoom button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+}
+.flat-map-zoom button:hover {
+  background: hsl(var(--surface-raised));
+}
+:is(.flat-map-zoom, .ward-list, .meet-people, .meet-others) :is(a, button):focus-visible,
+:is(.court-mark, .shirt-mark):focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: -3px;
+}
+.ward-count {
+  display: block;
+  font-family: var(--font-info, var(--font-body)), sans-serif;
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1;
+  color: hsl(var(--wards-count));
+  /* A small ward is narrower than its number: the ward's colour goes with it. */
+  text-shadow:
+    0 0 3px hsl(var(--wards-4)),
+    0 0 3px hsl(var(--wards-4)),
+    0 0 4px hsl(var(--wards-4));
+  pointer-events: none;
+}
+@media (max-width: 1023.98px) {
+  .ward-count {
+    font-size: 1.25rem;
+  }
+}
+.ward-count:not([data-step='4'], [data-step='3']) {
+  text-shadow: none;
+  color: hsl(var(--wards-count-pale));
+}
+.maplibregl-marker:has(> .ward-count) {
+  pointer-events: none;
+}
+
+/* ---- my map ----------------------------------------------------------------------------------- */
+
+.ward-page .ward-map {
+  height: min(22rem, 48dvh);
+}
+.ward-page .ward-panel .btn {
+  width: 100%;
+  margin-top: 1rem;
+}
+.ward-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem -0.625rem -0.375rem;
+}
+.ward-list > li {
+  scroll-margin: 5.5rem;
+  border-radius: var(--radius);
+}
+/* An open ward and its games are one well. */
+.ward-list > li:has(> [aria-expanded='true']) {
+  background: hsl(var(--surface-raised));
+}
+.ward-list > li > button {
+  display: grid;
+  width: 100%;
+  min-height: 3.75rem;
+  grid-template-columns: 2.75rem 1fr auto;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  border-radius: var(--radius);
+}
+.ward-list > li > button:hover {
+  background: hsl(var(--surface-raised));
+}
+.ward-list b {
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.ward-shape {
+  display: grid;
+  place-items: center;
+}
+.ward-shape .area-mark {
+  width: 2.75rem;
+  height: 2.5rem;
+  fill: currentColor;
+}
+.ward-shape[data-step='1'] {
+  color: hsl(var(--wards-1));
+}
+.ward-shape[data-step='2'] {
+  color: hsl(var(--wards-2));
+}
+.ward-shape[data-step='3'] {
+  color: hsl(var(--wards-3));
+}
+.ward-shape[data-step='4'] {
+  color: hsl(var(--wards-4));
+}
+.ward-fact {
+  font-family: var(--font-info, var(--font-body)), sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#ward-games {
+  padding: 0 0.625rem 0.5rem;
+}
+#ward-games > p {
+  padding: 0.5rem 0.25rem;
+}
+#ward-games > .game-rows {
+  padding: 0.5rem 0 0.75rem;
+}
+#ward-games .ward-fact {
+  font-weight: 600;
+}
+.ward-page .panel-note {
+  margin-top: 0.25rem;
+}
+@media (min-width: 1024px) {
+  /* The map stays beside the lists. */
+  .ward-page:has(> .panels) {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    align-items: start;
+    gap: 1.25rem;
+  }
+  .ward-page:has(> .panels) > .ward-panel {
+    position: sticky;
+    top: 5.5rem;
+  }
+  .ward-page .ward-map {
+    height: clamp(20rem, calc(100dvh - 17.5rem), 44rem);
+  }
+  .ward-page .ward-panel .btn {
+    width: auto;
+  }
+}
+
+/* ---- the meeting point --------------------------------------------------------------------------- */
+
+.map-bar {
+  position: absolute;
+  z-index: 3;
+  inset: 0.875rem 1rem auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+.map-bar > :is(a, label) {
+  pointer-events: auto;
+}
+.map-bar > :is(a, h1, label) {
+  min-height: 2.75rem;
+  background: hsl(var(--dock));
+  border-radius: 0.9375rem;
+}
+.map-back {
+  display: grid;
+  width: 2.75rem;
+  flex: none;
+  place-items: center;
+}
+.map-back svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+.map-bar h1 {
+  padding: 0.5rem 1rem;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.1875rem;
+  font-weight: 900;
+  line-height: 1.75rem;
+  white-space: nowrap;
+}
+.meet-sport {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: auto;
+  padding: 0 0.625rem;
+}
+.meet-sport :is(img, .sport-ball) {
+  width: 1.75rem;
+  height: 1.75rem;
+  object-fit: contain;
+}
+.meet-sport > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+/* On a phone the ball stands for the sport's name; the field lies over all of it. */
+.meet-sport select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-height: 2.75rem;
+  appearance: none;
+  cursor: pointer;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+  background: hsl(var(--dock));
+  border-radius: inherit;
+  opacity: 0;
+}
+.map-back:focus-visible,
+.meet-sport:has(:focus-visible) {
+  outline: 3px solid hsl(var(--ring));
+}
+
+@media (max-width: 359.98px) {
+  .map-bar {
+    inset-inline: 0.75rem;
+    gap: 0.5rem;
+  }
+  .map-bar h1 {
+    padding-inline: 0.625rem;
+    font-size: 1.0625rem;
+  }
+}
+
+.meet {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.meet-map {
+  height: clamp(17rem, 42dvh, 24rem);
+}
+.meet-side {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.meet-head h2 {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+/* Said once, close under its title. */
+.meet-head .panel-note {
+  margin-top: 0.125rem;
+}
+.meet-head .lead {
+  margin-top: 0.5rem;
+}
+.meet-people {
+  margin-top: 0.875rem;
+  padding: 0.375rem;
+  background: hsl(var(--surface-raised));
+  border-radius: 1.25rem;
+}
+.meet-people button {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0.5rem;
+  text-align: left;
+  border-radius: 0.875rem;
+}
+.meet-people button:hover {
+  background: hsl(var(--surface-strong));
+}
+.meet-people .ward-shirt {
+  width: 2.25rem;
+}
+.meet-people button > span:not(.ward-shirt, .ward-fact) {
+  min-width: 0;
+  flex: 1;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: hsl(var(--muted-foreground));
+}
+.meet-people b {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+.meet-people .ward-fact {
+  flex: none;
+  font-weight: 600;
+}
+.meet-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+.meet-more:empty {
+  display: none;
+}
+.meet-more .btn {
+  flex: 1 1 auto;
+}
+.meet-card h3 {
+  margin-top: 1rem;
+}
+.meet-others {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.625rem;
+  margin-top: 0.5rem;
+}
+.meet-others button {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 2.75rem;
+  align-content: start;
+  padding: 0.6875rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: hsl(var(--support-foreground));
+  background: hsl(var(--support));
+  border-radius: var(--radius);
+}
+.meet-others button:hover {
+  background: color-mix(in srgb, hsl(var(--support)) 90%, hsl(var(--support-foreground)));
+}
+.meet-others b {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.meet-small {
+  margin-top: 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: hsl(var(--muted-foreground));
+}
+@media (max-width: 1023.98px) {
+  /* A page about one thing: its own way back and its dock stand in for the two bars. */
+  body:has(.meet) :is(.topbar-row, .bottom-nav),
+  .meet ~ .section-pages {
+    display: none;
+  }
+  .page:has(> .meet) {
+    padding-block: 0 var(--lower-bar);
+  }
+  .page > .meet {
+    grid-column: 1 / -1;
+    min-height: calc(100dvh - var(--lower-bar));
+  }
+  .meet-card {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    margin-top: -1.625rem;
+    padding-bottom: 1.5rem;
+    border-radius: 1.625rem 1.625rem 0 0;
+  }
+  .meet-map :is(.ward-credit, .flat-map-zoom) {
+    margin-bottom: 1.625rem;
+  }
+  .meet .dock .meet-way {
+    width: 3.25rem;
+    flex: none;
+    padding: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .meet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    align-items: start;
+    gap: 1.25rem;
+  }
+  .meet-map {
+    position: sticky;
+    top: 5.5rem;
+    height: calc(100dvh - 7.5rem);
+    min-height: 30rem;
+    border-radius: var(--radius-panel);
+  }
+  .meet-side {
+    gap: 1rem;
+  }
+  .meet .dock {
+    position: static;
+  }
+  .meet .dock .btn-primary {
+    order: -1;
+  }
+  .map-back {
+    display: none !important;
+  }
+  .meet-sport {
+    margin-left: 0;
+    padding: 0 0.75rem;
+  }
+  .meet-sport select {
+    position: static;
+    width: auto;
+    padding-right: 0.25rem;
+    opacity: 1;
+  }
+}
+
+.ward-shirt {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 2.75rem;
+  place-items: center;
+}
+.ward-shirt svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ward-shirt[data-who='1'] {
+  color: hsl(var(--on-person-1));
+  fill: hsl(var(--person-1));
+}
+.ward-shirt[data-who='2'] {
+  color: hsl(var(--on-person-2));
+  fill: hsl(var(--person-2));
+}
+.ward-shirt[data-who='3'] {
+  color: hsl(var(--on-person-3));
+  fill: hsl(var(--person-3));
+}
+.ward-shirt[data-who='4'] {
+  color: hsl(var(--on-person-4));
+  fill: hsl(var(--person-4));
+}
+.shirt-mark {
+  display: grid;
+  justify-items: center;
+  border-radius: 0.5rem;
+  cursor: grab;
+  touch-action: none;
+}
+.shirt-mark:active {
+  cursor: grabbing;
+}
+.shirt-mark .ward-shirt {
+  width: 3rem;
+}
+@media (min-width: 1024px) {
+  .shirt-mark .ward-shirt {
+    width: 3.625rem;
+  }
+}
+.court-mark {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+}
+.maplibregl-marker:has(> .court-mark[aria-pressed='true']) {
+  z-index: 1;
+}
+.maplibregl-marker:has(> .shirt-mark) {
+  z-index: 2;
+}
+.court-mark svg {
+  width: 2rem;
+  fill: hsl(var(--wards-court));
+  stroke: none;
+}
+.court-mark rect:first-child {
+  fill: hsl(var(--wards-court-line));
+}
+.court-mark path {
+  fill: none;
+  stroke: hsl(var(--wards-court-line));
+  stroke-width: 2;
+}
+.court-mark[aria-pressed='true'] svg {
+  width: 3.625rem;
+}
+.shirt-mark b {
+  max-width: 7.5rem;
+  margin-top: -0.25rem;
+  padding: 0.0625rem 0.5625rem;
+  overflow: hidden;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: hsl(var(--foreground));
+  background: hsl(var(--dock));
+  border-radius: 0.5625rem;
+}

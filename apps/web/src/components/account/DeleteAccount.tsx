@@ -74,7 +74,7 @@ export function DeleteAccount({ hooks, signInHref }: { hooks: AccountHooks; sign
             {problem}
           </p>
         )}
-        <button type="submit" className="btn btn-primary" aria-disabled={busy || waiting}>
+        <button type="submit" className="btn btn-danger" aria-disabled={busy || waiting}>
           {t(busy ? 'deleting' : 'go')}
         </button>
       </form>

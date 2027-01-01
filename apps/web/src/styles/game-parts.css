@@ -1,0 +1,751 @@
+/*
+ * The parts for games on Home, My schedule and Find a game (components/game; owner, 1 Jan 2027). White panels
+ * and sand tiles; pale green is a game the viewer plays, yellow only what waits for them, tomato only the
+ * main button and the shirts of who joined. A sport's own colour is only inside its photo. Colours are tokens.
+ */
+
+/* ---- the photo ----------------------------------------------------------------------------- */
+
+.photo {
+  position: relative;
+  overflow: hidden;
+  color: hsl(var(--on-art));
+  background: hsl(var(--photo-shade));
+}
+/* The court is as wide as `--w` of the photo and never leaves a part of it bare; the ball's middle stands at
+   `--y`, its right edge about `--in` from the photo's. */
+.photo-art {
+  --w: 116cqw;
+  --y: 50%;
+  --in: 11cqw;
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+.photo-scene {
+  --width: max(var(--w), 130cqh);
+  position: absolute;
+  top: var(--y);
+  right: max(100cqw - var(--width), var(--in) - var(--ball-right) * var(--width));
+  width: var(--width);
+  transform: translateY(calc(-1 * var(--ball-y)));
+}
+.photo-scene img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+.photo-scene .photo-ball {
+  position: absolute;
+}
+.photo-all {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+}
+.photo-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    hsl(var(--photo-shade) / 0.86) 0,
+    hsl(var(--photo-shade) / 0.74) 42%,
+    hsl(var(--photo-shade) / 0) 78%
+  );
+}
+.photo[data-off] .photo-scene {
+  filter: grayscale(1);
+}
+.photo-head {
+  height: 7.375rem;
+}
+.photo-words {
+  position: relative;
+  display: grid;
+  padding: 1.125rem 1.25rem;
+}
+.photo-words b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.photo-words span {
+  margin-top: 0.375rem;
+  font-weight: 600;
+}
+
+/* A pitch's name breaks evenly: never its number alone on the second line. */
+:is(.game-place > span, .game-item-place, .game-cell-game em) {
+  text-wrap: balance;
+}
+
+/* ---- a pitch, the players ------------------------------------------------------------------- */
+
+.game-place {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+.game-place svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  margin-top: 0.125rem;
+}
+.game-place > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Up to twelve shirts stay in one line beside the count and get smaller instead; more of them wrap. */
+.game-shirts-line {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.game-shirts-line > :not(.player-shirts) {
+  flex: none;
+}
+/* No room for both in one line (large text): the count goes under the shirts. */
+@media (max-width: 19rem) {
+  .game-shirts-line {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+  }
+}
+.game-shirts-line b {
+  font-weight: 700;
+}
+.player-shirts {
+  display: flex;
+  min-width: 0;
+  gap: 0.25rem;
+}
+.player-shirts svg {
+  width: 1.375rem;
+  min-width: 0;
+  height: 1.25rem;
+  flex: 0 1 auto;
+  fill: hsl(var(--kit-tomato));
+}
+.player-shirts [data-shirt='in'] {
+  fill: hsl(var(--brand-sun));
+}
+.player-shirts [data-shirt='open'] {
+  fill: hsl(var(--shirt-free));
+}
+.player-shirts[data-many] {
+  flex-wrap: wrap;
+}
+.player-shirts[data-many] svg {
+  width: 1.0625rem;
+  height: 1rem;
+}
+.photo .player-shirts [data-shirt='open'] {
+  fill: hsl(var(--on-art) / 0.42);
+}
+
+/* ---- a row ---------------------------------------------------------------------------------- */
+
+.game-list {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  container-type: inline-size;
+}
+.game-item {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 4.25rem;
+  align-content: center;
+  align-items: center;
+  grid-template:
+    'ball . .' minmax(0, 1fr)
+    'ball when left' auto
+    'ball place far' auto
+    'ball note note' auto
+    'ball . .' minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  column-gap: 0.75rem;
+  padding: 0.75rem;
+  background: hsl(var(--surface-raised));
+  border-radius: 1.125rem;
+}
+.game-item:has(.game-item-action) {
+  grid-template:
+    'ball . action' minmax(0, 1fr)
+    'ball when action' auto
+    'ball place action' auto
+    'ball note action' auto
+    'ball . action' minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+}
+/* Beside a button there is less room: the lines keep together and a long pitch goes on. */
+.game-item:has(.game-item-action) > .game-item-place {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.game-item[data-tone='attention'] {
+  color: hsl(var(--attention-foreground));
+  background: hsl(var(--attention));
+}
+.game-item-ball {
+  grid-area: ball;
+  width: 2.625rem;
+}
+.game-item-ball img {
+  width: 100%;
+  height: auto;
+}
+.game-item-when {
+  grid-area: when;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.game-item-when b {
+  margin-right: 0.25rem;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+/* The hour and the date each stay whole; without room the date goes under it. */
+.game-item-when :is(b, b + span) {
+  display: inline-block;
+  white-space: nowrap;
+}
+.game-item-title {
+  display: none;
+}
+.game-item :is(.game-item-place, .game-item-far, .game-item-note) {
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: hsl(var(--muted-foreground));
+}
+.game-item[data-tone] :is(.game-item-place, .game-item-far, .game-item-note) {
+  color: inherit;
+}
+.game-item-place {
+  grid-area: place;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-item-far {
+  grid-area: far;
+  text-align: right;
+}
+.game-item-note {
+  grid-area: note;
+}
+.game-item-left {
+  grid-area: left;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 0.875rem;
+  font-weight: 800;
+  text-align: right;
+  white-space: nowrap;
+}
+.game-item-action {
+  position: relative;
+  z-index: 1;
+  grid-area: action;
+}
+.game-press {
+  text-align: left;
+}
+.game-press::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.game-item:has(.game-press:hover) {
+  background: color-mix(in srgb, hsl(var(--surface-raised)) 94%, hsl(var(--foreground)));
+}
+.game-item[data-tone]:has(.game-press:hover) {
+  background: color-mix(in srgb, hsl(var(--attention)) 94%, hsl(var(--foreground)));
+}
+.game-press:focus-visible {
+  outline: none;
+}
+.game-press:focus-visible::after {
+  border-radius: 1.125rem;
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: -3px;
+}
+.game-item[data-off] {
+  color: hsl(var(--muted-foreground));
+}
+.game-item[data-off] .game-item-ball {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+/* Large text on a small phone: what stood at the right goes under the words. */
+@container (max-width: 16rem) {
+  .game-item {
+    grid-template:
+      'ball when when' auto
+      'ball place place' auto
+      'ball note note' auto
+      'ball left far' auto / auto auto minmax(0, 1fr);
+  }
+  .game-item:has(.game-item-action) {
+    grid-template:
+      'ball when' auto
+      'ball place' auto
+      'ball note' auto
+      'action action' auto / auto minmax(0, 1fr);
+  }
+  .game-item > .game-item-action {
+    margin-top: 0.5rem;
+  }
+}
+/* The right side is centred on the ball by itself: alone, or as two lines around the middle. */
+@container (min-width: 16.01rem) and (max-width: 29.99rem) {
+  .game-item:not(:has(.game-item-note, .game-item-action)) > :is(.game-item-left, .game-item-far) {
+    grid-area: 1 / 3 / -1 / 4;
+    align-self: center;
+    line-height: 1.4;
+  }
+  .game-item:has(.game-item-far:not(:empty)):not(:has(.game-item-note, .game-item-action))
+    > .game-item-left {
+    margin-bottom: 1.4em;
+  }
+  .game-item:has(.game-item-left):not(:has(.game-item-note, .game-item-action))
+    > .game-item-far:not(:empty) {
+    margin-top: 1.4em;
+  }
+}
+/* A small phone: the ball gives way first, and a date too long for its line breaks. */
+@container (max-width: 20.5rem) {
+  .game-item-when b + span {
+    white-space: normal;
+  }
+  .game-item {
+    column-gap: 0.5rem;
+    padding-inline: 0.625rem;
+  }
+  .game-item-ball {
+    width: 2.25rem;
+  }
+}
+@container (min-width: 30rem) {
+  .game-item:has(.game-item-title) {
+    padding: 1rem;
+    column-gap: 1rem;
+    grid-template:
+      'ball when . . left' minmax(0, 1fr)
+      'ball when title title left' auto
+      'ball when place far left' auto
+      'ball when . . left' minmax(0, 1fr) / 3.125rem minmax(7.625rem, auto) minmax(0, max-content)
+      minmax(min-content, 1fr) auto;
+  }
+  .game-item:has(.game-item-title):has(.game-item-action) {
+    grid-template:
+      'ball when . . action' minmax(0, 1fr)
+      'ball when title title action' auto
+      'ball when place far action' auto
+      'ball when note note action' auto
+      'ball when . . action' minmax(0, 1fr) / 3.125rem minmax(7.625rem, auto) minmax(0, max-content)
+      minmax(min-content, 1fr) auto;
+  }
+  .game-item:has(.game-item-title) .game-item-ball {
+    width: 3.125rem;
+  }
+  .game-item:has(.game-item-title) .game-item-when :is(b, b + span) {
+    display: block;
+  }
+  .game-item:has(.game-item-title) .game-item-when b {
+    font-size: 1.5rem;
+  }
+  .game-item:has(.game-item-title) .game-item-when {
+    font-weight: 400;
+  }
+  .game-item:has(.game-item-title) .game-item-title {
+    display: -webkit-box;
+    grid-area: title;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-family: var(--font-num), var(--font-body), sans-serif;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  .game-item:has(.game-item-title) .game-item-when {
+    align-self: center;
+  }
+  .game-item:has(.game-item-title) .game-item-far {
+    min-width: auto;
+    margin-left: -1rem;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .game-item:has(.game-item-title) .game-item-far:not(:empty)::before {
+    content: ', ';
+  }
+  .game-item:has(.game-item-title) .game-item-left {
+    font-size: 0.9375rem;
+  }
+}
+
+/* ---- a cell of the week or the month --------------------------------------------------------- */
+
+.game-cell {
+  display: grid;
+  min-width: 0;
+  container-type: inline-size;
+  color: hsl(var(--foreground));
+  background: hsl(var(--surface-raised));
+  border-radius: 0.6875rem;
+}
+.game-cell-in {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 3.375rem;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  border-radius: inherit;
+}
+.game-cell-game {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  justify-items: center;
+  gap: 0.0625rem;
+}
+.game-cell-game > span {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+}
+.game-cell-game img {
+  width: min(1.625rem, 80cqw);
+  height: auto;
+}
+.game-cell-game:has(small) img {
+  width: min(1.25rem, 60cqw);
+}
+.game-cell-game strong {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: min(0.78125rem, 37cqw);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.game-cell-game :is(small, em) {
+  font-size: min(0.75rem, 36cqw);
+  font-style: normal;
+  line-height: 1.2;
+}
+.game-cell-game em {
+  display: none;
+}
+.game-cell-game[data-off] strong {
+  text-decoration: line-through;
+}
+.game-cell-game[data-off] img {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+}
+.game-cell[data-game='plain'] {
+  color: hsl(var(--support-foreground));
+  background: hsl(var(--support));
+}
+.game-cell[data-game='waiting'] {
+  color: hsl(var(--attention-foreground));
+  background: hsl(var(--attention));
+}
+.game-cell[data-game='next'] {
+  color: hsl(var(--strong-foreground));
+  background: hsl(var(--strong));
+}
+/* The open day: a green ring in the gap, and a light one between it and a dark tile. */
+.game-cell[data-chosen] {
+  box-shadow:
+    0 0 0 1px hsl(var(--surface)),
+    0 0 0 4px hsl(var(--success));
+}
+.game-cell[data-game='past'] {
+  color: hsl(var(--muted-foreground));
+}
+.game-cell[data-game='past'] img {
+  opacity: 0.5;
+}
+.game-cell[data-outside] {
+  color: hsl(var(--muted-foreground));
+  background: none;
+}
+:is(a, button).game-cell-in:hover {
+  background: hsl(var(--foreground) / 0.06);
+}
+:is(a, button).game-cell-in:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
+/* The month: the number on top, the game under it. */
+.game-cell[data-month] {
+  border-radius: 0.75rem;
+}
+.game-cell[data-month] .game-cell-in {
+  min-height: 4.375rem;
+  padding-top: 0.3125rem;
+  place-content: start stretch;
+}
+.game-cell-day {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: min(0.875rem, 60cqw);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.game-cell[data-today]:not([data-game='next']) .game-cell-day {
+  /* A step darker (lighter in the dark) than the tomato alone: it also stands on sand and pale green. */
+  color: color-mix(in srgb, hsl(var(--current)) 80%, hsl(var(--foreground)));
+}
+@media (min-width: 64rem) {
+  .game-cell {
+    border-radius: 0.875rem;
+  }
+  .game-cell-in {
+    min-height: 4.625rem;
+    padding: 0.5rem;
+    place-content: center stretch;
+    justify-items: start;
+  }
+  .game-cell-game {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 0.5rem;
+    text-align: left;
+  }
+  .game-cell-game img,
+  .game-cell-game:has(small) img {
+    width: 2.375rem;
+  }
+  .game-cell-game strong {
+    font-size: 1.0625rem;
+  }
+  .game-cell-game :is(small, em) {
+    font-size: 0.8125rem;
+  }
+  .game-cell-game em {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+  }
+  .game-cell[data-month] {
+    border-radius: 1rem;
+  }
+  .game-cell[data-month] .game-cell-in {
+    min-height: 7rem;
+    align-content: space-between;
+    justify-items: start;
+    padding: 0.625rem 0.75rem;
+  }
+  .game-cell[data-month] .game-cell-game img {
+    width: 2.625rem;
+  }
+  .game-cell[data-month] .game-cell-game strong {
+    font-size: 1.25rem;
+    font-weight: 900;
+  }
+  .game-cell-day {
+    font-size: 1.125rem;
+  }
+  /* Beside an open day a month's cell gets narrow: a smaller ball first, then the ball over the hour. */
+  @container (max-width: 7.75rem) {
+    .game-cell[data-month] .game-cell-in {
+      padding: 0.5rem;
+    }
+    .game-cell[data-month] .game-cell-game {
+      gap: 0.25rem;
+    }
+    .game-cell[data-month] .game-cell-game img {
+      width: 1.875rem;
+    }
+    .game-cell[data-month] .game-cell-game strong {
+      font-size: 1.0625rem;
+    }
+  }
+  @container (max-width: 6rem) {
+    .game-cell[data-month] .game-cell-game {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .game-cell[data-month] .game-cell-game em {
+      display: none;
+    }
+  }
+}
+
+/* ---- the days ------------------------------------------------------------------------------- */
+
+.day-strip-box {
+  min-width: 0;
+  container-type: inline-size;
+}
+.day-strip {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 0.25rem;
+  background: hsl(var(--surface-raised));
+  border-radius: 1rem;
+}
+.day-strip > :first-child {
+  grid-column: span 2;
+}
+.day-strip > * {
+  display: grid;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-content: center;
+  text-align: center;
+  border-radius: 0.8125rem;
+}
+.day-strip small {
+  font-size: 0.78125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: hsl(var(--muted-foreground));
+}
+.day-strip b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.day-strip > :hover {
+  background: hsl(var(--foreground) / 0.06);
+}
+.day-strip > :is([aria-current], [aria-pressed='true']) {
+  color: hsl(var(--strong-foreground));
+  background: hsl(var(--strong));
+}
+.day-strip > :is([aria-current], [aria-pressed='true']) small {
+  color: inherit;
+}
+.day-strip > :focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: -3px;
+}
+@container (max-width: 25.99rem) {
+  .day-strip > [data-wide]:not([aria-current], [aria-pressed='true']) {
+    display: none;
+  }
+}
+
+/* ---- numbers -------------------------------------------------------------------------------- */
+
+.number-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.number-tiles > li {
+  display: flex;
+  min-width: 0;
+  min-height: 2.75rem;
+  flex: 1 1 auto;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.4375rem 0.75rem;
+  font-weight: 600;
+  background: hsl(var(--surface));
+  border-radius: 1rem;
+}
+.number-tiles > [data-tone='attention'] {
+  color: hsl(var(--attention-foreground));
+  background: hsl(var(--attention));
+}
+/* A tile that leads somewhere is pressed as a whole. */
+.number-tiles > li:has(> .number-press) {
+  padding: 0;
+}
+.number-press {
+  display: flex;
+  min-height: 2.75rem;
+  flex: 1;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.4375rem 0.75rem;
+  border-radius: inherit;
+}
+.number-press:hover {
+  background: hsl(var(--foreground) / 0.06);
+}
+.number-press:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
+.number-tiles b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.4375rem;
+  font-weight: 900;
+  line-height: 1.3;
+}
+@media (min-width: 64rem) {
+  .number-tiles {
+    gap: 0.625rem;
+  }
+  .number-tiles > li {
+    flex: none;
+  }
+  .number-tiles > li:not(:has(> .number-press)),
+  .number-press {
+    padding: 0.5rem 1.125rem;
+  }
+  .number-tiles b {
+    font-size: 1.625rem;
+  }
+}
+
+/* ---- a game opened in place ------------------------------------------------------------------ */
+
+.open-game {
+  min-width: 0;
+  overflow: hidden;
+  background: hsl(var(--surface-raised));
+  border-radius: 1.25rem;
+}
+.open-game-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+.open-game-in > :is(h2, h3) {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.open-game-note {
+  color: hsl(var(--muted-foreground));
+}
+.open-game-actions {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+/* As a panel of its own (My schedule) it is white. */
+.open-game.panel {
+  padding: 0;
+  background: hsl(var(--surface));
+  border-radius: var(--radius-panel);
+}

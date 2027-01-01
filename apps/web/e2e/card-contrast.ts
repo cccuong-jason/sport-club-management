@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test'
 /*
  * Text contrast on the match cards (DESIGN.md section 9). axe skips text over a drawing, and
  * the cards have a picture behind their content, so this measures what is drawn. For each card it records every
- * text box with its colour, hides the text, screenshots the card at CSS scale and reads the
+ * text box with its colour, hides the text and its underline, screenshots the card at CSS scale and reads the
  * pixels behind each box. A box passes when 90% of the pixels behind it give WCAG AA against the
  * text colour (4.5:1, or 3:1 for large text). Fixed bars are hidden while it measures, so they
  * never sit between a card and the camera.
@@ -21,17 +21,11 @@ type Box = {
 
 export type ContrastFailure = { text: string; ratio: number; needed: number }
 
-/** Match cards, player and team cards. */
-const CARDS = '.game-card, .mc-card'
+/** Match cards, the open game and the rows of a list, player and team cards. */
+const CARDS = '.game-card, .court-card, .mc-card, .open-game, .game-item'
 const MARK = 'data-contrast-card'
 
 export async function cardTextContrast(page: Page, scope = CARDS): Promise<ContrastFailure[]> {
-  // A phone's Games sheet docks the chosen card's action over the cards, and the camera chooses
-  // cards as it scrolls: measure every card with its own action instead (they look the same).
-  const undock = await page.addStyleTag({
-    content:
-      '.join-dock { visibility: hidden !important; } .carousel .game-action { visibility: visible !important; }',
-  })
   // Text is where it stays only once the fonts are in and the entrance has ended (some
   // animations never end: those move a shirt, not text).
   await page.evaluate(async (scope) => {
@@ -76,6 +70,7 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
           return [Number(r), Number(g), Number(b), Number(a)]
         }
         const origin = root.getBoundingClientRect()
+        const ruler = document.createElement('canvas').getContext('2d')!
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           const text = n.textContent?.trim()
@@ -86,7 +81,7 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
           // Screen-reader-only text is clipped to a pixel: nothing to see.
           if (el.closest('.sr-only')) continue
           // The shirts are one picture with a label: the letters on them only repeat it.
-          if (el.closest('[data-shirts]')) continue
+          if (el.closest('[data-shirts], .court-shirt')) continue
           // A day that cannot be picked is faint on purpose (WCAG 1.4.3, inactive parts).
           if (el.closest('.cal td > [aria-disabled="true"]')) continue
           const style = getComputedStyle(el)
@@ -105,11 +100,24 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
             width: drawn.width,
             height: bottom - drawn.top,
           }
+          // Text in a drawing is painted with its fill, and its size is in the drawing's own units. Its
+          // line box reaches over the shapes next to it, so only the height of its letters counts.
+          const letters: Element = el
+          const drawing =
+            letters instanceof SVGTextContentElement
+              ? { at: letters.getScreenCTM()!, line: letters.getStartPositionOfChar(0).y }
+              : null
+          if (drawing) {
+            ruler.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+            const ink = ruler.measureText(text)
+            r.top = drawing.at.f + drawing.at.d * (drawing.line - ink.actualBoundingBoxAscent)
+            r.height = drawing.at.d * (ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent)
+          }
           if (r.width < 2 || r.height < 2) continue
           if (style.webkitTextFillColor && parse(style.webkitTextFillColor)?.[3] === 0) continue
-          const rgba = parse(style.color)
+          const rgba = parse(drawing ? style.fill : style.color)
           if (!rgba || rgba[3] === 0) continue
-          const size = parseFloat(style.fontSize)
+          const size = parseFloat(style.fontSize) * (drawing?.at.a ?? 1)
           const bold = Number(style.fontWeight) >= 700
           out.push({
             x: r.left - origin.left,
@@ -127,7 +135,7 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
   }
 
   const hide = await page.addStyleTag({
-    content: `:is(${scope}) *, :is(${scope}) *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; animation: none !important; transition: none !important; }`,
+    content: `:is(${scope}) *, :is(${scope}) *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important; animation: none !important; transition: none !important; } :is(${scope}) svg text { fill: transparent !important; }`,
   })
   const failures: ContrastFailure[] = []
   for (let i = 0; i < count; i++) {
@@ -185,7 +193,6 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
     )
   }
   await hide.evaluate((el) => el.parentNode?.removeChild(el))
-  await undock.evaluate((el) => el.parentNode?.removeChild(el))
   await page.evaluate((mark) => {
     for (const el of document.querySelectorAll<HTMLElement>('[data-contrast-hidden]')) {
       el.style.visibility = el.dataset.contrastHidden ?? ''
@@ -199,5 +206,9 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
 /** Every text box on the match cards meets AA against the pixels drawn behind it. */
 export async function expectCardTextContrast(page: Page) {
   await page.evaluate(() => document.fonts.ready)
+  // A court card is taller than a phone's list, which would cut its picture: a tall window shows it whole.
+  const usual = page.viewportSize()!
+  await page.setViewportSize({ width: usual.width, height: 2000 })
   expect(await cardTextContrast(page)).toEqual([])
+  await page.setViewportSize(usual)
 }

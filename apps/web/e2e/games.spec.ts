@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { msg, msgRe } from './messages'
-import { expectNoLines, expectClearOfPlayer, expectTouchTargets } from './calm'
+import { expectNoLines, expectTouchTargets } from './calm'
 import { expectCardTextContrast, cardTextContrast } from './card-contrast'
 import { chooseGame, eachSport, listedCards, openSport } from './map-list'
+import { openDayWith, openPageOf } from './schedule'
 
 // Games individual players join (ADR 0053). Games and people come from the e2e seed; copy from
 // the messages files. Each project signs in as its own joiner, so the two run side by side.
@@ -25,26 +26,39 @@ async function openFromFeed(page: Page, venue: string) {
   await expect(page.locator('main')).toContainText(venue)
 }
 
-/** Opens one of the viewer's own games from My games: they are not in the feed of games to join. */
+/** Opens one of the viewer's own games from their schedule: they are not in the feed of games to join. */
 async function openFromMine(page: Page, venue: string) {
-  await page.goto('/vi/games/mine')
-  await page.locator('main a').filter({ hasText: venue }).first().click()
+  await openPageOf(page, venue)
   await expect(page).toHaveURL(/\/vi\/games\/[0-9a-f-]{36}$/)
 }
 
 const myPlace = (page: Page) => page.getByRole('region', { name: vi('GameDetail.myPlace') })
-/** The game page's hero: the kick-off, the place and the way in. */
-const hero = (page: Page) => page.locator('main [data-hero]')
+/** The game page's dock: the one main action (a bar on a phone, a side panel beside it). */
+const dock = (page: Page, name = vi('GameDetail.dock')) => page.getByRole('complementary', { name })
+/** The dock holds the only main action, and nothing of the page ends under it. */
+async function expectOneMainAction(page: Page, name: RegExp, dockName?: string) {
+  const bar = dock(page, dockName)
+  await expect(page.locator('main .btn-primary')).toHaveCount(1)
+  await expect(bar.getByRole('button', { name }).or(bar.getByRole('link', { name }))).toBeVisible()
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  const [last, edge] = await Promise.all([
+    page.locator('.panels > :last-child').first().boundingBox(),
+    bar.boundingBox(),
+  ])
+  const phone = page.viewportSize()!.width < 1024
+  if (phone) expect(last!.y + last!.height).toBeLessThanOrEqual(edge!.y)
+  else expect(last!.x + last!.width).toBeLessThanOrEqual(edge!.x)
+}
 
 test('the open games list shows games to join and offers to open one', async ({ page }) => {
   await signIn(page, 'e2e_player', '/vi/games')
-  const main = page.locator('main')
   let text = ''
   await eachSport(page, async () => {
     text += (await listedCards(page).allTextContents()).join()
   })
   // Games of individual players only: match posts between clubs show to captains (card v4).
-  expect(text).toContain('Tao Dan pitch 3')
+  // The number keeps to its name by a space that never breaks.
+  expect(text).toMatch(/Tao Dan pitch\s3/)
   // Match posts, and locked, cancelled and unlisted games, are not listed.
   for (const venue of [
     'District 3 sports hall',
@@ -54,10 +68,10 @@ test('the open games list shows games to join and offers to open one', async ({ 
     'Phu Lam beach volleyball',
   ])
     expect(text).not.toContain(venue)
-  await expect(main.getByRole('link', { name: vi('GamesMap.create') }).first()).toHaveAttribute(
-    'href',
-    '/vi/games/new',
-  )
+  // In the list's line on a phone, in the top bar on a desktop.
+  await expect(
+    page.getByRole('link', { name: vi('GamesMap.create') }).filter({ visible: true }),
+  ).toHaveAttribute('href', '/vi/games/new')
   await expectNoSeriousA11yViolations(page)
 })
 
@@ -67,54 +81,52 @@ test('a player joins, pays by VietQR, leaves; then joins and leaves a waitlist',
   await signIn(page, `e2e_join_${testInfo.project.name}`, '/vi/games')
 
   await openFromFeed(page, 'Tao Dan pitch 3')
-  await expectClearOfPlayer(page)
-  // The kit stays empty until the server has confirmed the place; then somebody is in it.
-  const kit = hero(page).locator('[data-player]')
-  await expect(kit).toHaveAttribute('data-wear', '0')
-  let answered = false
-  await page.route('**/games/**', async (route) => {
-    if (route.request().method() !== 'POST') return route.continue()
-    const response = await route.fetch()
-    expect(await kit.getAttribute('data-wear')).toBe('0')
-    expect(await kit.getAttribute('data-filled')).toBeNull()
-    answered = true
-    await route.fulfill({ response })
-  })
-  await hero(page)
+  await expectOneMainAction(page, viRe('GameDetail.actions.join'))
+  // One of the shirts turns into the viewer's.
+  const own = page.locator('.game-court .court-shirt[data-mine]')
+  await expect(own).toHaveCount(0)
+  await dock(page)
     .getByRole('button', { name: viRe('GameDetail.actions.join') })
     .click()
-  await expect(kit).toHaveAttribute('data-filled', '1')
-  await expect(kit).toHaveAttribute('data-wear', '1')
-  expect(answered).toBe(true)
-  await page.unroute('**/games/**')
+  await expect(own).toHaveCount(1)
   await expect(page.getByText(vi('Actions.gamesJoined'))).toBeVisible()
   await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
   // A priced game: the organiser's VietQR for this player's share, with its reference.
   await expect(myPlace(page).getByRole('img')).toBeVisible()
   await expect(myPlace(page)).toContainText(vi('GameDetail.pay.reference'))
-  // The place in words, with the payment; the price is in "before you go".
-  await expect(myPlace(page)).toContainText(vi('GameDetail.ticketLabel'))
+  await expect(
+    myPlace(page).getByRole('button', { name: vi('GameDetail.pay.copyLabel') }),
+  ).toBeVisible()
+  // The map's credit is one line in sight, clear of the ball.
+  const credit = page.locator('.venue-map .map-credit')
+  await credit.scrollIntoViewIfNeeded()
+  await expect(credit).toBeVisible()
+  const [line, ball] = await Promise.all([
+    credit.boundingBox(),
+    page.locator('.venue-map .map-ball').boundingBox(),
+  ])
+  expect(line!.height).toBeLessThan(24)
+  expect(line!.y).toBeGreaterThanOrEqual(ball!.y + ball!.height)
+  // The place in words, with the payment; the price is in the dock.
   await expect(myPlace(page)).toContainText(vi('GameDetail.state.unpaid'))
-  await expect(page.getByRole('main')).toContainText(vi('GameDetail.priceLabel'))
+  await expect(dock(page)).toContainText(vi('GameDetail.priceLabel'))
+  await expectOneMainAction(page, viRe('GameDetail.directions'))
   await expectNoSeriousA11yViolations(page)
   await expectCardTextContrast(page)
   // Calm (DESIGN.md 5.1): no lines on the page around the night cards.
   await expectNoLines(page)
   // Two days ahead, the 12-hour cut-off is far: leaving needs no second step.
-  await myPlace(page)
-    .getByRole('button', { name: vi('GameDetail.actions.leave') })
-    .click()
+  await page.getByRole('button', { name: vi('GameDetail.actions.leave') }).click()
   await expect(myPlace(page)).toContainText(vi('GameDetail.ended.left'))
 
   // A full game puts the player on the waitlist, with their place in line.
   await openFromFeed(page, 'Nguyen Du badminton hall')
-  // No place is free: a thing on the court, neither the kit nor anybody (ADR 0065).
-  await expect(hero(page).locator('.court-thing svg')).toBeVisible()
-  await expect(hero(page).locator('[data-player], .who')).toHaveCount(0)
-  await hero(page)
+  await dock(page)
     .getByRole('button', { name: viRe('GameDetail.actions.joinWaitlist') })
     .click()
-  await expect(myPlace(page)).toContainText(vi('Match.status.waitlisted'))
+  // Their number in the line, whichever it is: other tests queue for this game too.
+  const inLine = vi('GameDetail.state.waitlistedAt', { position: 0 }).replace('0', '\\d+')
+  await expect(myPlace(page)).toContainText(new RegExp(inLine))
   await myPlace(page)
     .getByRole('button', { name: vi('GameDetail.actions.leaveWaitlist') })
     .click()
@@ -128,20 +140,22 @@ test('leaving inside the cut-off asks first and warns about reliability', async 
   await openFromFeed(page, 'Phu Tho pitch 7')
   // A fill-in by position: the player picks one of the open positions.
   // Each project takes its own open position, so the two never race for one.
-  await hero(page)
-    .getByLabel(vi('GameDetail.position'))
-    .selectOption(testInfo.project.name === 'mobile-390' ? 'mf' : 'fw')
-  await hero(page)
+  await page
+    .getByRole('main')
+    .getByRole('radiogroup', { name: vi('GameDetail.position') })
+    .getByRole('radio', {
+      name: viRe(`Match.positions.${testInfo.project.name === 'mobile-390' ? 'mf' : 'fw'}`),
+    })
+    .check({ force: true })
+  await dock(page)
     .getByRole('button', { name: viRe('GameDetail.actions.join') })
     .click()
   await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
-  await myPlace(page)
-    .getByRole('button', { name: vi('GameDetail.actions.leave') })
-    .click()
-  await expect(myPlace(page).getByRole('alert')).toContainText(vi('GameDetail.lateWarning'))
-  await myPlace(page)
-    .getByRole('button', { name: vi('GameDetail.actions.leaveAnyway') })
-    .click()
+  await page.getByRole('button', { name: vi('GameDetail.actions.leave') }).click()
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    vi('GameDetail.lateWarning'),
+  )
+  await page.getByRole('button', { name: vi('GameDetail.actions.leaveAnyway') }).click()
   await expect(myPlace(page)).toContainText(vi('GameDetail.ended.left'))
 })
 
@@ -149,8 +163,11 @@ test('the organiser of a request-mode game sees requests and paid marks', async 
   await signIn(page, 'e2e_admin', '/vi/games/mine')
   await openFromMine(page, 'Le Van Tam pitch')
   const main = page.locator('main')
-  await expect(main).toContainText(vi('GameDetail.organiserSubtitle'))
-  await expect(main).toContainText(vi('GameDetail.requests', { count: 2 }))
+  await expect(main).toContainText(vi('GameDetail.organiserNotPlaying'))
+  // How many wait is in the panel's sentence.
+  await expect(page.getByRole('region', { name: vi('GameDetail.requests') })).toContainText(
+    vi('Lead.game.organiser', { count: 2 }),
+  )
   await expect(
     main.getByRole('button', { name: vi('GameDetail.aria.accept', { name: 'Ngo Phuc' }) }),
   ).toBeVisible()
@@ -167,6 +184,7 @@ test('the organiser of a request-mode game sees requests and paid marks', async 
   await expectNoSeriousA11yViolations(page)
   await expectCardTextContrast(page)
   await expectNoLines(page)
+  await expectOneMainAction(page, viRe('GameDetail.actions.share'))
 
   // In the open games their own card has nothing to join.
   await page.goto('/vi/games')
@@ -174,69 +192,165 @@ test('the organiser of a request-mode game sees requests and paid marks', async 
   const own = listedCards(page).filter({ hasText: 'Le Van Tam pitch' })
   await expect(own).toHaveCount(1)
   const ownAction = await chooseGame(page, own)
-  await expect(ownAction.locator('.game-action')).toBeVisible()
-  await expect(ownAction.getByRole('button')).toHaveCount(0)
+  await expect(ownAction.getByRole('heading')).toBeVisible()
+  await expect(ownAction.locator('.game-action')).toHaveCount(0)
 })
 
-test('My games shows a move-up offer, a request and a place to pay', async ({ page }) => {
+test('the schedule with large text: nothing scrolls sideways and no hour or button is cut', async ({
+  page,
+}) => {
+  // As the browser's own text size setting: 24px instead of 16.
+  const browser = await page.context().newCDPSession(page)
+  await browser.send('Page.setFontSizes', { fontSizes: { standard: 24, fixed: 20 } })
+  await signIn(page, 'e2e_player', '/vi/games/mine')
+  await page.locator('main .number-press').click()
+  await expect(page.locator('.schedule-day')).toContainText('An Phu pickleball courts')
+  const wrong = await page.evaluate(() => {
+    const doc = document.documentElement
+    const out = [
+      ...document.querySelectorAll('.schedule :is(.game-cell strong, .number-tiles b, .btn)'),
+    ]
+      .filter((e) => {
+        const r = e.getBoundingClientRect()
+        const box = e.closest('.game-cell, .number-tiles > li, .panel')!.getBoundingClientRect()
+        return r.width > 0 && (r.left < box.left - 1 || r.right > box.right + 1)
+      })
+      .map((e) => e.textContent)
+    return {
+      out,
+      sideways: doc.scrollWidth - doc.clientWidth,
+      size: getComputedStyle(doc).fontSize,
+    }
+  })
+  expect(wrong).toEqual({ out: [], sideways: 0, size: '24px' })
+})
+
+test('the schedule: the month holds its games, and a pressed day opens one of them', async ({
+  page,
+}, info) => {
   await signIn(page, 'e2e_player', '/vi/games/mine')
   const main = page.locator('main')
-  // The viewer's games are in the agenda with their teams' matches; a place still to settle
-  // says so on its row.
-  await expect(
-    main.getByRole('link').filter({ hasText: 'An Phu pickleball courts' }),
-  ).toContainText(vi('Match.status.offered'))
-  await expect(main).toContainText(vi('Match.status.requested'))
+  const phone = info.project.name === 'mobile-390'
+  const day = page.locator('.schedule-day')
+  // A desktop keeps the grid at its full width until a day is pressed.
+  if (!phone) await expect(day).not.toBeVisible()
+  await expectNoLines(page)
+  await expectTouchTargets(page)
   await expectNoSeriousA11yViolations(page)
 
-  await main.getByRole('link').filter({ hasText: 'An Phu pickleball courts' }).click()
+  // What waits is counted, and the count leads to the first of it.
+  await main.locator('.number-press').click()
+  await expect(page).toHaveURL(/[?&]g=[0-9a-f-]{36}#day$/)
+  await expect(day).toContainText('An Phu pickleball courts')
+  await expect(day.getByRole('button', { name: viRe('GameParts.confirm') }).first()).toBeVisible()
+  await expect(main.locator('.schedule-month [data-chosen][data-game="waiting"]')).toHaveCount(1)
+  await expect(main.locator('.btn-primary')).toHaveCount(1)
+  await expectNoLines(page)
+  await expectTouchTargets(page)
+  await expectNoSeriousA11yViolations(page)
+
+  // A request, a match called off, and a free day.
+  await openDayWith(page, 'Le Van Tam pitch', vi('Games.schedule.state.requested'))
+  await openDayWith(page, 'Ky Dong tennis courts', vi('Games.schedule.state.cancelled'))
+  await expectNoSeriousA11yViolations(page)
+  const free = main.locator('.schedule-month a[data-day]:not(:has(.sport-ball))').last()
+  const key = await free.getAttribute('data-day')
+  // The arrow keys walk the days.
+  await free.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(free).not.toBeFocused()
+  await free.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`d=${key}$`))
+  await expect(day).toContainText(vi('Games.schedule.freeDay'))
+  await expectNoSeriousA11yViolations(page)
+  // Pressed again, the day closes.
+  await main.locator(`a[data-day="${key}"]`).click()
+  await expect(page).toHaveURL(/\?m=\d{4}-\d{2}$/)
+
+  await openFromMine(page, 'An Phu pickleball courts')
   await expect(myPlace(page)).toContainText(vi('GameDetail.mine.offered'))
-  await expect(
-    myPlace(page).getByRole('button', { name: vi('GameDetail.actions.confirm') }),
-  ).toBeVisible()
+  await expectOneMainAction(page, viRe('GameDetail.actions.confirm'))
 })
 
 test('a player opens a free game and lands on its organiser view', async ({ page }, testInfo) => {
   await signIn(page, `e2e_join_${testInfo.project.name}`, '/vi/games/new')
-  await expect(
-    page.getByRole('heading', { level: 1, name: vi('GameForm.pickSport') }),
-  ).toBeVisible()
-  await expectNoSeriousA11yViolations(page)
-  // Only form fields keep a border; the choices are filled, the chosen one inverted.
-  await expectNoLines(page)
-  await expectTouchTargets(page)
-  expect(await cardTextContrast(page, '.game-card')).toEqual([])
-  expect(await cardTextContrast(page, '.sport-pick')).toEqual([])
-  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-  expect(wide).toBeLessThanOrEqual(0)
+  const heading = (step: string) =>
+    page.getByRole('heading', { level: 1, name: vi(`GameForm.title.${step}`) })
+  const next = () => page.locator('.dock').getByRole('button').last().click()
+  /** Every step holds what every page does. */
+  const good = async (step: string, main: RegExp) => {
+    await expect(heading(step)).toBeVisible()
+    await expectNoSeriousA11yViolations(page)
+    // Only form fields keep a border; the choices are filled.
+    await expectNoLines(page)
+    await expectTouchTargets(page)
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    expect(wide).toBeLessThanOrEqual(0)
+    await expectOneMainAction(page, main, vi('GameForm.dock'))
+  }
+  const to = (step: string) => viRe('GameForm.next', { step: vi(`GameForm.steps.${step}`) })
 
-  // The card other players will see follows the form.
-  const preview = page.getByRole('region', { name: vi('GameForm.preview') })
+  await good('sport', to('when'))
   await page.getByRole('radio', { name: vi('Sports.pickleball') }).check({ force: true })
-  await expect(preview).toContainText(vi('Sports.pickleball'), { ignoreCase: true })
-  await page.getByLabel(vi('GameForm.startTime')).fill('17:30')
-  await expect(preview).toContainText('17:30')
+  await next()
+
+  // The day by its button, the time typed as people write it.
+  await good('when', to('where'))
+  await page.getByLabel(vi('Calendar.dial.start'), { exact: true }).last().fill('17h30')
+  await next()
+
+  // Nothing written: said at the field, and the step stays.
+  await good('where', to('who'))
+  await next()
+  await expect(page.getByText(vi('GameForm.errors.venue'))).toBeVisible()
+  const venue = `E2E court ${testInfo.project.name}`
+  await page.getByLabel(vi('GameForm.venueSearch'), { exact: true }).fill(venue)
+  await next()
+
+  // Unlisted, so the open feed other specs count stays as seeded; the organiser gets a link.
+  await good('who', viRe('GameForm.toReview'))
   await page
     .getByRole('button', { name: vi('GameForm.more', { what: vi('GameForm.capacity') }) })
     .click()
-  await expect(preview).toContainText(/0\/9/)
-  // One shirt per place.
-  await expect(preview.locator('[data-shirt]')).toHaveCount(9)
-  await page.getByLabel(vi('GameForm.note')).fill('Easy evening game')
-  await expect(preview).toContainText('Easy evening game')
-  const venue = `E2E court ${testInfo.project.name}`
-  await page.getByLabel(vi('GameForm.venueName'), { exact: true }).fill(venue)
-  await expect(preview).toContainText(venue)
-  // Unlisted, so the open feed other specs count stays as seeded; the organiser gets a link.
-  await page.getByText(vi('GameForm.sections.rules')).click()
+  await page.getByText(vi('GameForm.rules'), { exact: true }).click()
   await page
     .getByRole('radio', { name: vi('GameForm.visibilities.unlisted') })
     .check({ force: true })
-  await page.getByRole('button', { name: vi('GameForm.submit') }).click()
+  await next()
+
+  // The card other players will see.
+  await good('review', viRe('GameForm.submit'))
+  const preview = page.getByRole('region', { name: vi('GameForm.preview') })
+  await expect(preview).toContainText(vi('Sports.pickleball'), { ignoreCase: true })
+  await expect(preview).toContainText('17:30')
+  await expect(preview).toContainText(venue)
+  await expect(preview).toContainText(vi('Match.status.placesLeft', { count: 9 }))
+  expect(await cardTextContrast(page, '.court-card')).toEqual([])
+  // One shirt per place.
+  await expect(preview.locator('.court-shirt')).toHaveCount(9)
+  await page.getByLabel(vi('GameForm.note')).fill('Easy evening game')
+  await expect(preview).toContainText('Easy evening game')
+
+  // The browser's own back button keeps everything, and leaving asks first.
+  await page.goBack()
+  await expect(heading('who')).toBeVisible()
+  await expect(page.locator('#capacity')).toHaveValue('9')
+  await page.goForward()
+  await expect(heading('review')).toBeFocused()
+  await page.getByRole('button', { name: vi('GameForm.close') }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: vi('GameForm.leave.stay') })
+    .click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(preview).toContainText('Easy evening game')
+  await next()
   await expect(page).toHaveURL(/\/vi\/games\/[0-9a-f-]{36}$/)
-  await expect(page.locator('main')).toContainText(vi('GameDetail.organiserSubtitle'))
+  await expect(page.getByRole('region', { name: vi('GameDetail.organiser') })).toBeVisible()
   await expect(page.getByText(vi('Actions.gamesCreated'))).toBeVisible()
-  await expect(page.getByRole('button', { name: vi('GameDetail.actions.copyLink') })).toBeVisible()
+  await expect(
+    dock(page).getByRole('button', { name: vi('GameDetail.actions.share') }),
+  ).toBeVisible()
 })
 
 /** A football game's card in the open feed, by its venue. */
@@ -295,7 +409,7 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   const joined = card.locator('[data-joined="confirmed"]')
   await expect(joined).toContainText(vi('Match.status.joined'))
   await expect(joined).toHaveAccessibleName(viRe('Match.viewGame'))
-  await expect(card.getByRole('button')).toHaveCount(0)
+  await expect(card.locator('button.game-action')).toHaveCount(0)
   // After a reload too: the feed keeps the games the viewer holds a place in.
   await page.reload()
   await openSport(page, 'football')
@@ -319,9 +433,7 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   // Who organises it is said here, not on the card.
   await expect(page.locator('main [data-host-record]')).toBeVisible()
   await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
-  await expect(
-    myPlace(page).getByRole('button', { name: vi('GameDetail.actions.leave') }),
-  ).toBeVisible()
+  await expect(page.getByRole('button', { name: vi('GameDetail.actions.leave') })).toBeVisible()
 })
 
 test('quick join from the card: a priced game shows the price first', async ({

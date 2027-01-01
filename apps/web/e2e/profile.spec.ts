@@ -34,10 +34,10 @@ async function makeCard(page: Page, city?: string) {
   await page.getByRole('button', { name: vi('Profile.create.accept') }).click()
   await expect(page.getByRole('heading', { name: vi('Profile.create.title') })).toHaveCount(0)
   // Nothing is made up for somebody new: no matches, no score, no level.
-  await expect(page.locator('[data-hero="football"]')).toBeVisible()
-  await expect(page.locator('main')).toContainText(vi('Profile.card.attendanceNone'))
-  await expect(page.locator('main')).toContainText(vi('Profile.card.noScores'))
-  await expect(page.locator('main')).toContainText(vi('Profile.levelNone'))
+  await expect(page.locator('.card-stage[data-sport="football"]')).toBeVisible()
+  await expect(page.locator('main')).toContainText(vi('Lead.card.noMatches'))
+  await expect(page.locator('main')).toContainText(vi('Lead.card.new'))
+  await expect(page.locator('main')).toContainText(vi('Lead.card.levelNone'))
 }
 
 test('a sport is added, gets a position on its court, and has a card of its own', async ({
@@ -50,11 +50,11 @@ test('a sport is added, gets a position on its court, and has a card of its own'
   await expectGood(page)
   await page.getByRole('button', { name: vi('Sports.volleyball') }).click()
   await expect(page).toHaveURL(/sport=volleyball/)
-  await expect(page.locator('[data-hero="volleyball"]')).toBeVisible()
-  // The card they had stays, with football's ratings, which are not volleyball's.
+  await expect(page.locator('.card-stage[data-sport="volleyball"]')).toBeVisible()
+  // The card they had stays; volleyball's has no number yet.
   await expect(page.getByRole('link', { name: vi('Sports.football') })).toBeVisible()
-  await expect(page.locator('main')).toContainText(vi('Profile.card.closed'))
-  await expect(page.locator('main')).not.toContainText(vi('Profile.levelNone'))
+  await expect(page.locator('.pcard-front .card-num')).toHaveText('?')
+  await expect(page.locator('main')).not.toContainText(vi('Lead.card.levelNone'))
   await expectGood(page)
 
   await page.goto('/vi/profile/edit')
@@ -79,7 +79,7 @@ test('a sport is added, gets a position on its court, and has a card of its own'
     .click()
   await expect(setter).toBeChecked()
   await page.goto('/vi/profile?sport=volleyball')
-  await expect(page.locator('.profile-place')).toContainText(P('setter'))
+  await expect(page.locator('.pcard-front')).toContainText(P('setter'))
   // It is on the card for its position now; the button that takes an empty sport off is gone.
   await expect(
     page.getByRole('button', {
@@ -104,26 +104,29 @@ test('information: a photo, a birthday that never was, and what was typed stays'
 }) => {
   await arrive(page, '/profile/edit')
   await page.getByLabel(I('phone')).fill('0900 000 002')
-  await page.getByLabel(I('day'), { exact: true }).selectOption('30')
-  await page.getByLabel(I('month'), { exact: true }).selectOption('2')
-  await page.getByLabel(I('year'), { exact: true }).fill('1999')
+  const born = page.getByLabel(I('birthday'), { exact: true })
+  // Digits alone: the slashes come by themselves.
+  await born.pressSequentially('30021999')
+  await expect(born).toHaveValue('30/02/1999')
   await page.getByRole('button', { name: I('save') }).click()
-  await expect(page.getByText(vi('Actions.profileBirthdayInvalid'))).toBeVisible()
+  await expect(page.getByText(I('birthdayWrong'))).toBeVisible()
+  await expect(born).toBeFocused()
+  await expectGood(page)
   await expect(page.getByLabel(I('phone'))).toHaveValue('0900 000 002')
-  await page.getByLabel(I('day'), { exact: true }).selectOption('27')
+  await born.fill('27/02/1999')
   await page.locator('input[name=avatar]').setInputFiles('public/sport/all-card-400.v1.webp')
   await expect(page.getByText(I('photoReady'))).toBeVisible()
   await page.getByRole('button', { name: I('save') }).click()
   await expect(page.getByText(vi('Actions.profileSaved')).first()).toBeVisible()
   await page.reload()
-  await expect(page.getByLabel(I('year'), { exact: true })).toHaveValue('1999')
+  await expect(born).toHaveValue('27/02/1999')
   await expect(page.locator('.profile-portrait img')).toBeVisible()
 })
 
 test('the avatar is the last thing in the bar, and a card that is not there is not found', async ({
   page,
 }) => {
-  await arrive(page, '/profile')
+  await arrive(page, '/home')
   const right = await page.evaluate(
     () =>
       [...document.querySelectorAll('.topbar-inner :is(button, a)')]
@@ -134,6 +137,58 @@ test('the avatar is the last thing in the bar, and a card that is not there is n
   expect(right).toContain(vi('Shell.accountMenu'))
   const r = await page.goto('/vi/p/aaaaaaaaaaaaa')
   expect(r!.status()).toBe(404)
+})
+
+test('public asks once and says what others see; private closes the link at once', async ({
+  page,
+  browser,
+}) => {
+  const S = (key: string) => vi(`Card.sees.${key}`)
+  await makeCard(page)
+  const who = page.getByRole('region', { name: vi('Profile.card.whoSees') })
+  const pick = (key: string) => who.getByRole('button', { name: S(key) })
+  await expect(pick('private')).toHaveAttribute('aria-pressed', 'true')
+  await pick('public').click()
+  const dialog = page.getByRole('dialog', { name: S('ask') })
+  await expect(dialog).toContainText(S('never'))
+  await expectNoSeriousA11yViolations(page)
+  await expectTouchTargets(page)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(pick('private')).toHaveAttribute('aria-pressed', 'true')
+  await pick('public').click()
+  await dialog.getByRole('button', { name: S('yes') }).click()
+  await expect(pick('public')).toHaveAttribute('aria-pressed', 'true')
+  await expect(who).toContainText(vi('Lead.card.public'))
+  await expectGood(page)
+  const link = await who
+    .getByRole('link', { name: vi('Profile.card.openPublic') })
+    .getAttribute('href')
+  // Somebody who is not signed in.
+  const other = await browser.newContext()
+  const guest = await other.newPage()
+  const seen = await guest.goto(link!)
+  expect(seen!.status()).toBe(200)
+  expect(seen!.headers()['cache-control']).toContain('no-store')
+  await pick('private').click()
+  await expect(pick('private')).toHaveAttribute('aria-pressed', 'true')
+  await expect(who).toContainText(vi('Lead.card.private'))
+  expect((await guest.reload())!.status()).toBe(404)
+  await other.close()
+})
+
+test('the notice before a card: three lines, and the whole text one press away', async ({
+  page,
+}) => {
+  await arrive(page, '/profile')
+  const C = (key: string) => vi(`PlayerCard.consent.${key}`)
+  const notice = page.getByRole('region', { name: C('title') })
+  await expect(notice.getByRole('listitem')).toHaveCount(3)
+  await expect(notice.getByText(C('legalBasis'))).toBeHidden()
+  await notice.getByText(C('whole')).click()
+  for (const key of ['intro', 'dataCollected', 'ratings', 'visibility', 'rights', 'legalBasis'])
+    await expect(notice.getByText(C(key), { exact: true })).toBeVisible()
+  await expectGood(page)
 })
 
 for (const width of [320, 360, 768]) {
@@ -176,16 +231,20 @@ test('from five sports on: equal cells in fours, which the chosen ball does not 
   test.skip(info.project.name !== 'mobile-390', 'one run is enough')
   test.slow()
   await makeCard(page, 'ho-chi-minh-city')
-  const cells = page.locator('.sport-switch > li')
+  const cells = page.locator('.sport-switch .segmented > a')
   const look = () =>
     cells.evaluateAll((all) => {
       const { top } = all[0]!.parentElement!.getBoundingClientRect()
       return all.map((e) => {
         const cell = e.getBoundingClientRect()
+        const span = e.querySelector('span')!
         const range = document.createRange()
-        range.selectNodeContents(e.querySelector('span')!)
+        range.selectNodeContents(span)
         const name = range.getBoundingClientRect()
-        const inside = name.left >= cell.left - 0.5 && name.right <= cell.right + 0.5
+        // The last cell adds a sport: a sign, and a name for a screen reader only.
+        const inside =
+          span.matches('.sr-only') ||
+          (name.left >= cell.left - 0.5 && name.right <= cell.right + 0.5)
         return [cell.left, cell.top - top, cell.width, cell.height, inside ? 1 : 0].map(Math.round)
       })
     })
@@ -204,20 +263,13 @@ test('from five sports on: equal cells in fours, which the chosen ball does not 
       expect(new Set(seen.map(([, top]) => top)).size).toBe(Math.ceil(n / 4))
       await page.goto('/vi/profile?sport=football')
       expect(await look(), `${n} at ${width}px`).toEqual(seen)
-      // The city: its short name, on one line, beside the player.
-      const city = page.locator('.profile-place p > span')
-      await expect(city).toHaveText(vi('GamesMap.area.short.ho-chi-minh-city'))
-      const [lines, room] = await city.evaluate((e) => {
-        const range = document.createRange()
-        range.selectNodeContents(e)
-        const own = range.getBoundingClientRect()
-        const near = [...document.querySelectorAll('.profile-figure svg path')]
-          .map((p) => p.getBoundingClientRect())
-          .filter((r) => r.width > 0 && r.top < own.bottom && r.bottom > own.top)
-        return [range.getClientRects().length, Math.min(...near.map((r) => r.left)) - own.right]
-      })
-      expect(lines).toBe(1)
-      expect(room).toBeGreaterThanOrEqual(12)
+      // The city: its short name, on the back of the card and inside it (300 units wide).
+      const city = page
+        .locator('.pcard-back text')
+        .filter({ hasText: vi('GamesMap.area.short.ho-chi-minh-city') })
+      await expect(city).toHaveCount(1)
+      const right = await city.evaluate((e: SVGTextElement) => e.getBBox().x + e.getBBox().width)
+      expect(right).toBeLessThanOrEqual(284)
     }
     await expectGood(page)
   }
@@ -243,17 +295,27 @@ for (const locale of ['vi', 'en'] as const) {
       await page.goto('/vi/profile?add=1')
       await page.getByRole('button', { name: vi(`Sports.${sport}`), exact: true }).click()
       await expect(page).toHaveURL(new RegExp(`sport=${sport}`))
-      // Nor does the page's edge cut the player, the racket or the ball.
+      // On the card every word stays inside the shirt, and the card inside the page.
       for (const width of [320, 360, 390]) {
         await page.setViewportSize({ width, height: 800 })
-        const [left, right] = await page.locator('.profile-figure').evaluate((figure) => {
-          const parts = [...figure.querySelectorAll('svg path, svg circle, svg ellipse')]
-            .map((e) => e.getBoundingClientRect())
-            .filter((r) => r.width > 0)
-          return [Math.min(...parts.map((r) => r.left)), Math.max(...parts.map((r) => r.right))]
+        const seen = await page.locator('.pcard').evaluate((card) => {
+          const own = card.getBoundingClientRect()
+          const words = [...card.querySelectorAll('.pcard-front text')].map((e) =>
+            e.getBoundingClientRect(),
+          )
+          return {
+            card: own.left >= 0 && own.right <= innerWidth,
+            words: words.length > 1,
+            inside: words.every((r) => r.left >= own.left + 4 && r.right <= own.right - 4),
+            page: document.documentElement.scrollWidth <= innerWidth,
+          }
         })
-        expect(left, `${sport} at ${width}px`).toBeGreaterThan(0)
-        expect(right, `${sport} at ${width}px`).toBeLessThanOrEqual(width)
+        expect(seen, `${sport} at ${width}px`).toEqual({
+          card: true,
+          words: true,
+          inside: true,
+          page: true,
+        })
       }
     }
     await page.goto(`/${locale}/profile/edit`)

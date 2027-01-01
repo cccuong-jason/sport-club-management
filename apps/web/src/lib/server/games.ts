@@ -4,10 +4,8 @@ import {
   DomainError,
   getGame,
   getOrganiserPaymentAccount,
-  getTeamReputation,
   listMyGames,
   searchOpenFeed,
-  searchOpenMatches,
   venueStatusesById,
   type ClubContext,
 } from '@scm/core'
@@ -15,21 +13,14 @@ import {
   DISCOVERY_LIMITS,
   GAME_PLAYER_FORMATS,
   OpenFeedQuery,
-  OpenMatchQuery,
   type GamePlayerFormat,
   type GameView,
-  type HostReliability,
   type MyGameItem,
   type OrganiserPaymentAccountView,
   type PlaceState,
   type VenueStatus,
 } from '@scm/contract'
-import {
-  fromGame,
-  fromOpenMatch,
-  type MatchCardData,
-  type ViewerLevel,
-} from '@/components/match/data'
+import { fromGame, type MatchCardData, type ViewerLevel } from '@/components/match/data'
 import type { Captain } from '@/components/match/MatchCard'
 import { getDb } from './db'
 import { loadOwnCard } from './player'
@@ -61,26 +52,6 @@ export const loadPaymentAccount = cache(
     notFoundAsNull(getOrganiserPaymentAccount(await getDb(), { userId: session.userId })),
 )
 
-/** One page of `listMyGames`: a shorter list is the whole list. */
-const MY_GAMES_PAGE = 100
-
-/**
- * How the viewer does as an organiser (ADR 0057), read from any game of theirs, which carries it.
- * Someone who never organised is new; null when their games do not all fit one page and none of
- * those is their own, so nothing is claimed.
- */
-export const loadHostRecord = cache(async (session: Session): Promise<HostReliability | null> => {
-  const db = await getDb()
-  const pages = await Promise.all(
-    (['active', 'past'] as const).map((scope) =>
-      listMyGames(db, { userId: session.userId }, { scope, limit: MY_GAMES_PAGE }),
-    ),
-  )
-  const own = pages.flatMap((p) => p.items).find((i) => i.role === 'organiser')
-  if (own) return own.game.hostReliability
-  return pages.every((p) => p.items.length < MY_GAMES_PAGE) ? { kind: 'new' } : null
-})
-
 /** Trust status of the directory venues the items link to. */
 async function venueStatuses(ids: (string | null)[]): Promise<Record<string, VenueStatus>> {
   const linked = ids.filter((id) => id !== null)
@@ -90,22 +61,36 @@ async function venueStatuses(ids: (string | null)[]): Promise<Record<string, Ven
   return out
 }
 
-/** The viewer's games: upcoming ones, and those called off before their kick-off. */
-export const loadMyGames = cache(async (session: Session): Promise<MyGameItem[]> => {
+const loadListedGames = cache(async (session: Session) => {
   const db = await getDb()
   const user = { userId: session.userId }
-  const now = new Date()
   const [active, past] = await Promise.all([
     listMyGames(db, user, { scope: 'active' }),
-    listMyGames(db, user, { scope: 'past' }),
+    listMyGames(db, user, { scope: 'past', limit: 100 }),
   ])
-  const mine = (i: MyGameItem) =>
-    i.role === 'organiser' || (i.myPlace !== null && LIVE.includes(i.myPlace.state))
-  return [
-    ...active.items.filter(mine),
-    ...past.items.filter((i) => i.game.status === 'cancelled' && new Date(i.game.startsAt) > now),
-  ]
+  return { active: active.items, past: past.items }
 })
+
+/**
+ * The viewer's games: upcoming ones, and those called off before their kick-off. `all` holds those
+ * that are over too.
+ */
+export const loadMyGames = cache(
+  async (session: Session, scope: 'ahead' | 'all' = 'ahead'): Promise<MyGameItem[]> => {
+    const now = new Date()
+    const { active, past } = await loadListedGames(session)
+    const mine = (i: MyGameItem) =>
+      i.role === 'organiser' || (i.myPlace !== null && LIVE.includes(i.myPlace.state))
+    return [
+      ...active.filter(mine),
+      ...past.filter((i) =>
+        scope === 'all' && new Date(i.game.startsAt) <= now
+          ? mine(i) && i.game.status !== 'cancelled'
+          : i.game.status === 'cancelled' && new Date(i.game.startsAt) > now,
+      ),
+    ]
+  },
+)
 
 /**
  * The viewer's own level, once it is settled. Core rates skill from football and futsal matches
@@ -186,43 +171,3 @@ export function captainOf(session: Session): (Captain & { ctx: ClubContext }) | 
       }
     : null
 }
-
-/** Match posts the captain's team could take in the next `days` days, soonest first. */
-export const loadTeamMatches = cache(
-  async (
-    session: Session,
-    days: number,
-  ): Promise<{ cards: MatchCardData[]; complete: boolean }> => {
-    const captain = captainOf(session)
-    if (!captain) return { cards: [], complete: true }
-    const db = await getDb()
-    const [page, own] = await Promise.all([
-      searchOpenMatches(
-        db,
-        captain.ctx,
-        OpenMatchQuery.parse({
-          level: 'any',
-          to: new Date(Date.now() + days * DAY_MS).toISOString(),
-          limit: DISCOVERY_LIMITS.pageMax,
-        }),
-      ),
-      getTeamReputation(db, { userId: session.userId }, captain.clubId).catch((e: unknown) => {
-        if (e instanceof DomainError) return null
-        throw e
-      }),
-    ])
-    // A provisional level spans almost every band, so it "fits" everything: a card only claims a
-    // fit once the team has a settled level.
-    const settled = own !== null && !own.level.provisional
-    const statuses = await venueStatuses(page.items.map((i) => i.post.venue.venueId))
-    return {
-      cards: page.items.map((i) =>
-        fromOpenMatch(
-          settled ? i : { ...i, levelFit: null },
-          i.post.venue.venueId ? (statuses[i.post.venue.venueId] ?? null) : null,
-        ),
-      ),
-      complete: page.nextCursor === null,
-    }
-  },
-)

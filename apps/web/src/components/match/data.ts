@@ -8,6 +8,7 @@ import type {
   PostState,
   VenueStatus,
 } from '@scm/contract'
+import type { PositionPlaces } from '@/lib/seats'
 
 /*
  * What a match card draws (ADR 0051, card v5). One shape for games individual players join
@@ -53,6 +54,9 @@ export type MatchCardData = {
   slotsFilled: number
   /** Positions a fill-in still asks for; the player picks one when joining. */
   openPositions: GamePosition[]
+  /** The places of each position (a fill-in) or side (singles, doubles), for the line-up on the card. */
+  positions?: readonly PositionPlaces[] | null
+  sides?: readonly { taken: number; capacity: number }[] | null
   /**
    * Bands from the viewer's level to the game's: 0 fits, above 0 the game is stronger, below 0
    * weaker; null while either side is unknown.
@@ -162,6 +166,8 @@ export function fromGame(
     openPositions: (game.positions ?? [])
       .filter((p) => p.taken < p.capacity)
       .map((p) => p.position),
+    positions: game.positions,
+    sides: game.sides,
     levelGap: levelGapOf(game, opts.level ?? null),
     myPlace: opts.myPlace ?? null,
     href: `/games/${game.id}`,
@@ -178,13 +184,14 @@ export function fromGame(
 export const placesLeft = (d: Pick<MatchCardData, 'capacity' | 'slotsFilled'>) =>
   d.capacity === null ? null : Math.max(0, d.capacity - d.slotsFilled)
 
+/** Whether a game still has a place, whoever asks. */
+export const hasPlace = (d: Pick<MatchCardData, 'slotState' | 'capacity' | 'slotsFilled'>) =>
+  (d.slotState === 'open' || d.slotState === 'almost_full') && placesLeft(d) !== 0
+
 /** Whether the viewer can take a place in a game now, rather than wait for one. */
 export const hasPlaceToTake = (
   d: Pick<MatchCardData, 'slotState' | 'capacity' | 'slotsFilled' | 'myPlace'>,
-) =>
-  (d.slotState === 'open' || d.slotState === 'almost_full') &&
-  d.myPlace === null &&
-  placesLeft(d) !== 0
+) => d.myPlace === null && hasPlace(d)
 
 /** A post that closes within this says how long is left. */
 export const CLOSING_SOON_MS = 3 * 3_600_000

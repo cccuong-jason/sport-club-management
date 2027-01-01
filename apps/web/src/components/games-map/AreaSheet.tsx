@@ -1,18 +1,14 @@
 import type { ReactNode } from 'react'
 import { getTranslations } from 'next-intl/server'
-import type { PlaceState } from '@scm/contract'
-import { Icon } from '@/components/icons/Icon'
-import { SportBall } from '@/components/sport-art/SportArt'
-import type { DeckGame } from '@/lib/games-deck'
-import { pinFor, type MapPin } from '@/lib/games-map'
 import type { MapArea } from '@/lib/server/map-area'
 import { AreaMark } from './AreaMark'
+import { FiltersButton } from './FiltersButton'
 import '@/styles/map-areas.css'
 
 /*
  * The Games page's sheet over a chosen area (ADR 0067), drawn on the server: plain links that work
- * without JavaScript. The map island turns `data-nav="area"`, `data-game`, `data-picker` and
- * `data-filters` into its own moves (GamesMapShell).
+ * without JavaScript. The map island turns `data-nav="area"` and `data-picker` into its
+ * own moves (GamesMapShell).
  */
 
 /** The heading's id: the keyboard comes here when another area is chosen. */
@@ -48,20 +44,14 @@ export async function AreaHead({
           <p>{summary}</p>
           <p className={area.frame ? 'sr-only' : undefined}>{drawn}</p>
         </div>
-        <button
-          type="button"
-          data-filters
-          aria-haspopup="dialog"
-          aria-label={
+        <FiltersButton
+          on={activeFilters > 0}
+          label={
             activeFilters > 0
               ? `${t('filters.open')}, ${t('filters.active', { count: activeFilters })}`
               : t('filters.open')
           }
-          data-on={activeFilters > 0 || undefined}
-          className="area-filters"
-        >
-          <Icon name="settings" className="size-5" />
-        </button>
+        />
       </div>
       {area.kind === 'province' && (
         <button
@@ -74,67 +64,6 @@ export async function AreaHead({
         </button>
       )}
     </div>
-  )
-}
-
-const HELD_WORDS = {
-  confirmed: 'joined',
-  offered: 'offered',
-  waitlisted: 'waitlisted',
-  requested: 'requested',
-} as const satisfies Partial<Record<PlaceState, string>>
-
-/** The games inside a ward, soonest first, a row each. */
-export async function AreaGames({
-  label,
-  games,
-  pins,
-  myPlaces,
-}: {
-  label: string
-  games: readonly DeckGame[]
-  pins: readonly MapPin[]
-  myPlaces: Record<string, PlaceState | null>
-}) {
-  const [t, tMatch] = await Promise.all([getTranslations('GamesMap'), getTranslations('Match')])
-  const side = (g: DeckGame) => {
-    const mine = myPlaces[g.id]
-    if (mine && mine in HELD_WORDS)
-      return tMatch(`status.${HELD_WORDS[mine as keyof typeof HELD_WORDS]}`)
-    if (g.kind === 'match') return t('area.seeksTeam')
-    const left = g.capacity === null ? 0 : g.capacity - g.taken
-    return left > 0 ? tMatch('status.placesLeft', { count: left }) : tMatch('status.full')
-  }
-  return (
-    <ul aria-label={label} className="area-games">
-      {games.map((g) => {
-        const pin = g.at && pinFor(pins, { venueId: g.venueId, location: g.at })
-        const row = (
-          <>
-            <SportBall sport={g.sport} size={54} />
-            <span>
-              <b>{g.time}</b> <strong>{g.day}</strong>
-              <small>{g.plain.venue}</small>
-            </span>
-            <em>{side(g)}</em>
-          </>
-        )
-        const opens = { 'data-game': g.id, 'data-place': pin?.key }
-        return (
-          <li key={g.id}>
-            {g.plain.href ? (
-              <a href={g.plain.href} {...opens}>
-                {row}
-              </a>
-            ) : (
-              <button type="button" {...opens}>
-                {row}
-              </button>
-            )}
-          </li>
-        )
-      })}
-    </ul>
   )
 }
 

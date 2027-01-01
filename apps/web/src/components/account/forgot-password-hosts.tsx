@@ -13,5 +13,7 @@ export function ClerkForgotPassword(props: Props) {
 
 /** The tests' stand-in for Clerk, in a chunk of its own: the server renders this only with test sign-in on. */
 export const FakeForgotPassword = dynamic<Props>(() =>
-  import('./fake/FakeForgotPassword').then((m) => m.FakeForgotPassword),
+  import(/* webpackChunkName: "fake" */ './fake/FakeForgotPassword').then(
+    (m) => m.FakeForgotPassword,
+  ),
 )

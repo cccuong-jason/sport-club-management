@@ -29,16 +29,17 @@ export function OnboardingOptions({
 
   if (mode)
     return (
-      <div className="team-form">
-        <h2 ref={heading} tabIndex={-1} className="section-title mb-4 focus:outline-none">
+      <section aria-labelledby="way" className="panel team-form">
+        <h2 id="way" ref={heading} tabIndex={-1} className="panel-title focus:outline-none">
           {t(mode === 'join' ? 'player' : 'manager')}
         </h2>
+        <p className="panel-say mb-4">{t(mode === 'join' ? 'joinSay' : 'createSay')}</p>
         {mode === 'join' ? (
           <SearchClubForm onBack={() => setMode(null)} />
         ) : (
           <CreateClubForm onBack={() => setMode(null)} />
         )}
-      </div>
+      </section>
     )
   return (
     <div className="team-ways">
@@ -52,8 +53,8 @@ export function OnboardingOptions({
           onClick={() => setMode(way)}
         >
           {pictures[way]}
-          <b>{t(way === 'join' ? 'player' : 'manager')}</b>
-          <span>{t(way === 'join' ? 'playerHint' : 'managerHint')}</span>
+          <b className="panel-title">{t(way === 'join' ? 'player' : 'manager')}</b>
+          <span className="panel-text">{t(way === 'join' ? 'playerHint' : 'managerHint')}</span>
         </button>
       ))}
     </div>

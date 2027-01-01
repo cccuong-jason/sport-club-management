@@ -1,60 +1,70 @@
 import { getTranslations } from 'next-intl/server'
 import { attendanceReport } from '@scm/core'
-import { Card, CardContent } from '@/components/ui/card'
+import { GroundHead, Panel } from '@/components/layout/parts'
 import { getDb } from '@/lib/server/db'
 import { requireAdmin } from '@/lib/server/session'
 
 export default async function AttendanceReportPage() {
   const { ctx } = await requireAdmin()
-  const report = await attendanceReport(await getDb(), ctx, { to: new Date() })
+  const [report, t] = await Promise.all([
+    // Only what has been: an event to come has nobody to count yet.
+    attendanceReport(await getDb(), ctx, { to: new Date() }),
+    getTranslations('Reports.attendance'),
+  ])
+  const tl = await getTranslations('Lead.team')
   const rows = report.rows
     .map((r) => {
       const marked = r.present + r.absent + r.unexpected
       return { ...r, marked, rate: marked ? Math.round((r.present / marked) * 100) : null }
     })
     .sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1))
-  const t = await getTranslations('Reports.attendance')
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold leading-tight tracking-tight">{t('title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t('summary', { events: report.events })}
-        </p>
-      </div>
-      <Card>
-        <CardContent className="overflow-x-auto p-0">
-          {rows.length === 0 ? (
-            <p className="p-6 text-muted-foreground">{t('empty')}</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead className="border-b bg-muted/50 text-left">
-                <tr>
-                  <th className="px-3 py-2 font-semibold">{t('columns.member')}</th>
-                  <th className="px-3 py-2 text-right font-semibold">{t('columns.present')}</th>
-                  <th className="px-3 py-2 text-right font-semibold">{t('columns.absent')}</th>
-                  <th className="px-3 py-2 text-right font-semibold">{t('columns.unexpected')}</th>
-                  <th className="px-3 py-2 text-right font-semibold">{t('columns.rate')}</th>
+    <div className="panels">
+      <GroundHead
+        back={{ href: '/team', label: tl('back') }}
+        title={t('title')}
+        lead={report.events > 0 ? tl('report', { events: report.events }) : tl('reportEmpty')}
+      />
+      <Panel>
+        {rows.length === 0 ? (
+          <p className="panel-note mt-0">{t('empty')}</p>
+        ) : (
+          <table className="info-table club-table">
+            <thead>
+              <tr>
+                <th data-words>{t('columns.member')}</th>
+                <th data-part>{t('columns.present')}</th>
+                <th data-part>{t('columns.absent')}</th>
+                <th data-part>{t('columns.unexpected')}</th>
+                <th>{t('columns.rate')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.userId}>
+                  <td data-words>
+                    {r.name}
+                    <small>
+                      {r.marked === 0
+                        ? t('unmarked')
+                        : t('parts', {
+                            present: r.present,
+                            absent: r.absent,
+                            unexpected: r.unexpected,
+                          })}
+                    </small>
+                  </td>
+                  <td data-part>{r.present}</td>
+                  <td data-part>{r.absent}</td>
+                  <td data-part>{r.unexpected}</td>
+                  <td data-big>{r.rate === null ? '\u2013' : `${r.rate}%`}</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y">
-                {rows.map((r) => (
-                  <tr key={r.userId}>
-                    <td className="px-3 py-2 font-medium">{r.name}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.present}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.absent}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.unexpected}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {r.rate === null ? '—' : `${r.rate}%`}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
     </div>
   )
 }

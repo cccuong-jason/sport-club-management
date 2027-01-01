@@ -1,43 +1,41 @@
 'use client'
 
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { clsx as cn } from 'clsx'
 import '@/styles/games-sheet.css'
 
 /*
- * The list panel (ADR 0055). From 1024px it is a static column beside the map. Below, it is a
- * bottom sheet over the full-screen map with three stops: peek (the header and one compact
- * card, the game nearest or soonest in view), half and full. Drag the handle, or use it as a
- * button: Enter/Space steps up and wraps to peek, the arrow keys go up or down a stop. The list
- * never leaves the accessibility tree: focusing a game in a peeking sheet opens it to half.
- * Fixed looks are in styles/games-sheet.css, which keeps them out of the page's JavaScript.
+ * The list panel (ADR 0055). From 1024px it floats at the map's right side. Below, it is a sheet over the
+ * full-screen map with three stops: low (its header), half (the days and the first game; how it opens) and
+ * full (up to the search field). Drag the handle, or use it as a button: Enter/Space steps up and wraps to
+ * low, the arrow keys go up or down a stop. The list never leaves the accessibility tree: focusing a game
+ * in a low sheet opens it to half. Fixed looks are in styles/games-sheet.css.
  */
 
-const SheetHandle = lazy(() => import('./SheetHandle'))
+const SheetHandle = lazy(() => import(/* webpackChunkName: "deck" */ './SheetHandle'))
 
-export const SNAPS = ['peek', 'half', 'full'] as const
+export const SNAPS = ['low', 'half', 'full'] as const
 export type Snap = (typeof SNAPS)[number]
+export type Stops = Record<Snap, number>
 
-/** The handle and the one-line header, on every stop. */
-const HEAD_PX = 72
-/** The peek card's slot (a compact card and its gap), on the peek stop only. */
-const PEEK_CARD_PX = 88
-/** Visible height of the peeking sheet: handle, header and the peek card. */
-export const PEEK_PX = HEAD_PX + PEEK_CARD_PX
-/** The peeking sheet over a header of its own height, with or without a peek card. */
-export const peekHeight = (headPx = 48, card = true) => 24 + headPx + (card ? PEEK_CARD_PX : 12)
-/** Space kept above the full sheet so the search field stays in view. */
-const FULL_GAP_PX = 72
+/** The header's height over the map's view. */
+export const HEAD_PX = 48
+/** Space kept above the full sheet: the search field stays in view. */
+const FULL_GAP_PX = 76
 
-export function visibleHeight(
-  snap: Snap,
-  containerPx: number,
-  tall = false,
-  peekPx = PEEK_PX,
-): number {
-  if (snap === 'peek') return peekPx
-  if (snap === 'half') return Math.round(containerPx * (tall ? 0.62 : 0.5))
-  return Math.max(PEEK_PX, containerPx - FULL_GAP_PX)
+/**
+ * How much of the sheet shows at each stop. `headPx` is the header's height; `tall` is a higher half, with
+ * an opened game under the map's chosen place. Sizes grow with the reader's text (`rem`, 16 usually).
+ */
+export function sheetStops(containerPx: number, headPx = HEAD_PX, tall = false, rem = 16): Stops {
+  const full = Math.max(240, containerPx - FULL_GAP_PX)
+  const px = (n: number) => Math.min(full, Math.round((n * rem) / 16))
+  return {
+    low: px(24 + headPx + 8),
+    // The days, and one game.
+    half: Math.max(px(24 + headPx + 150), tall ? Math.round(containerPx * 0.62) : 0),
+    full,
+  }
 }
 
 export function BottomSheet({
@@ -46,12 +44,10 @@ export function BottomSheet({
   onSnap,
   label,
   header,
-  peek,
   children,
   desktop,
   tall = false,
-  headPx = 48,
-  peekPx = PEEK_PX,
+  headPx = HEAD_PX,
   onVisibleChange,
 }: {
   id: string
@@ -59,37 +55,41 @@ export function BottomSheet({
   onSnap: (s: Snap) => void
   label: string
   header: ReactNode
-  /** The compact card shown while the sheet peeks (phones). */
-  peek?: ReactNode
   children: ReactNode
   desktop: boolean
-  /** A higher half stop: the rail and the top of a card, under the map's chosen place. */
   tall?: boolean
-  /** The header's own height and the peeking sheet's (phones), when they are not the usual. */
+  /** The header's own height, when it is not the usual. */
   headPx?: number
-  peekPx?: number
   /** Visible height of the sheet, for the map's padding and floating controls. */
   onVisibleChange?: (px: number) => void
 }) {
   const root = useRef<HTMLElement>(null)
   const [containerPx, setContainerPx] = useState(0)
+  const [rem, setRem] = useState(16)
   const [drag, setDrag] = useState<number | null>(null)
 
   useEffect(() => {
     const parent = root.current?.parentElement
     if (!parent) return
-    const ro = new ResizeObserver(() => setContainerPx(parent.clientHeight))
+    const measure = () => {
+      setContainerPx(parent.clientHeight)
+      setRem(parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
+    }
+    const ro = new ResizeObserver(measure)
     ro.observe(parent)
-    setContainerPx(parent.clientHeight)
+    measure()
     return () => ro.disconnect()
   }, [])
 
-  const sheetPx = Math.max(PEEK_PX, containerPx - FULL_GAP_PX)
-  const visible = drag ?? visibleHeight(snap, containerPx, tall, peekPx)
+  const stops = useMemo(
+    () => sheetStops(containerPx, headPx, tall, rem),
+    [containerPx, headPx, tall, rem],
+  )
+  const visible = drag ?? stops[snap]
 
   useEffect(() => {
-    if (!desktop && containerPx) onVisibleChange?.(visibleHeight(snap, containerPx, tall, peekPx))
-  }, [snap, containerPx, tall, peekPx, desktop, onVisibleChange])
+    if (!desktop && containerPx) onVisibleChange?.(stops[snap])
+  }, [snap, containerPx, stops, desktop, onVisibleChange])
 
   return (
     <section
@@ -97,16 +97,18 @@ export function BottomSheet({
       id={id}
       aria-label={label}
       onFocusCapture={(e) => {
-        // Only the list opens it: the handle, the header and the peek card work in place.
-        if (!desktop && snap === 'peek' && (e.target as HTMLElement).closest(`#${id}-list`)) {
+        // Only the list opens it: the handle and the header work in place.
+        if (!desktop && snap === 'low' && (e.target as HTMLElement).closest(`#${id}-list`)) {
           onSnap('half')
         }
       }}
       style={
-        desktop ? undefined : { height: sheetPx, transform: `translateY(${sheetPx - visible}px)` }
+        desktop || !containerPx
+          ? undefined
+          : { height: stops.full, transform: `translateY(${stops.full - visible}px)` }
       }
-      // The classes alone give the right layout before hydration (a peeking sheet below 1024px,
-      // a column from 1024px); the inline style takes over on phones once measured.
+      // The classes alone give the right layout before hydration (the half stop below 1024px, a
+      // panel from 1024px); the inline style takes over on phones once measured.
       className={cn(
         'games-sheet',
         !desktop && drag === null && 'transition-transform duration-base ease-out',
@@ -120,27 +122,21 @@ export function BottomSheet({
             snap={snap}
             onSnap={onSnap}
             visible={visible}
-            containerPx={containerPx}
-            maxPx={sheetPx}
+            stops={stops}
             dragging={drag !== null}
             onDrag={setDrag}
           />
         </Suspense>
       )}
-      {/* Below 1024px handle + header (+ the peek card while peeking) are exactly the space
-          above the list, so the list gets the rest of the visible sheet and every game can
-          scroll into view. */}
-      <div className="games-sheet-head" style={{ minHeight: headPx }}>
-        {header}
-      </div>
-      {!desktop && snap === 'peek' && peek && <div data-sheet-peek>{peek}</div>}
+      {/* The list gets the rest of the visible sheet, so every game can scroll into view. */}
+      <div className="games-sheet-head">{header}</div>
       <div
         id={`${id}-list`}
         className="deck-scroll"
         style={
-          desktop
+          desktop || !containerPx
             ? undefined
-            : { maxHeight: Math.max(0, visible - (snap === 'peek' ? peekPx : 24 + headPx)) }
+            : { marginBottom: Math.max(0, stops.full - Math.max(visible, stops.low)) }
         }
       >
         {children}

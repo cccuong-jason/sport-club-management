@@ -11,7 +11,7 @@ const VenueMapCanvas = lazy(() =>
 )
 
 /**
- * Where a game is played: a still map (a group, not an image: the map credits open) with the sport's ball on the venue. A picture only: the
+ * Where a game is played: a still map (a group, not an image: its credits are links) with the sport's ball on the venue. A picture only: the
  * address and the directions link beside it say the same in words.
  */
 export function VenueMap(props: { lat: number; lng: number; sport: string; label: string }) {

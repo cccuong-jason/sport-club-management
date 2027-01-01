@@ -54,3 +54,7 @@ export const AREAS: MapAreaInput[] = [
   // Known by name only: no outline, no games.
   { ...square('27064', 'Not Drawn', [0, 0, 1, 1]), shape: null },
 ]
+
+/** Rarely offered, so that the other specs' venues stay out of the answer. */
+export const MEET_SPORT = 'table_tennis'
+export const MEET_VENUES = ['Halfway Table Tennis', 'North Table Tennis', 'South Table Tennis']

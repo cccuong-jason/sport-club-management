@@ -8,18 +8,20 @@ import type { Shown } from './shown'
  */
 
 const SCENES: Partial<Record<string, () => Promise<Picture>>> = {
-  noGames: () => import('./scenes/noGames').then((m) => m.noGames()),
+  noGames: () => import(/* webpackChunkName: "seek" */ './scenes/noGames').then((m) => m.noGames()),
   bench: () => import('./scenes/bench').then((m) => m.bench()),
   teamIdle: () => import('./scenes/teamIdle').then((m) => m.teamIdle()),
-  locating: () => import('./scenes/locating').then((m) => m.locating()),
+  locating: () =>
+    import(/* webpackChunkName: "seek" */ './scenes/locating').then((m) => m.locating()),
   quiet: () => import('./scenes/quiet').then((m) => m.quiet()),
-  notFound: () => import('./scenes/notFound').then((m) => m.notFound()),
-  error: () => import('./scenes/error').then((m) => m.error()),
+  notFound: () =>
+    import(/* webpackChunkName: "lost" */ './scenes/notFound').then((m) => m.notFound()),
+  error: () => import(/* webpackChunkName: "lost" */ './scenes/error').then((m) => m.error()),
 }
 const ACTS: Partial<Record<string, () => Promise<Act>>> = {
-  wave: () => import('./acts/wave').then((m) => m.wave),
-  run: () => import('./acts/run').then((m) => m.run),
-  phone: () => import('./acts/phone').then((m) => m.phone),
+  wave: () => import(/* webpackChunkName: "together" */ './acts/wave').then((m) => m.wave),
+  run: () => import(/* webpackChunkName: "together" */ './acts/run').then((m) => m.run),
+  phone: () => import(/* webpackChunkName: "together" */ './acts/phone').then((m) => m.phone),
   highFive: () =>
     import(/* webpackChunkName: "together" */ './acts/highFive').then((m) => m.highFive),
   carry: () => import(/* webpackChunkName: "together" */ './acts/carry').then((m) => m.carry),

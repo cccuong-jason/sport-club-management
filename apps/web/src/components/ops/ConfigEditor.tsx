@@ -257,7 +257,7 @@ export function ConfigEditor({
       {canEdit && (
         <div className="space-y-4 rounded-md border p-4">
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={check} disabled={pending}>
+            <Button type="button" variant="secondary" onClick={check} disabled={pending}>
               {t('check')}
             </Button>
           </div>

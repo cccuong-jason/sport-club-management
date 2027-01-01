@@ -1,110 +1,163 @@
 import { notFound } from 'next/navigation'
-import { Icon } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { DomainError, getEvent, listRsvps } from '@scm/core'
 import { RsvpButtons } from '@/components/events/RsvpButtons'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { DateBlock, Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { formatDate, formatVnd } from '@/lib/format'
+import { eventStart } from '@/lib/event-start'
+import { whenPhrase } from '@/lib/when'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
 
+/**
+ * One event. Its main action follows the day: before it the viewer's answer, in its own panel; after
+ * it the roll call for an admin and the vote for a player of a match, in the dock.
+ */
 export default async function EventDetail(props: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await props.params
-  const { ctx } = await requireClub()
+  const { session, ctx } = await requireClub()
   const db = await getDb()
   const event = await getEvent(db, ctx, eventId).catch((e) => {
     if (e instanceof DomainError && e.code === 'not_found') notFound()
     throw e
   })
-  const rsvps = await listRsvps(db, ctx, eventId)
+  const [rsvps, t, tFee, locale] = await Promise.all([
+    listRsvps(db, ctx, eventId),
+    getTranslations('Events'),
+    getTranslations('MatchPayments'),
+    getLocale(),
+  ])
+  const tl = await getTranslations('Lead')
+  const now = new Date()
+  const isAdmin = ctx.role === 'admin'
   const isMatch = event.type === 'match'
-  const t = await getTranslations('Events')
-  const locale = await getLocale()
+  const start = eventStart(event)
+  const over = start < now
+  const canAnswer = event.rsvpOpen && !over
 
-  return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
-      <Link href="/events" className="text-sm text-muted-foreground hover:underline">
-        {t('back')}
-      </Link>
-      <Card>
-        <CardHeader>
-          <p className="text-xs font-semibold uppercase tracking-wide text-pitch-ink">
-            {t(`detailType.${event.type}`)}
-          </p>
-          <CardTitle className="text-2xl">{event.title}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          <p className="flex items-center gap-2">
-            <Icon name="day" className="h-4 w-4 text-muted-foreground" />
-            {formatDate(event.startsAt, locale, { weekday: true })}
-          </p>
-          <p className="flex items-center gap-2">
-            <Icon name="time" className="h-4 w-4 text-muted-foreground" />
-            {event.startTime} – {event.endTime}
-          </p>
-          <p className="flex items-center gap-2">
-            <Icon name="place" className="h-4 w-4 text-muted-foreground" />
-            {event.location ?? t('locationUnknown')}
-          </p>
-          {event.matchFee !== null && (
-            <p className="flex items-center gap-2">
-              <Icon name="wallet" className="h-4 w-4 text-muted-foreground" />
-              {t('matchFee', { amount: formatVnd(event.matchFee) })}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+  const links = [
+    isAdmin && { id: 'attendance', href: `/attendance/${event.id}`, label: t('links.attendance') },
+    isMatch && { id: 'voting', href: `/voting/${event.id}`, label: t('links.voting') },
+    isMatch && { id: 'fee', href: `/match-payments/${event.id}`, label: t('links.matchFee') },
+  ].filter((l) => l !== false)
+  const main = over ? (links.find((l) => l.id !== 'fee') ?? null) : null
+  const others = links.filter((l) => l !== main)
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{t('rsvpTitle')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <RsvpButtons eventId={event.id} current={event.myRsvp} open={event.rsvpOpen} />
-          {!event.rsvpOpen && <p className="text-sm text-muted-foreground">{t('rsvpClosed')}</p>}
-          <p className="text-sm text-muted-foreground">{t('rsvpCounts', event.rsvpCounts)}</p>
-        </CardContent>
-      </Card>
+  const words = {
+    type: event.type,
+    when: event.startTime
+      ? whenPhrase(start, locale, now)
+      : tl('team.onDay', { date: formatDate(start, locale, { weekday: true }) }),
+    place: event.location ?? '',
+  }
+  const lead = event.location
+    ? tl(over ? 'team.eventOver' : 'team.event', words)
+    : tl(over ? 'team.eventOverNoPlace' : 'team.eventNoPlace', words)
 
-      <div className="flex flex-wrap gap-2">
-        {ctx.role === 'admin' && (
-          <Button variant="outline" asChild>
-            <Link href={`/attendance/${event.id}`}>{t('links.attendance')}</Link>
-          </Button>
+  const panels = (
+    <div className="panels">
+      <Panel page id="event-title" title={event.title} text={lead}>
+        {event.matchFee !== null && (
+          <dl className="facts">
+            <div>
+              <dt>{t('links.matchFee')}</dt>
+              <dd>{tFee('perPerson', { fee: formatVnd(event.matchFee) })}</dd>
+            </div>
+          </dl>
         )}
-        {isMatch && (
+        {others.length > 0 && (
+          <div className="panel-act">
+            {others.map((l) => (
+              <Link key={l.id} href={l.href} className="btn btn-secondary btn-small">
+                {l.label}
+              </Link>
+            ))}
+          </div>
+        )}
+      </Panel>
+      {(canAnswer || !over) && (
+        <Panel
+          id="rsvp"
+          title={t('rsvpTitle')}
+          text={
+            !canAnswer
+              ? t('rsvpClosed')
+              : event.myRsvp
+                ? tl('team.answered', { answer: event.myRsvp })
+                : tl('schedule.waiting')
+          }
+          tone={canAnswer && !event.myRsvp ? 'attention' : undefined}
+        >
+          {canAnswer && <RsvpButtons eventId={event.id} current={event.myRsvp} />}
+        </Panel>
+      )}
+      <Panel
+        id="responses"
+        title={t('responses')}
+        text={rsvps.length === 0 ? t('noResponses') : !over && tl('team.responses')}
+      >
+        {rsvps.length > 0 && (
           <>
-            <Button variant="outline" asChild>
-              <Link href={`/voting/${event.id}`}>{t('links.voting')}</Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href={`/match-payments/${event.id}`}>{t('links.matchFee')}</Link>
-            </Button>
-          </>
-        )}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{t('responses', { count: rsvps.length })}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {rsvps.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('noResponses')}</p>
-          ) : (
-            <ul className="divide-y">
+            <div className="mt-3">
+              <StatRow
+                label={t('responses')}
+                stats={(['yes', 'maybe', 'no'] as const).map((s) => ({
+                  label: t(`rsvp.${s}`),
+                  value: event.rsvpCounts[s],
+                }))}
+              />
+            </div>
+            <ul className="tasks">
               {rsvps.map((r) => (
-                <li key={r.userId} className="flex items-center justify-between py-2 text-sm">
-                  <span>{r.name}</span>
-                  <span className="text-muted-foreground">{t(`rsvp.${r.status}`)}</span>
+                <li key={r.userId}>
+                  <span className="min-w-0 flex-1 font-medium">{r.name}</span>
+                  <span className="info-label text-muted-foreground">{t(`rsvp.${r.status}`)}</span>
                 </li>
               ))}
             </ul>
-          )}
-        </CardContent>
-      </Card>
+          </>
+        )}
+      </Panel>
     </div>
+  )
+
+  return (
+    <>
+      <Stage
+        sport={session.activeClub!.sport}
+        off={over}
+        back={{ href: '/events', label: t('title') }}
+        kick={event.startTime ?? undefined}
+        line={[
+          formatDate(event.startsAt, locale, { weekday: true }),
+          event.endTime && t('until', { time: event.endTime }),
+        ]
+          .filter(Boolean)
+          .join(', ')}
+        titleId="event-title"
+        day={
+          <DateBlock
+            large
+            date={event.startsAt}
+            locale={locale}
+            now={now}
+            state={over ? 'past' : event.myRsvp === 'yes' ? 'accepted' : undefined}
+          />
+        }
+      />
+      {main ? (
+        <div className="with-dock">
+          {panels}
+          <Dock label={main.label}>
+            <Link href={main.href} className="btn btn-primary">
+              {main.label}
+            </Link>
+          </Dock>
+        </div>
+      ) : (
+        panels
+      )}
+    </>
   )
 }

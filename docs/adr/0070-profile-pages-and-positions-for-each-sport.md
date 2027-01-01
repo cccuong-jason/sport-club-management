@@ -13,6 +13,8 @@ can be in teams of eight sports. A position existed twice: codes on the card (fo
 
 ### The look
 
+*Replaced by [0078](0078-panels-a-dock-and-five-places.md): panels instead of one large colour area, the sun behind the card.*
+
 - **One large colour area per page**: the top, in the colour of the sport (`--ground-*`, `--floor-*`), with a slanted lower edge. The
   rest is cream, white panels and type; one accent below at most. `ProfileTop` draws it, `groundStyle` gives the colours.
 - `--number-*` is the ground as a coloured number on the page. Futsal's ground is light: its words are dark, and its numbers

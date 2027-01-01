@@ -47,7 +47,7 @@ export function FanChip({ place, className }: { place: FanPlace; className?: str
         className,
       )}
     >
-      <span className="numerals shrink-0 text-2xl">{place.time}</span>
+      <span className="info-value shrink-0 text-2xl">{place.time}</span>
       <span className="flex min-w-0 flex-col">
         <span className="flex min-w-0 items-center gap-1 font-semibold leading-tight">
           <span className="truncate">{place.venueName}</span>
@@ -59,7 +59,7 @@ export function FanChip({ place, className }: { place: FanPlace; className?: str
             />
           )}
         </span>
-        <span className="whitespace-nowrap text-muted-foreground">
+        <span className="info-label whitespace-nowrap text-muted-foreground">
           {place.day}, {t('cluster.games', { count: place.count })}
         </span>
       </span>

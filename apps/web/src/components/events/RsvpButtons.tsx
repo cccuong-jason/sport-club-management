@@ -1,28 +1,15 @@
 'use client'
 
 import { useOptimistic, useTransition } from 'react'
-import { Icon, type IconId } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { rsvpAction } from '@/app/[locale]/(main)/events/actions'
-import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
 type Status = 'yes' | 'no' | 'maybe'
-const OPTIONS: Array<{ value: Status; icon: IconId }> = [
-  { value: 'yes', icon: 'check' },
-  { value: 'maybe', icon: 'help' },
-  { value: 'no', icon: 'close' },
-]
+const OPTIONS: readonly Status[] = ['yes', 'maybe', 'no']
 
-export function RsvpButtons({
-  eventId,
-  current,
-  open,
-}: {
-  eventId: string
-  current: Status | null
-  open: boolean
-}) {
+/** The three answers. Until one is given, "yes" is the page's main action. */
+export function RsvpButtons({ eventId, current }: { eventId: string; current: Status | null }) {
   const [pending, startTransition] = useTransition()
   const [optimistic, setOptimistic] = useOptimistic(current)
   const t = useTranslations('Events')
@@ -30,15 +17,14 @@ export function RsvpButtons({
   // page's client chunk small; see bundle-baseline.json).
   const tAction = useTranslations('Actions')
   return (
-    <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('rsvpGroup')}>
-      {OPTIONS.map(({ value, icon }) => (
-        <Button
+    <div className="rsvp" role="group" aria-label={t('rsvpGroup')}>
+      {OPTIONS.map((value) => (
+        <button
           key={value}
           type="button"
-          variant={optimistic === value ? 'default' : 'outline'}
           aria-pressed={optimistic === value}
-          disabled={!open || pending}
-          className="h-12"
+          disabled={pending}
+          className={`btn ${value === 'yes' && !optimistic ? 'btn-primary' : 'btn-secondary'}`}
           onClick={() =>
             startTransition(async () => {
               setOptimistic(value)
@@ -47,8 +33,8 @@ export function RsvpButtons({
             })
           }
         >
-          <Icon name={icon} className="mr-1 h-4 w-4" /> {t(`rsvp.${value}`)}
-        </Button>
+          {t(`rsvp.${value}`)}
+        </button>
       ))}
     </div>
   )

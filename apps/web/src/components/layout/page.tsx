@@ -62,56 +62,7 @@ export function Section({
 }
 
 /** Small label (stat labels, column heads). */
-export const labelClass = 'caps text-[0.8125rem] leading-tight text-muted-foreground'
-
-/** A filled tile: the way to group things (no border). */
-export function Surface({
-  children,
-  className,
-  as: Tag = 'div',
-}: {
-  children: ReactNode
-  className?: string
-  as?: 'div' | 'ul' | 'ol'
-}) {
-  return <Tag className={cn('bg-surface', className)}>{children}</Tag>
-}
-
-/** A row of stats on filled tiles, spaced apart (no rules). */
-export function StatGrid({
-  children,
-  className,
-  label,
-}: {
-  children: ReactNode
-  className?: string
-  label?: string
-}) {
-  return (
-    <dl aria-label={label} className={cn('grid grid-cols-2 gap-2 sm:grid-cols-4', className)}>
-      {children}
-    </dl>
-  )
-}
-
-/** One stat: a small label over a big tabular number. */
-export function Stat({
-  label,
-  value,
-  hint,
-}: {
-  label: string
-  value: ReactNode
-  hint?: ReactNode
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5 bg-surface px-3 py-3">
-      <dt className={labelClass}>{label}</dt>
-      <dd className="numerals text-3xl">{value}</dd>
-      {hint && <dd className="text-xs text-muted-foreground">{hint}</dd>}
-    </div>
-  )
-}
+export const labelClass = 'info-label text-muted-foreground'
 
 /** What to do next when there is nothing to show: one line, one action. */
 export function EmptyState({
@@ -138,18 +89,6 @@ export function EmptyState({
           </Link>
         )}
       </div>
-    </div>
-  )
-}
-
-/** A date block for list rows: a filled square, weekday over the day and month. */
-export function DateBlock({ weekday, dayMonth }: { weekday: string; dayMonth: string }) {
-  return (
-    <div className="flex size-14 shrink-0 flex-col items-center justify-center bg-surface-raised text-center">
-      <span className="caps whitespace-nowrap text-xs leading-none text-muted-foreground">
-        {weekday}
-      </span>
-      <span className="numerals mt-1 text-lg">{dayMonth}</span>
     </div>
   )
 }

@@ -63,6 +63,20 @@ sets out from.
 - A picked place is in no database query either: venues are read by whole cells of a quarter of a degree and measured in
   the process. A ward's code is looked up to find a point on its land, as for anybody who opens that ward.
 
+## Decision: the screens
+
+- **Where they are.** My map is `/games/mine/map`, reached from My games: it is the past of the same list. The meeting
+  point is `/venues/meet`, reached from Venues: its answer is a venue. Neither is a new entry in the main menu.
+- **A plain map.** MapLibre draws our own outlines on one colour, without tiles. No tile host learns which wards
+  somebody looks at, and nothing competes with the fills. An area's small drawing (ADR 0067) and its frame give its
+  shape on the map, so no new endpoint and no larger download are needed. Zoom stops where the drawings turn coarse.
+- **The list is the control.** Every ward, person and proposal is in a list beside the map; the map adds nothing to it. A
+  shirt can be dragged, moved by arrow keys a hundredth of a degree at a time, or given a ward from the list.
+- **A chosen ward is in no address.** Its games come through a server action.
+- **Names on the shirts** stay in the page's memory and are not sent. Without one, a person is the colour of a shirt.
+- **A game at the proposed venue**: `/games/new?venue=<id>` fills in the directory's venue. The server reads its place from
+  the directory again; another name in the form lets go of it.
+
 ## Consequences
 
 - Before the first OSM extract is processed every game is "without a ward". Code that awards something for wards must not
@@ -72,3 +86,4 @@ sets out from.
 - Migrations 0075 and 0076 belong to a branch that was open at the same time. Drizzle applies by timestamp, not by number: an
   earlier one merged after this one must get a new timestamp, or a database that has this one skips it.
 - Changing `CITY_SPEED_KMH` changes minutes everywhere at once; hardly the order.
+- The web has no page for one venue. "See the venue" is the card itself (name, ward, status) and a link to directions.

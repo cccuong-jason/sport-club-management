@@ -1,17 +1,18 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from 'react'
 import { venuesInAreaAction, type VenueRow } from '@/app/[locale]/(main)/venues/actions'
 import { Icon } from '@/components/icons/Icon'
-import { EmptyState, Section } from '@/components/layout/page'
+import { Panel } from '@/components/layout/parts'
 import { LocationLine } from '@/components/location/LocationLine'
-import { TrustMark } from '@/components/match/parts'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import type { Point } from '@/lib/distance'
+import { Field } from '@/components/play/Field'
+import { Status } from '@/components/play/Status'
+import { formatKm, type Point } from '@/lib/distance'
+import { intlLocale } from '@/lib/format'
 import { areaBox, nearest, VENUES_NEAR } from '@/lib/venues-near'
 import { askPosition, useOrigin } from '@/lib/viewer-position'
+import '@/styles/venues.css'
 
 /**
  * Venues near the player, or near the area they picked (ADR 0062). The position stays here: the
@@ -29,6 +30,7 @@ export function VenueFinder({
   nothing: ReactNode
 }) {
   const t = useTranslations('Venues')
+  const intl = intlLocale(useLocale())
   const from = useOrigin()
   const field = useRef<HTMLInputElement>(null)
   const [q, setQ] = useState(initial)
@@ -73,90 +75,92 @@ export function VenueFinder({
   const venues = found && nearest(found.from, found.venues)
   // A search by name alone does not look for the player again.
   const busy = asking || (loading && !found)
+  // One action at a time: the location first, then the search it makes possible.
   return (
-    <>
-      <form method="get" onSubmit={submit} className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="venue-q">{t('query')}</Label>
-          <Input
+    <div className="panels venue-page">
+      <Panel>
+        <form method="get" onSubmit={submit} className="venue-form">
+          <Field
             ref={field}
-            id="venue-q"
+            label={t('query')}
             name="q"
             defaultValue={initial}
             placeholder={t('queryPlaceholder')}
-            className="h-11 w-72 max-w-full"
           />
-        </div>
-        {from && (
-          <button type="submit" className="btn btn-secondary">
-            {t('search')}
-          </button>
-        )}
-        <div className="space-y-1">
-          <button
-            type="button"
-            onClick={() => void locate()}
-            disabled={busy}
-            className="btn btn-primary"
-          >
-            <Icon name="nearMe" className="size-4" />
-            {busy ? t('locating') : t('useLocation')}
-          </button>
+          {from ? (
+            <button type="submit" className="btn btn-primary">
+              {t('search')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void locate()}
+              disabled={busy}
+              className="btn btn-primary"
+            >
+              <Icon name="nearMe" className="size-5" />
+              {asking ? t('locating') : t('useLocation')}
+            </button>
+          )}
           {denied && (
-            <p role="alert" className="text-sm text-danger">
+            <p role="alert" className="text-danger">
               {t('locationDenied')}
             </p>
           )}
-        </div>
-      </form>
-      {from?.area && <LocationLine />}
+        </form>
+        {from?.area && <LocationLine />}
+      </Panel>
 
-      {!venues ? (
-        <EmptyState
-          picture={locating}
-          title={t('needLocationTitle')}
-          body={t('needLocationBody')}
-        />
-      ) : (
-        <Section
+      {venues ? (
+        <Panel
           id="venues"
           title={t('results')}
-          aside={t('count', { count: venues.length, km: VENUES_NEAR.radiusKm })}
+          aside={
+            venues.length > 0 && (
+              <span className="panel-note">
+                {t('count', { count: venues.length, km: VENUES_NEAR.radiusKm })}
+              </span>
+            )
+          }
         >
           {venues.length === 0 ? (
-            <EmptyState
-              picture={nothing}
-              title={t('empty')}
-              body={found?.q ? t('emptyBody') : undefined}
-            />
+            <div className="venue-none">
+              {nothing}
+              <p className="panel-title">{t('empty')}</p>
+              {found?.q && <p className="panel-note">{t('emptyBody')}</p>}
+            </div>
           ) : (
-            <ul className="space-y-1">
+            <ul className="venue-rows">
               {venues.map((v) => (
-                <li
-                  key={v.slug}
-                  data-venue
-                  className="flex min-h-14 items-center gap-3 bg-surface px-3 py-2"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="flex min-w-0 items-center gap-1 font-semibold">
-                      <span className="truncate">{v.name}</span>
-                      {v.trust && (
-                        <TrustMark trust={v.trust.key} label={v.trust.label} className="size-4" />
-                      )}
-                    </span>
-                    <span className="mt-0.5 block truncate text-sm text-muted-foreground">
-                      {v.meta}
-                    </span>
+                <li key={v.slug} data-venue>
+                  <span>
+                    <b>{v.name}</b>
+                    {v.facts && <small>{v.facts}</small>}
+                    <Status tone={v.tone}>{v.known}</Status>
                   </span>
-                  <span className="shrink-0 numerals text-lg">
-                    {t('distance', { km: v.km.toFixed(1) })}
-                  </span>
+                  <span className="info-value">{formatKm(v.km, intl)}</span>
                 </li>
               ))}
             </ul>
           )}
-        </Section>
+        </Panel>
+      ) : (
+        <Panel>
+          <div className="venue-none">
+            {locating}
+            {from ? (
+              <p role="status" className="panel-title">
+                {t('loading')}
+              </p>
+            ) : (
+              <>
+                <p className="panel-title">{t('needLocationTitle')}</p>
+                <p className="panel-note">{t('needLocationBody')}</p>
+              </>
+            )}
+          </div>
+        </Panel>
       )}
-    </>
+    </div>
   )
 }

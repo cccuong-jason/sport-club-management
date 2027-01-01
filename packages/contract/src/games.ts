@@ -529,6 +529,8 @@ export const GamePlacePin = z.object({
   location: LatLng,
   /** Open games at this place in the window. */
   count: z.number().int().positive(),
+  /** Of `count`, those with a free place. */
+  free: z.number().int().nonnegative(),
   /** Games per sport, most first (ties by sport id). */
   sports: z.array(z.object({ sport: SportId, count: z.number().int().positive() })).min(1),
   /** Same field as match pins; games have no club level to compare, so always null. */

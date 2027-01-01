@@ -134,7 +134,8 @@
 }
 .game-card-head p {
   overflow: hidden;
-  font-size: 0.875rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.9375rem;
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -217,10 +218,6 @@
   font-size: 46cqw;
   color: var(--cloth);
 }
-.shirt-you {
-  font-size: 25cqw;
-  color: hsl(var(--shirt-dark));
-}
 
 /* On a card's button: as many rows as the places need, always as high together. */
 .shirt-row {
@@ -251,21 +248,6 @@
 .shirt-row .shirt-ask {
   font-size: 54cqw;
   color: hsl(var(--shirt-dark));
-}
-
-.shirt-line {
-  --shirt: 32px;
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 1px;
-}
-.shirt-line[data-many] {
-  --shirt: 22px;
-}
-@media (max-width: 760px) {
-  .shirt-line:not([data-many]) {
-    --shirt: 28px;
-  }
 }
 
 /* ---- the body ------------------------------------------------------------------------------ */
@@ -307,7 +289,8 @@
 .game-card-venue b {
   display: block;
   overflow: hidden;
-  font-size: 0.96875rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
@@ -316,7 +299,9 @@
 .game-card-venue small {
   display: block;
   overflow: hidden;
-  font-size: 0.8125rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
   line-height: 1.3;
   color: hsl(var(--muted-foreground));
   white-space: nowrap;
@@ -328,11 +313,10 @@
 }
 .game-card-side strong {
   display: block;
-  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-family: var(--font-info), var(--font-body), sans-serif;
   font-size: 1.3125rem;
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.03em;
   color: var(--tone);
 }
 .game-card-facts {
@@ -342,7 +326,7 @@
   justify-content: space-evenly;
   gap: 4px;
   margin: auto 0 9px;
-  padding: 7px 2px;
+  padding: 6px 2px;
   background: color-mix(in srgb, var(--deep) 11%, hsl(var(--surface)));
   border-radius: 12px;
 }
@@ -354,15 +338,18 @@
   white-space: nowrap;
 }
 .game-card-facts dt {
-  font-size: 0.78125rem;
-  line-height: 1.3;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
   color: hsl(var(--muted-foreground));
 }
 .game-card-facts dd {
   overflow: hidden;
-  font-size: 0.84375rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1rem;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.2;
   text-overflow: ellipsis;
 }
 /* A narrow card: three facts still stand on one line. */
@@ -377,7 +364,7 @@
   display: inline-flex;
   max-width: 100%;
   /* The shape is taller than the words, and must not make the line taller. */
-  height: 1.3em;
+  height: 1.2em;
   align-items: center;
   gap: 0.3em;
   vertical-align: top;
@@ -443,13 +430,14 @@
   line-height: 1.2;
 }
 .game-action strong {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.25rem;
-  font-weight: 900;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.375rem;
+  font-weight: 600;
   line-height: 1;
 }
 .game-action small {
-  font-size: 0.875rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1rem;
   font-weight: 500;
 }
 /* A rule to know before joining is never cut short. */

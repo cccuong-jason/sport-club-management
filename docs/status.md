@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-31_
+_Last updated: 2027-01-01_
 
 ## Where we are
 
@@ -327,13 +327,35 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   deletion pages in the colour of the sport, a position for each of eight sports from one source (migrations 0073 and 0074,
   additive), matches counted for each sport, and a page for the public card. Skills and level stay football's; ADR 0071 proposes them for
   each sport and waits for the owner's yes on the skills.
+- **The drawn card, its picture and its editor** (`cccuong-jason/card-ui`, ADR 0076 part 2, on `card-core` and `info-font`). The shirt-shaped
+  card with two sides, six designs and a colour of one's own on `/profile` and the public card, the editor on `/profile/card` with a
+  picture cut out on the device, the strengths page after a game, and a picture to share. The owner looks first; do not merge.
 - **Strengths, designs and the look of a card** (`cccuong-jason/card-core`, ADR 0076). Core and API only: up to two strengths for up to
   three people after a game or a match, numbers from different people and in daily batches, designs earned by playing, a colour, and a
   picture that is written anew, reported and really deleted. Migrations 0078 and 0079, additive. The 1 to 5 ratings stay until the web
   has moved; wards for one design are counted by `loadPlayedWards` (ADR 0077).
+- **Few words** (`cccuong-jason/pages-4`, ADR 0080) replaces the stack below: the parts for games, Home as next game, what waits,
+  week and games for the player; My schedule as the month itself; Find a game as the map with a dock of sports and one list. The streak, the last result, the card in short and the
+  list of teams left Home. Do not merge before the owner looked.
+- **The new layout** (`cccuong-jason/new-layout`, parts in `cccuong-jason/new-layout-base`, ADR 0078). Holds the open web work
+  of #94, #96, #101 and #102, which do not go live alone. Panels on a darker ground, one main action in a dock, five places
+  instead of menus and tabs. First pages on it: one game and the schedule; then
+  (`cccuong-jason/layout-start`) Home, opening a game, the first questions, the way to a team, not found and errors;
+  (`cccuong-jason/layout-map`) games, my map, the meeting point and the venues; (`cccuong-jason/layout-team`) the team and
+  club pages; and (`cccuong-jason/layout-card`) the card, its editor, strengths, information and account. Not to be merged to
+  `main` before the owner has seen it.
+  Second round after the owner's look: a day as a calendar sheet, a lead sentence on every page, pale sun, one filled
+  field style (shared parts, the schedule, one game, the four finding pages, the team and club pages, the card and account pages done).
+  Third round, the owner's choice of drawings (ADR 0079): nine shared parts in `components/play` for level, status, choice,
+  field, game card, row, month, steps and time. Done in the gallery, on the schedule, one game, the games map, the venues,
+  the calendar, the team and club pages, and the card and account pages, where a player now chooses who sees the card; Home, the
+  first questions and opening a game in five steps are on `cccuong-jason/layout-start`.
 - **My map and a fair meeting point, server side** (`cccuong-jason/my-map-core`, ADR 0077). Wards really played in, for the player
   alone (`GET /v1/me/wards`), and the venue that is fair to two to four people with minutes from our router
-  (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens are a PR of their own.
+  (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens (`cccuong-jason/my-map-ui`,
+  stacked on it; owner reviews) are `/games/mine/map` and `/venues/meet`, on a plain map of our own outlines without tiles.
+- **Facts stand upright** (`cccuong-jason/info-font`, ADR 0075; owner reviews). Labels, values, table cells and notes about data use
+  Info Condensed, a face of their own, always upright. A page or a card slants one text at most: its biggest number or its title.
 - **Open games from other sites** (`cccuong-jason/partner-games`, ADR 0074, proposed). A dry-run command reads the public list of open games on
   vmito.com: sport, time, venue, area, level, price and free places, never a title or a person. The source is off, nothing is stored and no
   screen shows it. The public page holds the 12 soonest games only. Next is the owner's call: ask the site for permission or a feed first.

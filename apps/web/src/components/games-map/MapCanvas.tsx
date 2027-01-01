@@ -23,7 +23,7 @@ import {
   type MapNode,
   type MarkerLook,
 } from '@/lib/map-clusters'
-import { buildMapStyle, readMapColors, type MapOverlay } from '@/lib/map-style'
+import { buildMapStyle, keepImage, readMapColors, type MapOverlay } from '@/lib/map-style'
 import type { DeckGame } from '@/lib/games-deck'
 import { outlineOf } from '@/lib/area-outline'
 import { besideEnd } from '@/lib/way-end'
@@ -50,10 +50,8 @@ const STREET_ZOOM = 16
 const PHONE_STATUS_PX = 88
 /** The closest a sport's places are framed. */
 const FRAME_ZOOM = 15.5
-/** Kept clear at the sides: half a marker, and on the right the zoom buttons too. */
-const SIDES = { phone: { left: 40, right: 72 }, desktop: { left: 56, right: 100 } } as const
-/** The side panel floating over a desktop's map (styles/map-areas.css). */
-const PANEL_PX = 440
+/** Kept clear at the sides: half a marker and the dock of sports; the zoom buttons, and a desktop's panel. */
+const SIDES = { phone: { left: 104, right: 72 }, desktop: { left: 184, right: 546 } } as const
 /** The line of credits, which the phone's fan chip sits above. */
 const CREDITS_PX = 20
 /** Zoomed in this much past the first view, the way back to it shows. */
@@ -195,10 +193,10 @@ export default function MapCanvas(props: MapCanvasProps) {
   const [fan, setFan] = useState<string | null>(null)
   const [chip, setChip] = useState<FanPlace | null>(null)
   const { phone, area, trip, way } = props
-  // On a desktop the panel floats over the map's right side; the camera looks beside it.
-  const floats = !phone && (area !== null || trip !== null)
   const sides = SIDES[phone ? 'phone' : 'desktop']
-  const right = sides.right + (floats ? PANEL_PX : 0)
+  // The way to a pitch has the map to itself: no dock.
+  const left = trip ? 56 : sides.left
+  const right = sides.right
   // What is drawn on the base map; the style is built again from it, and MapLibre applies the change.
   const overlay = useRef<MapOverlay>({})
   const restyle = () => {
@@ -242,7 +240,7 @@ export default function MapCanvas(props: MapCanvasProps) {
     const start = live.current.initialBox
     map.setPadding({
       top: live.current.paddingTop,
-      left: sides.left,
+      left,
       right,
       bottom: live.current.paddingBottom,
     })
@@ -265,7 +263,11 @@ export default function MapCanvas(props: MapCanvasProps) {
       emit(false)
     })
     map.on('moveend', (e: { originalEvent?: unknown }) => {
-      if (e.originalEvent) moved.current = true
+      if (e.originalEvent) {
+        moved.current = true
+        // Where the player looks now is where the map stays.
+        before.current = null
+      }
       emit(Boolean(e.originalEvent))
     })
     map.on('zoomend', () => setZoom(map.getZoom()))
@@ -295,11 +297,11 @@ export default function MapCanvas(props: MapCanvasProps) {
     // A number, not an object: setPadding fires a move, and a move re-renders the shell.
     mapRef.current?.setPadding({
       top: props.paddingTop,
-      left: sides.left,
+      left,
       right,
       bottom: props.paddingBottom,
     })
-  }, [props.paddingTop, props.paddingBottom, sides.left, right, ready])
+  }, [props.paddingTop, props.paddingBottom, left, right, ready])
 
   // The chosen area's border, once it has come; until then, and without one, the plain map.
   // The way has the map to itself.
@@ -427,6 +429,22 @@ export default function MapCanvas(props: MapCanvasProps) {
     [props.pins, zoomStep, look],
   )
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes])
+  // The city's name and the others give way to the markers.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    overlay.current.keep = nodes.map((n) => {
+      const [sports, total] =
+        n.kind === 'pin' ? [n.pin.sports.length, n.pin.count] : [n.sports.length, n.total]
+      const { w, h } = markerBox(sports, total, look, n.id === namedKey)
+      const size: [number, number] = [Math.ceil(w), Math.ceil(h)]
+      const image = keepImage(size)
+      // Before the style names it: a tile that misses an image does not ask again.
+      if (!map.hasImage(image.id)) map.addImage(image.id, image.data)
+      return { at: [n.location.lng, n.location.lat], image: image.id }
+    })
+    restyle()
+  }, [nodes, look, namedKey, ready])
   const fanOpen = fan !== null && byId.has(fan)
 
   // Esc folds the fan wherever focus is (inside it, the marker hands focus back itself).
@@ -583,7 +601,7 @@ export default function MapCanvas(props: MapCanvasProps) {
         role="group"
         aria-label={t('controls.label')}
         style={{ bottom: props.controlsBottom }}
-        className="map-controls absolute right-3 z-10 lg:right-5"
+        className="map-controls"
       >
         {(
           [
@@ -605,13 +623,12 @@ export default function MapCanvas(props: MapCanvasProps) {
           </button>
         ))}
       </div>
-      {/* On a phone the list's "Back" is the way out while a place is chosen. */}
-      {zoomedIn && !trip && !(phone && camera) && (
+      {zoomedIn && !trip && (
         <button
           type="button"
           onClick={props.onWhole}
-          style={phone ? { bottom: props.controlsBottom } : undefined}
-          className="btn btn-light absolute left-3 z-10 min-h-11 px-4 text-[0.9375rem] shadow-float lg:left-auto lg:right-5 lg:top-5"
+          style={{ bottom: props.controlsBottom }}
+          className="btn btn-secondary map-whole"
         >
           <Icon name="expand" className="size-[1.125rem]" />
           {t('whole')}

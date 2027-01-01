@@ -173,6 +173,8 @@ export type MapPin = {
   location: LatLng
   /** Open games here, both kinds. */
   count: number
+  /** Of `count`, those that still take somebody: a free place, or a team looking for another. */
+  free: number
   /** Of `count`, games individual players join (paid per person): the pin's ticket mark. */
   games: number
   /** Games per sport, most first (ties by sport id). */
@@ -190,6 +192,7 @@ const fromMatchPin = (p: OpenMatchPin): MapPin => ({
   district: null,
   location: p.location,
   count: p.count,
+  free: p.count,
   games: 0,
   sports: p.sports,
   fitsLevel: p.fitsLevel,
@@ -213,6 +216,7 @@ const fromGamePin = (p: GamePlacePin): MapPin => ({
   district: p.district,
   location: p.location,
   count: p.count,
+  free: p.free,
   games: p.count,
   sports: p.sports,
   fitsLevel: null,
@@ -260,6 +264,7 @@ export function mergePins(matches: readonly OpenMatchPin[], games: readonly Game
       venueName: m.venueName || add.venueName,
       district: m.district ?? add.district,
       count: m.count + add.count,
+      free: m.free + add.free,
       games: add.games,
       sports: [...sports]
         .map(([sport, count]) => ({ sport, count }))

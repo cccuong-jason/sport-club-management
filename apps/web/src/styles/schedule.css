@@ -4,354 +4,206 @@
  * (styles/sport-art.css). Motion is CSS and off under reduced motion.
  */
 
-/* ---- a row of the schedule: the match card on its side ------------------------------------ */
+/* ---- the schedule: the month is the page; from 1024px a pressed day opens beside it ---------- */
 
-.agenda-row {
-  position: relative;
-  isolation: isolate;
+.schedule,
+.schedule-day {
   display: grid;
-  width: 100%;
-  min-height: 9rem;
-  align-items: center;
-  /* The court, the time, the words, the status. */
-  grid-template-columns: 17.5rem 9rem minmax(0, 1fr) auto;
-  column-gap: 1.5rem;
-  padding-right: 1.75rem;
-  overflow: hidden;
-  text-align: left;
-  background: var(--tint);
-  border-radius: var(--radius-card);
-}
-.agenda-row > .sport-court {
-  z-index: -2;
-  inset: 0 auto 0 0;
-  width: 14.5rem;
-  height: auto;
-  border-radius: var(--radius-card) 4.5rem 4.5rem var(--radius-card) / var(--radius-card) 50% 50%
-    var(--radius-card);
-}
-.agenda-row > .sport-court img {
-  top: -3.5rem;
-  left: -5.5rem;
-  /* A tall row (a long title on a phone) is still filled. */
-  height: max(17.5rem, 100% + 3.5rem);
-  object-fit: cover;
-}
-/* Dark on the left, where the day is written. */
-.agenda-row > .sport-court::after {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--deep) 90%, transparent) 0,
-    color-mix(in srgb, var(--deep) 84%, transparent) 52%,
-    transparent 88%
-  );
-}
-.agenda-row > .sport-ball {
-  position: absolute;
-  z-index: -1;
-  top: calc(50% - 3.5rem);
-  left: 9.75rem;
-  width: 7rem;
-  height: 7rem;
-  filter: drop-shadow(0 12px 9px hsl(var(--shadow) / 0.2));
-}
-.agenda-day {
-  justify-self: start;
-  padding-left: 1.75rem;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: hsl(var(--on-art));
-}
-.agenda-day b {
-  display: block;
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 3.5rem;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
-.agenda-time {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 3rem;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.05em;
-  color: var(--tone);
-}
-.agenda-text {
-  grid-column: 3;
   min-width: 0;
-}
-.agenda-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: break-word;
-  font-size: 1.1875rem;
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.015em;
-}
-.agenda-place {
-  display: block;
-  overflow: hidden;
-  margin-top: 0.125rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.agenda-state {
-  display: flex;
-  grid-column: 4;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-.agenda-state svg {
-  width: 1.125rem;
-  height: 1.125rem;
-  flex: none;
-}
-:is(a, button).agenda-row:hover .agenda-title {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.agenda-row:focus-visible {
-  outline: 3px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
-/* Called off: no colour left in the picture. */
-[data-cancelled] > .agenda-row {
-  --tint: hsl(var(--surface-strong));
-  --tone: hsl(var(--muted-foreground));
-  --deep: hsl(var(--board));
-}
-[data-cancelled] > .agenda-row > :is(.sport-court, .sport-ball) {
-  filter: grayscale(1);
-}
-[data-cancelled] :is(.agenda-title, .month-item-title) {
-  text-decoration: line-through;
-}
-
-@media (max-width: 1023px) {
-  .agenda-row {
-    grid-template-columns: 8.25rem minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto auto 1fr;
-    min-height: 11rem;
-    column-gap: 0.75rem;
-    align-items: start;
-    padding: 1rem 1rem 1rem 0;
-  }
-  .agenda-row > .sport-court {
-    width: 6.75rem;
-    border-radius: var(--radius-card) 1.75rem 1.75rem var(--radius-card) / var(--radius-card) 50%
-      50% var(--radius-card);
-  }
-  .agenda-row > .sport-court::after {
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--deep) 90%, transparent) 0,
-      color-mix(in srgb, var(--deep) 84%, transparent) 50%,
-      transparent 88%
-    );
-  }
-  .agenda-row > .sport-ball {
-    top: auto;
-    bottom: 0.75rem;
-    left: 3.25rem;
-    width: 4.75rem;
-    height: 4.75rem;
-  }
-  .agenda-day {
-    grid-row: 1 / -1;
-    padding-left: 1.125rem;
-    font-size: 0.875rem;
-  }
-  .agenda-day b {
-    font-size: 2.5rem;
-  }
-  .agenda-time {
-    grid-column: 2;
-    grid-row: 2;
-    font-size: 2.5rem;
-  }
-  .agenda-text {
-    grid-column: 2;
-    grid-row: 3;
-    margin-top: 0.25rem;
-  }
-  .agenda-title {
-    font-size: 1.0625rem;
-  }
-  .agenda-place {
-    font-size: 0.90625rem;
-  }
-  .agenda-state {
-    grid-column: 2;
-    grid-row: 4;
-    justify-self: start;
-    margin-top: 0.625rem;
-  }
-}
-
-/* ---- the month ---------------------------------------------------------------------------- */
-
-.month-week,
-.month {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-.month-week {
-  margin-bottom: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-align: center;
-  color: hsl(var(--muted-foreground));
-}
-.month-day {
-  min-width: 0;
-  min-height: 8.5rem;
-  padding: 0.625rem;
-  background: hsl(var(--surface));
-  border-radius: var(--radius);
-}
-.month-day[data-outside] {
-  background: none;
-  color: hsl(var(--muted-foreground));
-}
-.month-number {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  place-items: center;
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.125rem;
-  font-weight: 800;
-}
-.month-day[aria-current] .month-number {
-  color: hsl(var(--action-foreground));
-  background: hsl(var(--action));
-  border-radius: 0.75rem;
-}
-.month-day ul {
-  display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.375rem;
-  margin-top: 0.5rem;
+  gap: 0.75rem;
 }
-.month-item {
-  position: relative;
+.schedule-head {
   display: flex;
-  min-height: 3.25rem;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.schedule-head > h1 {
+  min-width: min-content;
+  flex: 1;
+  padding-left: 0.25rem;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+/* The year, where it is not this one. */
+.schedule-head > h1 > small {
+  font-size: 0.625em;
+  font-weight: 700;
+  color: hsl(var(--muted-foreground));
+}
+.schedule-turns {
+  display: flex;
   gap: 0.375rem;
-  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
-  font-size: 0.8125rem;
-  line-height: 1.25;
-  color: hsl(var(--foreground));
-  background: var(--tint);
+}
+.schedule-turns > a {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  background: hsl(var(--surface));
   border-radius: 0.875rem;
 }
-a.month-item:hover .month-item-title {
-  text-decoration: underline;
+.schedule-turns > a:hover {
+  background: hsl(var(--surface-raised));
 }
-.month-item:focus-visible {
+.schedule-turns > a:focus-visible {
   outline: 3px solid hsl(var(--ring));
   outline-offset: 1px;
 }
-.month-item > .sport-ball {
-  width: 2.75rem;
-  height: 2.75rem;
+.schedule-head > .number-tiles {
+  width: 100%;
+}
+.schedule-head > .number-tiles > :only-child {
   flex: none;
-  /* Over the block's left edge. */
-  margin-left: -0.75rem;
-  filter: drop-shadow(0 5px 4px hsl(var(--shadow) / 0.2));
 }
-.month-item-text {
+/* In pixels on a phone: with large text the days need the room more than the gaps do. */
+.schedule-month {
+  padding: 10px;
+}
+.schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.schedule-grid > span {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  color: hsl(var(--muted-foreground));
+}
+.schedule-day {
+  scroll-margin-top: 5.5rem;
+}
+.schedule-day .btn {
+  width: 100%;
+}
+/* The title that leads to the game's page. */
+.schedule-page {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+  margin-block: -0.5rem;
+  text-align: left;
+  border-radius: 0.75rem;
+}
+.schedule-page > span {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
-.month-item-text b {
-  display: block;
+.schedule-page > svg {
+  flex: none;
+}
+.schedule-page:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.schedule-page:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+}
+.schedule-free {
+  display: grid;
+  gap: 0.75rem;
+}
+.schedule-free > .btn {
+  width: 100%;
+}
+.schedule-free > h2,
+.schedule-next > h2 {
   font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1rem;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  color: var(--tone);
+  font-size: 1.3125rem;
+  font-weight: 800;
+  line-height: 1.3;
 }
-.month-item-title {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.schedule-next > h2 {
+  margin: 0.625rem 0.25rem 0.75rem;
 }
-[data-cancelled] > .month-item {
-  --tint: hsl(var(--surface-strong));
-  --tone: hsl(var(--muted-foreground));
+.schedule .panel.game-list {
+  padding: 0.625rem;
 }
-[data-cancelled] > .month-item > .sport-ball {
-  filter: grayscale(1);
+@media (min-width: 64rem) {
+  .schedule {
+    gap: 1rem 1.25rem;
+  }
+  .schedule[data-open] {
+    grid-template-columns: minmax(0, 1fr) 22.5rem;
+    align-items: start;
+  }
+  .schedule-head {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    gap: 1.25rem;
+  }
+  .schedule-head > h1 {
+    flex: none;
+    padding: 0;
+    font-size: 2.5rem;
+  }
+  .schedule-head > .number-tiles {
+    width: auto;
+    margin-left: auto;
+  }
+  .schedule-month {
+    padding: 1.25rem;
+  }
+  .schedule-grid {
+    gap: 0.5rem;
+  }
+  .schedule-grid > span {
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+    text-align: left;
+  }
+  /* An empty month says so in one line under the grid. */
+  .schedule > .schedule-free {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+  .schedule > .schedule-free > .btn {
+    width: auto;
+  }
+  /* What comes next stands in the month itself; a day is open only once it was pressed. */
+  .schedule-next,
+  .schedule:not([data-open]) > .schedule-day {
+    display: none;
+  }
+  .schedule:not([data-open]) .game-cell[data-chosen] {
+    box-shadow: none;
+  }
 }
-@media (max-width: 1023px) {
-  .month-week,
-  .month {
-    gap: 0.25rem;
+
+/* ---- a team's calendar: the month's sheet, the chosen day beside it from 1024px ------------- */
+
+.team-calendar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+@media (min-width: 1024px) {
+  .team-calendar {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    column-gap: 1.75rem;
   }
-  .month-day {
-    min-height: 4.75rem;
-    padding: 0.25rem 0;
-    border-radius: 0.875rem;
+  .team-calendar > .month-sheet {
+    grid-area: 2 / 1;
   }
-  .month-number {
-    margin-inline: auto;
-    font-size: 1rem;
-  }
-  .month-day ul {
-    margin-top: 0.125rem;
-  }
-  /* A narrow day has room for the ball and the time; the title stays for screen readers. */
-  .month-item {
-    min-height: 3.5rem;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0;
-    padding: 0.125rem 0 0.25rem;
-    background: none;
-  }
-  .month-item > .sport-ball {
-    width: 2.25rem;
-    height: 2.25rem;
-    margin-left: 0;
-  }
-  .month-item-text b {
-    font-size: 0.8125rem;
-  }
-  .month-item-title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-  [data-cancelled] .month-item-text b {
-    text-decoration: line-through;
+  .team-calendar > .team-calendar-day {
+    grid-area: 1 / 2 / span 2;
   }
 }
 
 /* ---- the create-game form ------------------------------------------------------------------- */
 
-/* A fieldset is as wide as its content by default, which would push a phone's page wider. */
-.sport-picks-group,
-.form-columns fieldset {
-  min-width: 0;
-}
-.form-title {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.6875rem;
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-}
 .form-label {
   display: block;
   margin-bottom: 0.375rem;
@@ -362,152 +214,317 @@ a.month-item:hover .month-item-title {
   font-size: 0.875rem;
   color: hsl(var(--muted-foreground));
 }
-.form-columns {
+/* On a phone the form's own head stands in for the top bar. */
+.game-new {
   display: grid;
-  gap: 2.75rem;
-  margin-top: 2.25rem;
-}
-@media (min-width: 1024px) {
-  .form-columns {
-    grid-template-columns: minmax(0, 1fr) 21.25rem;
-    gap: 3.5rem;
-    align-items: start;
-  }
-  .form-preview {
-    position: sticky;
-    top: 8.5rem;
-  }
-}
-
-/* Nothing to press in the preview, but the button others will see. */
-.form-preview .game-action {
-  color: hsl(var(--tone-foreground));
-  background: var(--tone);
-}
-
-.field {
-  display: block;
   width: 100%;
-  min-width: 0;
-  min-height: 3.375rem;
-  padding: 0.75rem 1rem;
-  font-size: 1.0625rem;
-  font-weight: 500;
-  color: hsl(var(--foreground));
-  background-color: hsl(var(--surface));
-  border: 1px solid hsl(var(--input));
-  border-radius: var(--radius);
+  max-width: 68rem;
+  margin-inline: auto;
 }
-.field:focus-visible {
-  outline: 3px solid hsl(var(--ring));
-  outline-offset: 1px;
-}
-.dark .field {
-  color-scheme: dark;
-}
-
-/* The sports: each ball rests on its own colour and sticks out over the edge. */
-.sport-picks {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 0.625rem;
-  padding-top: 1.75rem;
-}
-.sport-pick {
-  position: relative;
+.form-head {
   display: flex;
-  height: 7.375rem;
-  flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  padding: 0 0.5rem 0.875rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.625rem;
   font-weight: 600;
-  text-align: center;
-  white-space: nowrap;
-  cursor: pointer;
-  color: var(--tone);
-  background: var(--tint);
-  border-radius: 1.75rem;
-  transition: background-color 0.2s;
 }
-.sport-pick > input,
-.option > input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
-}
-.sport-pick > .sport-ball {
-  position: absolute;
-  top: -1.75rem;
-  width: 5.5rem;
-  height: 5.5rem;
-  pointer-events: none;
-  filter: drop-shadow(0 10px 8px hsl(var(--shadow) / 0.2));
-}
-.sport-pick:has(:checked) {
-  color: hsl(var(--tone-foreground));
-  background: var(--tone);
-}
-.sport-pick:has(:focus-visible),
-.option:has(:focus-visible) {
-  outline: 3px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
-@media (max-width: 1023px) {
-  .sport-picks {
-    display: flex;
-    margin-inline: calc(-1 * var(--page-x));
-    /* Room for the balls and the focus ring: a scrolling row cuts what sticks out. */
-    padding: 2.5rem var(--page-x) 0.5rem;
-    overflow-x: auto;
-    scroll-padding-inline: var(--page-x);
-    scrollbar-width: none;
-  }
-  .sport-pick {
-    flex: 0 0 7.5rem;
-  }
-}
-
-/* A choice in a group: a filled block, the chosen one inverted. */
-.option {
-  position: relative;
-  display: inline-flex;
-  min-height: 3.25rem;
-  align-items: center;
-  padding: 0.5rem 1.125rem;
-  font-weight: 500;
-  cursor: pointer;
+.form-head > button {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
   background: hsl(var(--surface));
   border-radius: var(--radius);
 }
-.option:hover {
-  background: hsl(var(--surface-strong));
+.form-head > button:hover {
+  background: hsl(var(--surface-raised));
 }
-.option small {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 400;
+.form-title {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.875rem 0.375rem 1rem;
 }
-.option:has(:checked) {
-  color: hsl(var(--action-foreground));
-  background: hsl(var(--action));
+.form-title > h1 {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.625rem;
+  font-weight: 900;
+  line-height: 1.2;
+  outline: none;
 }
-.check {
+.form-when,
+.form-day {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.form-panel {
+  display: grid;
+  gap: 1rem;
+}
+.form-panel > *,
+.game-new fieldset {
+  min-width: 0;
+}
+.form-panel > .game-court {
+  width: 100%;
+  margin-top: 0;
+}
+.form-panel-head {
   display: flex;
-  width: fit-content;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+.form-panel-head > b,
+.form-answers b {
+  font-weight: 700;
+}
+.form-note {
+  font-weight: 600;
+  line-height: 1.45;
+}
+.form-bank {
+  display: grid;
+  gap: 0.75rem;
+}
+.form-bank > legend {
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+.form-preview {
+  width: 100%;
+  max-width: 30rem;
+}
+.form-after {
+  margin: 0.25rem 0.375rem 0;
+  color: hsl(var(--lead));
+}
+.form-refused {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  font-weight: 600;
+}
+.form-answers {
+  display: grid;
+  gap: 1rem;
+}
+.form-answers > li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+}
+.form-answers > li > svg {
+  justify-self: center;
+  color: hsl(var(--success));
+}
+.form-answers small {
+  display: block;
+  font-size: 0.9375rem;
+  color: hsl(var(--lead));
+}
+.form-answers b {
+  overflow-wrap: anywhere;
+}
+.form-answers button {
+  min-width: 2.75rem;
   min-height: 2.75rem;
+  font-weight: 700;
+  color: hsl(var(--success));
+  border-radius: var(--radius);
+}
+.form-answers button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.game-new :is(.form-head, .form-answers, .venue-picks, .position-rows) button:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
+.leave-dialog[open] {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Venues to pick from: the chosen one is pale green with the fold, like every chosen answer. */
+.venue-step,
+.venue-picks {
+  display: grid;
+  gap: 0.75rem;
+}
+.venue-picks {
+  gap: 0.25rem;
+}
+.venue-picks button {
+  display: grid;
+  width: 100%;
+  min-height: 3.5rem;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
   align-items: center;
   gap: 0.75rem;
-  font-weight: 500;
+  padding: 0.5rem 0.875rem;
+  text-align: left;
+  border-radius: var(--radius);
+}
+.venue-picks button:hover {
+  background: hsl(var(--field));
+}
+.venue-picks svg {
+  color: hsl(var(--success));
+}
+.venue-picks :is(b, small) {
+  display: block;
+}
+.venue-picks b {
+  font-weight: 700;
+}
+.venue-picks small {
+  font-size: 0.9375rem;
+  color: hsl(var(--lead));
+}
+.venue-chosen {
+  padding: 1rem 1.375rem 1.25rem;
+}
+
+/* The positions asked for, on their pitch. */
+.position-court .court-floor {
+  height: 17rem;
+}
+.position-rows {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding-block: 0.25rem;
+}
+.position-rows > div {
+  display: flex;
+  justify-content: space-evenly;
+}
+.position-rows [role='group'] {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.position-rows button {
+  display: grid;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  border-radius: 0.875rem;
+}
+.position-rows button:hover {
+  background: hsl(var(--on-art) / 0.14);
+}
+/* The minus is a light disc of 28px in its 44px. */
+.position-rows button:first-child > svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.375rem;
+  background: hsl(var(--on-art) / 0.2);
+  border-radius: 50%;
+}
+/* As wide as the minus on its other side, so the shirt stands in the middle. */
+.position-rows [role='group']::after {
+  content: '';
+  width: 2.75rem;
+}
+.position-rows [data-empty] .court-shirt {
+  opacity: 0.5;
+}
+.position-rows [data-empty] > button:first-child {
+  visibility: hidden;
+}
+
+@media (max-width: 1023.98px) {
+  .page:has(> .game-new) {
+    --page-x: 0.75rem;
+    --page-y: 0.75rem;
+  }
+  body:has(.game-new) .topbar-row {
+    display: none;
+  }
+  .game-new .dock > .btn-primary {
+    flex: 1;
+    padding-inline: 0.75rem;
+  }
+  .game-new .dock > .btn-secondary {
+    flex: none;
+    padding-inline: 1rem;
+  }
+}
+@media (min-width: 1024px) {
+  .game-new .dock > .btn-primary {
+    order: -1;
+  }
+  .form-title > h1 {
+    font-size: 2rem;
+  }
+  /* The month with its typed day, and the hours beside them. */
+  .form-when {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.check {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  background: hsl(var(--field));
+  border-radius: 1.0625rem;
   cursor: pointer;
 }
+.check:has(:checked) {
+  color: hsl(var(--chosen-foreground));
+  background: hsl(var(--chosen));
+}
 .check > input {
-  width: 1.375rem;
-  height: 1.375rem;
+  position: relative;
+  width: 1.625rem;
+  height: 1.625rem;
   flex: none;
-  accent-color: hsl(var(--action));
+  margin: 0;
+  appearance: none;
+  background: hsl(var(--surface));
+  border-radius: 0.5rem;
+  box-shadow: inset 0 0 0 2px hsl(var(--input));
+  cursor: inherit;
+}
+.check > input:checked {
+  background: hsl(var(--chosen-foreground));
+  box-shadow: none;
+}
+.check > input:checked::after {
+  content: '';
+  position: absolute;
+  top: 0.25rem;
+  left: 0.5625rem;
+  width: 0.5rem;
+  height: 0.875rem;
+  border: solid hsl(var(--chosen));
+  border-width: 0 0.1875rem 0.1875rem 0;
+  rotate: 42deg;
+}
+@media (forced-colors: active) {
+  .check > input {
+    appearance: auto;
+  }
+  .check > input::after {
+    content: none;
+  }
 }
 .check > input:focus-visible {
   outline: 3px solid hsl(var(--ring));
@@ -522,10 +539,10 @@ a.month-item:hover .month-item-title {
 }
 .stepper > button {
   display: grid;
-  width: 3.75rem;
-  height: 3.75rem;
+  width: 3rem;
+  height: 3rem;
   place-items: center;
-  background: hsl(var(--surface));
+  background: hsl(var(--surface-raised));
   border-radius: var(--radius);
 }
 .stepper > button:hover {
@@ -537,8 +554,8 @@ a.month-item:hover .month-item-title {
 }
 .stepper > input {
   width: 6.5rem;
-  height: 3.75rem;
-  font-size: 3.625rem;
+  height: 3rem;
+  font-size: 2.5rem;
   text-align: center;
   background: none;
   border-radius: var(--radius);
@@ -549,16 +566,6 @@ a.month-item:hover .month-item-title {
   margin: 0;
   appearance: none;
 }
-.stepper[data-small] > button {
-  width: 3rem;
-  height: 3rem;
-}
-.stepper[data-small] > input {
-  width: 3.5rem;
-  height: 3rem;
-  font-size: 1.875rem;
-}
-
 .more-rules > summary {
   display: flex;
   min-height: 2.75rem;
@@ -580,16 +587,11 @@ a.month-item:hover .month-item-title {
 /* ---- motion --------------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: no-preference) {
-  .agenda-row > .sport-ball,
   .sport-pick > .sport-ball {
     transition:
       translate 0.6s var(--ease-spring),
       rotate 0.9s var(--ease-out),
       scale 0.5s var(--ease-spring);
-  }
-  :is(a, button).agenda-row:hover > .sport-ball {
-    translate: 10px 0;
-    rotate: 24deg;
   }
   .sport-pick:hover > .sport-ball {
     translate: 0 -4px;

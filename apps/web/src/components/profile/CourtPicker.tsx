@@ -108,7 +108,6 @@ export function CourtPicker({ sports }: { sports: CourtSport[] }) {
           </fieldset>
         )
       })}
-      <p className="form-note">{t('positionNote')}</p>
     </div>
   )
 }

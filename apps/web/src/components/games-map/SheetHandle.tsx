@@ -2,26 +2,21 @@
 
 import { useTranslations } from 'next-intl'
 import { useCallback, useRef } from 'react'
-import { PEEK_PX, SNAPS, visibleHeight, type Snap } from './BottomSheet'
+import { SNAPS, type Snap, type Stops } from './BottomSheet'
 
 /*
  * The bottom sheet's handle (phones, ADR 0055): drag it, or use it as a button: Enter/Space
- * steps up and wraps to peek, the arrow keys go up or down a stop. Its own chunk; the sheet
+ * steps up and wraps to low, the arrow keys go up or down a stop. Its own chunk; the sheet
  * owns the layout and draws a quiet bar of the same height until this arrives.
  */
 
 /** The stop nearest a visible height, nudged by a fast flick. */
-export function nearestSnap(visible: number, containerPx: number, velocity = 0): Snap {
-  if (velocity < -0.5) return visible > visibleHeight('half', containerPx) ? 'full' : 'half'
-  if (velocity > 0.5) return visible < visibleHeight('half', containerPx) ? 'peek' : 'half'
-  let best: Snap = 'peek'
+export function nearestSnap(visible: number, stops: Stops, velocity = 0): Snap {
+  if (velocity < -0.5) return visible > stops.half ? 'full' : 'half'
+  if (velocity > 0.5) return visible < stops.half ? 'low' : 'half'
+  let best: Snap = 'low'
   for (const s of SNAPS) {
-    if (
-      Math.abs(visibleHeight(s, containerPx) - visible) <
-      Math.abs(visibleHeight(best, containerPx) - visible)
-    ) {
-      best = s
-    }
+    if (Math.abs(stops[s] - visible) < Math.abs(stops[best] - visible)) best = s
   }
   return best
 }
@@ -31,8 +26,7 @@ export default function SheetHandle({
   snap,
   onSnap,
   visible,
-  containerPx,
-  maxPx,
+  stops,
   dragging,
   onDrag,
 }: {
@@ -41,9 +35,7 @@ export default function SheetHandle({
   onSnap: (s: Snap) => void
   /** The sheet's visible height now (its drag position while dragging). */
   visible: number
-  containerPx: number
-  /** The sheet's full height. */
-  maxPx: number
+  stops: Stops
   dragging: boolean
   /** The visible height while dragging, null when the drag ends. */
   onDrag: (px: number | null) => void
@@ -54,7 +46,7 @@ export default function SheetHandle({
   const step = useCallback(
     (dir: 1 | -1, wrap = false) => {
       const i = SNAPS.indexOf(snap) + dir
-      if (i >= SNAPS.length) onSnap(wrap ? 'peek' : 'full')
+      if (i >= SNAPS.length) onSnap(wrap ? 'low' : 'full')
       else onSnap(SNAPS[Math.max(0, i)]!)
     },
     [snap, onSnap],
@@ -65,7 +57,7 @@ export default function SheetHandle({
       type="button"
       data-sheet-handle
       aria-label={t('handle')}
-      aria-expanded={snap !== 'peek'}
+      aria-expanded={snap !== 'low'}
       aria-controls={listId}
       aria-description={snap === 'full' ? t('collapse') : t('expand')}
       onPointerDown={(e) => {
@@ -76,7 +68,7 @@ export default function SheetHandle({
         const s = start.current
         if (!s) return
         if (Math.abs(s.y - e.clientY) > 4) {
-          onDrag(Math.min(maxPx, Math.max(PEEK_PX * 0.6, s.visible + (s.y - e.clientY))))
+          onDrag(Math.min(stops.full, Math.max(stops.low * 0.6, s.visible + (s.y - e.clientY))))
         }
       }}
       onPointerUp={(e) => {
@@ -85,7 +77,7 @@ export default function SheetHandle({
         if (!s || !dragging) return
         const velocity = (e.clientY - s.y) / Math.max(1, e.timeStamp - s.t)
         onDrag(null)
-        onSnap(nearestSnap(visible, containerPx, velocity))
+        onSnap(nearestSnap(visible, stops, velocity))
       }}
       onPointerCancel={() => {
         start.current = null
@@ -101,9 +93,9 @@ export default function SheetHandle({
           step(-1)
         }
       }}
-      className="flex h-6 w-full shrink-0 touch-none items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:hidden"
+      className="flex h-6 w-full shrink-0 touch-none items-center justify-center outline-none lg:hidden"
     >
-      <span aria-hidden className="h-1 w-10 bg-faint" />
+      <span aria-hidden className="h-1 w-10 rounded-full bg-faint" />
     </button>
   )
 }

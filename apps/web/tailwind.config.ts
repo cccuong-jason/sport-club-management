@@ -44,6 +44,12 @@ export default {
           raised: token('surface-raised'),
           strong: token('surface-strong'),
         },
+        main: { DEFAULT: token('main'), foreground: token('main-foreground') },
+        support: { DEFAULT: token('support'), foreground: token('support-foreground') },
+        attention: { DEFAULT: token('attention'), foreground: token('attention-foreground') },
+        urgent: token('urgent'),
+        past: { DEFAULT: token('past'), foreground: token('past-foreground') },
+        stat: token('stat'),
         faint: token('faint'),
         board: {
           DEFAULT: token('board'),
@@ -84,6 +90,8 @@ export default {
         sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
         // Nunito, extra bold: headings, times and big numerals.
         heading: ['var(--font-num)', 'var(--font-body)', 'sans-serif'],
+        // Facts: labels, values, counts, table cells. Never slanted.
+        info: ['var(--font-info)', 'var(--font-body)', 'sans-serif'],
       },
       // One switch (--radius, tokens.css): 18px in the app; the landing page still sets its own.
       borderRadius: {

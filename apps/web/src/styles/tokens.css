@@ -3,27 +3,35 @@
  * Values are HSL channel triplets so Tailwind can apply opacity
  * (bg-action/80). Components never use raw hex/rgb/hsl values; lint enforces it.
  *
- * Visual system v11 (owner, 24 Dec 2026; ADR 0059): real renders of each sport's ball on its court,
- * a warm paper page, ink text, soft corners. The colour comes from the sports.
+ * Real renders of each sport's ball on its court (ADR 0059), white panels on a darker sand ground
+ * (owner, 31 Dec 2026; ADR 0078), ink text, soft corners. The colour comes from the sports.
  *   background, surface, surface-raised, surface-strong   the neutral steps, page to control
  *   foreground, muted-foreground   text; `faint` is for marks (an empty seat), never for text
- *   action   the primary button on a plain page: ink on light, off-white on dark
+ *   main, support, attention, urgent, past   one meaning per colour (DESIGN.md section 2): the
+ *            tomato of the one main action, the pale green of a supporting one, the sun of what needs
+ *            the player, the red of one short fact, the sand of what is over; `current` is the page
+ *            one is on, `date` a day's block, `stat` a big number, `dock` and `nav` the lower bars
+ *   action   what is chosen or switched on: ink on light, off-white on dark
  *   success, warning, danger   status text only
  *   plate-*  a state as a filled plate: on (going, joined), todo, off (cancelled)
  *   scrim-*  one dark hue per sport over its render; on-art is the text on it, art-button the
  *            white button
  *   tint-*, deep-*   a sport's pale card body and its deep colour; tone-foreground is the text on
  *            the deep colour
+ *   strong   the next game, the chosen day: a dark green tile with white words
+ *   next-*   Home's next game: the green field, the grass at its foot, its calendar page and that page's band
+ *   photo-shade   the one dark green over every sport's photo; shirt-free a place nobody has yet
  *   court-*  the drawn court of a line-up
  *   sport-*  a sport's mark on the map and in lists
  *   ground-*, floor-*, number-*  the top of a profile page and its numbers, by sport (ADR 0070)
  *   board    a kick-off time as a block
  *   crest-*  the team crest's plate
- *   stadium  the top bar on a plain page (it follows the theme)
+ *   stadium  the top bar (a panel's colour)
  *   pitch, line   the older green and white (the match day picture)
- *   brand-*  the brand's own colours (ADR 0061), the same in both themes: tomato for bands and the
- *            logo tile only, never a page or an ordinary button; on it ink is text, cream only the
+ *   brand-*  the brand's own colours (ADR 0061), the same in both themes: this tomato for bands and
+ *            the logo tile only (the main button is the deeper `main`); on it ink is text, cream only the
  *            giant score (3:1).
+ *   wards-*, person-*  the plain maps of wards and the shirts on them (ADR 0077)
  *   map-*    the Games map's base style (land, water, roads, labels) and the player's dot;
  *            read at runtime by lib/map-style.ts (ADR 0055)
  * tests/tokens-contrast.test.ts holds every text pair to WCAG AA in both themes.
@@ -42,6 +50,49 @@
   --brand-pitch: 138.2 58.5% 26.5%;
   --brand-ink: 144 35.7% 11%;
   --brand-cream: 45.7 72.4% 94.3%;
+  /* one meaning per colour (DESIGN.md section 2): the main action of a screen, a supporting one, what
+     needs the player's attention, one short urgent fact (on a panel), what is past or called off; the
+     block of a date, a big number of a row, and the bars at a phone's lower edge */
+  --main: 12.5 86.8% 44.5%;
+  --main-foreground: 0 0% 100%;
+  --support: 81.3 42.5% 85.7%;
+  --support-foreground: 132.6 51.8% 16.3%;
+  --attention: 44.1 100% 84.5%;
+  --attention-well: 43.5 78% 71%;
+  --attention-support: 0 0% 100%;
+  --attention-support-foreground: 143.1 22% 11.6%;
+  --attention-foreground: 139.2 35.2% 13.9%;
+  --urgent: 12.6 87.4% 40.6%;
+  --past: 46.9 32% 80.4%;
+  --past-foreground: 141.4 9.5% 29%;
+  --past-date: 84.7 8.5% 39.4%;
+  --date: 122.2 47.4% 22.4%;
+  --date-foreground: 0 0% 100%;
+  /* behind the player card, and the light there */
+  --card-stage: 44.1 100% 84.5%;
+  --card-light: 46 100% 94%;
+  /* the paper of a day's sheet, the two under it, its number, and a torn one */
+  --sheet: 46.3 84% 90.2%;
+  --sheet-2: 47.2 40.9% 77.5%;
+  --sheet-3: 48 24.3% 63.7%;
+  --sheet-foreground: 139.2 35.2% 13.9%;
+  --past-sheet: 47.6 25.4% 73.7%;
+  --past-number: 101.5 8.1% 30%;
+  --strong: 132.6 51.8% 16.3%;
+  --strong-foreground: 0 0% 100%;
+  --next-field: 140 55.3% 20.2%;
+  --next-grass: 135.7 48.1% 26.5%;
+  --next-page: 46 88.2% 93.3%;
+  --next-band: 136.2 56.9% 12.7%;
+  --photo-shade: 139.2 53.2% 9.2%;
+  --shirt-free: 46 27.8% 78.8%;
+  --stat: 138.2 58.5% 26.5%;
+  --dock: 0 0% 100%;
+  --nav: 132.6 51.8% 16.3%;
+  --nav-foreground: 104.4 25.7% 79.4%;
+  --nav-current: 43.4 100% 61.8%;
+  --current: 12.5 86.8% 44.5%;
+  /* the choice, the filter that is on */
   --action: 143.1 22% 11.6%;
   --action-foreground: 0 0% 100%;
   --action-ink: 143.1 22% 11.6%;
@@ -53,11 +104,11 @@
   --info: 143.1 22% 11.6%;
 
   /* app chrome: the top bar */
-  --stadium: 49.1 40.7% 94.7%;
+  --stadium: 0 0% 100%;
   --stadium-foreground: 143.1 22% 11.6%;
   --stadium-muted: 143.1 22% 11.6%;
-  --stadium-raised: 60 22.8% 88.8%;
-  --stadium-border: 67.1 20.5% 83.7%;
+  --stadium-raised: 47 37.7% 87.8%;
+  --stadium-border: 47 37.7% 87.8%;
 
   /* sports: the thin bar on top of a card (decoration: the sport is always named beside it) */
   --sport-football: 144 54.1% 40.2%;
@@ -217,6 +268,20 @@
   --number-table-tennis: var(--ground-table-tennis);
   --number-futsal: 202 65.2% 30.4%;
   --field-football: 126.6 47.8% 26.3%;
+  /* the court of a game card and of a row, one colour per sport under white words, in both themes; the
+     fold of what is chosen and its body; the heat behind a hard ball (ADR 0079) */
+  --play-football: 122.2 47.4% 22.4%;
+  --play-futsal: 202 65.2% 26%;
+  --play-volleyball: 35.9 78.1% 23%;
+  --play-basketball: 24.8 66.7% 27%;
+  --play-badminton: 170.3 52.5% 23.1%;
+  --play-pickleball: 209.3 50.6% 31.8%;
+  --play-tennis: 9.6 69.4% 26%;
+  --play-table-tennis: 216.2 55% 26%;
+  --play-other: 146.7 22.3% 23.7%;
+  --seat-taken: 11.7 95% 65%;
+  --seat-open: 47.5 52.2% 91%;
+  --seat-ask: 12.6 87.4% 40.6%;
   --medal-gold: 43.4 100% 61.8%;
   --medal-gold-shade: 42.3 78.8% 48%;
   --medal-silver: 198.5 15.7% 83.7%;
@@ -242,22 +307,29 @@
   --crest-ink: 143.1 22% 11.6%;
 
   /* surfaces (light) */
-  --background: 49.1 40.7% 94.7%;
+  --background: 47.1 37.8% 85.5%;
   --foreground: 143.1 22% 11.6%;
   --card: 0 0% 100%;
   --card-foreground: 143.1 22% 11.6%;
   --popover: 0 0% 100%;
   --popover-foreground: 143.1 22% 11.6%;
-  --muted: 55.4 28.9% 91.2%;
-  --muted-foreground: 145 6.5% 36.1%;
+  --muted: 47.4 44.2% 91.6%;
+  --muted-foreground: 137.6 9.1% 36.7%;
   /* Groups sit on filled tiles, never inside lines (DESIGN.md section 5). */
   --surface: 0 0% 100%;
-  --surface-raised: 55 30% 92.2%;
-  --surface-strong: 64.3 22.6% 87.8%;
+  --surface-raised: 47.4 44.2% 91.6%;
+  --surface-strong: 47 37.7% 87.8%;
+  --field: 47.4 44.2% 91.6%;
+  --chosen: 83.2 41.5% 79%;
+  --chosen-foreground: 132.6 51.8% 16.3%;
+  --field-focus: 81.3 42.5% 85.7%;
+  --force-air: 95.2 32.8% 52.5%;
+  --sheet-muted: 53.6 14.5% 36%;
+  --lead: 136 11% 27%;
   --faint: 140 4.8% 49.4%; /* marks only, >= 3:1 */
 
   /* playing surfaces behind a card's content, their second tone and their lines */
-  --border: 67.1 20.5% 83.7%;
+  --border: 46.9 32% 80.4%;
   --input: 140 4.8% 51.4%;
   --ring: 143.1 22% 11.6%;
   --shadow: 143.1 22% 11.6%;
@@ -283,7 +355,7 @@
   /* corners: a button or a field, a card, a panel (from here up to 44px, the map) */
   --radius: 1.125rem;
   --radius-card: 2.125rem;
-  --radius-panel: 1.75rem;
+  --radius-panel: 1.5rem;
 
   /* motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -308,39 +380,97 @@
   --map-veil: 130.8 56.5% 14.1%;
   --map-area: var(--brand-tomato);
   --map-area-casing: 0 0% 100%;
+
+  /* the plain maps of wards (ADR 0077): the ground, a ward, one played in once, twice, three times and
+     more, the chosen one's border, a number on it; a court; the shirts of up to four people. */
+  --wards-ground: 76.2 34.2% 85.1%;
+  --wards-land: 79.5 36.4% 78.4%;
+  --wards-line: 0 0% 100%;
+  --wards-1: 137.4 34% 60%;
+  --wards-2: 137.6 34% 47%;
+  --wards-3: 137.4 49.2% 36.3%;
+  --wards-4: 138.2 58.5% 26.5%;
+  --wards-chosen: var(--brand-tomato);
+  --wards-count: 45.7 72.4% 94.3%;
+  --wards-count-pale: 143.1 22% 11.6%;
+  --wards-court: 138.2 58.5% 26.5%;
+  --wards-court-line: 45.7 72.4% 94.3%;
+  --person-1: 11.7 96.3% 57.3%;
+  --on-person-1: 144 35.7% 11%;
+  --person-2: 43.4 100% 61.8%;
+  --on-person-2: 144 35.7% 11%;
+  --person-3: 219.8 79.1% 45.1%;
+  --on-person-3: 0 0% 100%;
+  --person-4: 276 48% 44%;
+  --on-person-4: 0 0% 100%;
 }
 
 .dark {
   --pitch: 152 50% 14%;
   --pitch-muted: 152 35% 20%;
   --pitch-ink: 150 45% 62%;
+  --support: 126.9 27.1% 25.3%;
+  --support-foreground: 90 57.1% 86.3%;
+  /* A pale panel would glare here: a deep, warm one with light text. */
+  --attention: 44 42% 17%;
+  --attention-well: 44 45% 11%;
+  --attention-foreground: 45 72% 92%;
+  --attention-support: 44 32% 28%;
+  --attention-support-foreground: 45 72% 92%;
+  --urgent: 14.4 100% 73.9%;
+  --past: 60 9.7% 18.2%;
+  --past-foreground: 76.7 14.1% 74.9%;
+  --past-date: 88 8.5% 34.7%;
+  --date: 122.2 42% 30%;
+  --strong: 126 42% 27%;
+  --next-page: 45 47% 82%;
+  --shirt-free: 140 8% 38%;
+  --card-stage: 137.8 38% 12%;
+  --card-light: 120 26% 27%;
+  --sheet: 45 47% 82%;
+  --sheet-2: 47 26% 64%;
+  --sheet-3: 48 17% 47%;
+  --past-sheet: 52 10% 53%;
+  --past-number: 100 12% 13%;
+  --lead: 100 10% 80%;
+  --stat: 134.4 46.4% 70%;
+  --dock: 140 16.1% 18.2%;
+  --nav: 137.8 30.3% 17.5%;
+  --nav-foreground: 117 16.4% 76.1%;
+  --current: 14.4 100% 73.9%;
   --action: 77.1 22.6% 93.9%;
   --action-foreground: 143.1 22% 11.6%;
   --action-ink: 77.1 22.6% 93.9%;
-  --danger: 1 88% 67%;
+  --danger: 358.3 88.7% 71%;
   --danger-foreground: 143.1 22% 11.6%;
   --success: 153 60.2% 52.7%;
   --success-foreground: 143.1 22% 11.6%;
   --warning: 36 85.8% 58.4%;
   --info: 77.1 22.6% 93.9%;
 
-  --stadium: 145.7 18.9% 7.3%;
+  --stadium: 143.1 19.4% 13.1%;
   --stadium-foreground: 77.1 22.6% 93.9%;
   --stadium-muted: 77.1 22.6% 93.9%;
-  --stadium-raised: 145 12.8% 18.4%;
-  --stadium-border: 145 12.8% 18.4%;
+  --stadium-raised: 144.7 15% 22.2%;
+  --stadium-border: 144.7 15% 22.2%;
 
-  --background: 145.7 18.9% 7.3%;
+  --background: 142.5 28.6% 5.5%;
   --foreground: 77.1 22.6% 93.9%;
-  --card: 146.7 15.8% 11.2%;
+  --card: 143.1 19.4% 13.1%;
   --card-foreground: 77.1 22.6% 93.9%;
-  --popover: 147.3 15.1% 14.3%;
+  --popover: 140 16.1% 18.2%;
   --popover-foreground: 77.1 22.6% 93.9%;
-  --muted: 147.3 15.1% 14.3%;
-  --muted-foreground: 140 7.3% 67.8%;
-  --surface: 146.7 15.8% 11.2%;
-  --surface-raised: 147.3 15.1% 14.3%;
-  --surface-strong: 145 12.8% 18.4%;
+  --muted: 140 16.1% 18.2%;
+  --muted-foreground: 136 9.6% 69.2%;
+  --surface: 143.1 19.4% 13.1%;
+  --surface-raised: 140 16.1% 18.2%;
+  --surface-strong: 144.7 15% 22.2%;
+  --field: 144.7 15% 22.2%;
+  --chosen: 126.9 27.1% 29%;
+  --chosen-foreground: 90 57.1% 90%;
+  --field-focus: 126.9 27.1% 25.3%;
+  --sheet-muted: 53.6 14.5% 31%;
+  --force-air: 95.2 32.8% 52.5%;
   --faint: 143.1 5.8% 44.1%;
 
   --tint-football: 123.3 20.4% 14%;
@@ -371,8 +501,8 @@
   --number-futsal: 202 60% 76%;
   --tone-foreground: 143.1 22% 11.6%;
 
-  --border: 145 12.8% 18.4%;
-  --input: 143.1 5.8% 44.1%;
+  --border: 144.7 15% 22.2%;
+  --input: 143.1 5.8% 56%;
   --ring: 77.1 22.6% 93.9%;
   --shadow: 0 0% 0%;
 
@@ -394,6 +524,20 @@
   --map-veil: 145.7 40% 3%;
   --map-area: var(--brand-tomato);
   --map-area-casing: 77.1 22.6% 93.9%;
+
+  --wards-ground: 145 18% 11%;
+  --wards-land: 145 14% 15%;
+  --wards-line: 142.5 24% 8%;
+  --wards-1: 138 32% 35%;
+  --wards-2: 138 34% 42%;
+  --wards-3: 138 42% 55%;
+  --wards-4: 110 55% 74%;
+  --wards-count: 143.1 22% 11.6%;
+  --wards-count-pale: 0 0% 100%;
+  --person-3: 217 90% 66%;
+  --on-person-3: 144 35.7% 11%;
+  --person-4: 276 60% 72%;
+  --on-person-4: 144 35.7% 11%;
 }
 
 @media (prefers-reduced-motion: reduce) {

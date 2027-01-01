@@ -1,6 +1,6 @@
 import type { getTranslations } from 'next-intl/server'
 import type { GamePublic } from '@scm/contract'
-import { factsOf, levelOf, type MatchT } from '@/components/match/card-text'
+import { factsOf, levelOf, levelWords, type MatchT } from '@/components/match/card-text'
 import { fromGame } from '@/components/match/data'
 import { placeOf } from '@/lib/cities'
 import { districtNumber, formatDayMonth, formatTime, formatWeekday, isSport } from '@/lib/format'
@@ -48,6 +48,7 @@ export function toView(
     capacity: game.capacity,
     asks: game.joinMode === 'request',
     level: levelOf(d, t),
+    levelWords: levelWords(d, t),
     facts: factsOf(
       {
         kind: t(`formats.${d.format}`),

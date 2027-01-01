@@ -1,0 +1,957 @@
+/*
+ * The player card (ADR 0076). Its drawing and colours come from packages/card; here are its faces of
+ * type, its two sides and the screens around it.
+ */
+
+.pcard {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 20rem;
+  flex-direction: column;
+  gap: 1rem;
+  perspective: 70rem;
+}
+.pcard svg {
+  display: block;
+}
+.pcard-turn {
+  position: relative;
+  transform-style: preserve-3d;
+}
+.pcard-front,
+.pcard-back {
+  width: 100%;
+  height: auto;
+  backface-visibility: hidden;
+}
+.pcard-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+.card-side:has(.pcard-flip input:checked) .pcard-turn {
+  transform: rotateY(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pcard-turn {
+    transition: transform 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+  }
+  @media (hover: hover) {
+    .pcard-turn:hover {
+      transform: rotateX(3deg) rotateY(-7deg);
+    }
+    .card-side:has(.pcard-flip input:checked) .pcard-turn:hover {
+      transform: rotateX(3deg) rotateY(173deg);
+    }
+  }
+}
+
+.card-num,
+.card-big,
+.card-name {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-weight: 900;
+}
+.card-num {
+  font-style: italic;
+}
+.card-info {
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-weight: 600;
+}
+/* Who stands on a card without a picture, at the size the card gives them. */
+.pcard svg.pcard-figure {
+  width: 202px;
+  height: 236px;
+  overflow: visible;
+}
+
+/* The button that turns the card is a checkbox under its own words. */
+.pcard-flip {
+  position: relative;
+  cursor: pointer;
+}
+.pcard-flip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.pcard-flip:has(:checked) {
+  background: hsl(var(--plate-on));
+  color: hsl(var(--plate-foreground));
+}
+.pcard-flip:has(:focus-visible) {
+  outline: 3px solid currentColor;
+  outline-offset: -5px;
+}
+.card-switch input {
+  position: relative;
+  width: 2.75rem;
+  height: 1.625rem;
+  flex: none;
+  appearance: none;
+  cursor: pointer;
+  background: hsl(var(--foreground) / 0.45);
+  border-radius: 1rem;
+}
+.card-switch input::after {
+  content: '';
+  position: absolute;
+  inset: 0.1875rem auto auto 0.1875rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: hsl(var(--surface));
+  border-radius: 50%;
+}
+.card-switch input:checked {
+  background: hsl(var(--action));
+}
+.card-switch input:checked::after {
+  translate: 1.125rem;
+}
+.card-switch {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  cursor: pointer;
+}
+
+/* ---- the first line of a page ---------------------------------------------------------------- */
+
+.page-bar {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0.25rem 0.875rem;
+}
+.page-bar :is(h1, h2) {
+  min-width: 0;
+  flex: 1;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.page-bar + .lead {
+  max-width: 44rem;
+  margin: -0.375rem 0.375rem 0.875rem;
+}
+.card-stage .page-bar + .lead {
+  margin-inline: 0;
+}
+/* By night the switch and the buttons on the green stage are green too. */
+.dark :is(.card-stage, .card-edit) {
+  --attention-support: var(--support);
+  --attention-support-foreground: var(--support-foreground);
+  --attention-well: 138 42% 7%;
+}
+.bar-button {
+  display: inline-grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  background: hsl(var(--surface));
+  border-radius: 0.9375rem;
+}
+.bar-button svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+.bar-button:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -4px;
+}
+:is(.card-stage, .card-edit) .bar-button {
+  color: hsl(var(--attention-foreground));
+  background: hsl(var(--attention-support));
+}
+dialog .bar-button {
+  background: hsl(var(--surface-strong));
+}
+@media (max-width: 1023.98px) {
+  /* The card page is a place: the sun stands in for the top bar. The others have their own way back. */
+  body:has(:is(.card-stage, .page-bar[data-back])) .topbar-row,
+  body:has(.page-bar[data-back]) .bottom-nav {
+    display: none;
+  }
+  body:has(.page-bar[data-back]):not(:has(.dock)) {
+    --lower-bar: 0px;
+  }
+}
+
+/* ---- the page of a card --------------------------------------------------------------------- */
+
+/* The card stands in a soft light on a quiet ground, so that a card of any colour stands out. */
+.card-stage {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 0.875rem 1rem 2.125rem;
+}
+.card-stage .page-bar {
+  margin: 0 0 0.875rem;
+}
+.card-stage .pcard {
+  max-width: 16.5rem;
+  margin: 0.875rem auto 0;
+}
+/* On each side, not on what turns them: a filter there would lay both sides flat, one over the other. */
+.card-stage :is(.pcard-front, .pcard-back) {
+  filter: drop-shadow(0 14px 14px hsl(var(--shadow) / 0.3));
+}
+/* Who has no card yet stands there themselves. */
+.card-stage > .player {
+  height: 13rem;
+  margin: 0 auto;
+}
+.sport-switch .segmented {
+  border-radius: 1.125rem;
+}
+.sport-switch .sport-ball {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  object-fit: contain;
+}
+.sport-switch[data-add] .segmented > :last-child {
+  padding: 0;
+}
+/* The way to another sport is a small square beside the sports. */
+.sport-switch[data-add]:not([data-many]) .segmented {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr));
+}
+.sport-switch[data-add]:not([data-many]) .segmented:has(> :nth-child(2):last-child) {
+  grid-template-columns: 1fr 3.25rem;
+}
+.sport-switch[data-add]:not([data-many]) .segmented:has(> :nth-child(3):last-child) {
+  grid-template-columns: 1fr 1fr 3.25rem;
+}
+.sport-switch[data-add]:not([data-many]) .segmented:has(> :nth-child(4):last-child) {
+  grid-template-columns: 1fr 1fr 1fr 2.75rem;
+}
+.sport-switch[data-many] .segmented {
+  grid-auto-flow: row;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.sport-switch[data-many] .segmented > * {
+  min-height: 4rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.375rem 0.125rem;
+  font-size: clamp(0.8125rem, 3.6vw, 0.9375rem);
+}
+/* Three names in one row: the ball stands over the name. */
+.sport-switch:not([data-many]) .segmented:has(> :nth-child(4)) > * {
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-inline: 0.25rem;
+}
+.card-actions {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.875rem;
+}
+.card-actions > .btn {
+  min-width: 0;
+  flex: 1;
+}
+.card-actions > .btn-primary {
+  flex: 1.35;
+}
+/* Numbers told in a sentence: they stand out of it. */
+.told b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.1875rem;
+  font-weight: 900;
+  color: hsl(var(--stat));
+}
+.told + .told {
+  margin-top: 0.375rem;
+}
+/* The picture of the level stays beside its word. */
+.level-panel > .panel-head {
+  flex-wrap: nowrap;
+}
+.card-terms {
+  max-width: 44rem;
+  margin-top: 1rem;
+  line-height: 1.55;
+}
+.card-terms > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.card-terms > summary::-webkit-details-marker {
+  display: none;
+}
+.card-terms > p {
+  margin-top: 0.75rem;
+  color: hsl(var(--muted-foreground));
+}
+.card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.card-buttons[data-pair] > .btn {
+  flex: 1 1 8rem;
+}
+@media (max-width: 1023.98px) {
+  .page:has(> :is(.card-page, .profile-page, .page-bar)) {
+    --page-x: 0.75rem;
+    --page-y: 1rem;
+  }
+  .card-page,
+  .card-side {
+    display: contents;
+  }
+  :is(.card-page, .card-side) > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .card-side > .card-stage {
+    grid-column: 1 / -1;
+    margin-top: calc(-1 * var(--page-y));
+  }
+  .card-side > .card-actions {
+    position: relative;
+    margin: -1.25rem 0 0.75rem;
+  }
+  .card-side:not(:has(> .card-actions)) + .panels {
+    position: relative;
+    margin-top: -1.25rem;
+  }
+}
+@media (min-width: 1024px) {
+  .card-page {
+    display: grid;
+    grid-template-columns: minmax(24rem, 6fr) minmax(0, 7fr);
+    align-items: start;
+    gap: 1.25rem;
+  }
+  /* A public card has little beside it: one column in the middle. */
+  .card-page[data-alone] {
+    grid-template-columns: 26rem;
+    justify-content: center;
+    gap: 1rem;
+  }
+  .card-side {
+    display: grid;
+    gap: 1rem;
+  }
+  .card-stage {
+    padding: 1.25rem 1.25rem 1.75rem;
+    border-radius: var(--radius-panel);
+  }
+  .card-stage .pcard {
+    max-width: 18.5rem;
+  }
+  .card-stage {
+    padding: 1.5rem 1.75rem 2.25rem;
+  }
+}
+
+.card-report summary {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.card-report form {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+.card-report label {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ---- the editor ----------------------------------------------------------------------------- */
+
+/*
+ * On a phone it fills the screen: the card on the sun, the sheet under it, the dock. Only the sheet
+ * scrolls, so the card is always in sight while it is changed.
+ */
+.card-edit {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  color: hsl(var(--attention-foreground));
+  background: radial-gradient(
+      ellipse 62% 13rem at 50% 14rem,
+      hsl(var(--card-light)),
+      hsl(var(--card-light) / 0)
+    )
+    hsl(var(--card-stage));
+}
+.card-edit > .page-bar {
+  margin: 0;
+  padding: 0.875rem 1rem 0.375rem;
+}
+.card-editor {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.card-editor-view {
+  display: grid;
+  min-height: calc(var(--card-wide) * 1.6 + 2.75rem);
+  align-content: start;
+  justify-items: center;
+}
+.card-editor-view .pcard {
+  max-width: var(--card-wide);
+}
+.card-editor-view .pcard-front {
+  filter: drop-shadow(0 14px 14px hsl(var(--shadow) / 0.3));
+}
+.card-editor-view .pcard[data-moves] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.card-editor-view .pcard:focus-visible {
+  outline: 3px solid hsl(var(--attention-foreground));
+  outline-offset: 0.375rem;
+  border-radius: 1.5rem;
+}
+.card-sheet {
+  min-width: 0;
+  padding: 1.125rem 1.25rem 1.25rem;
+  color: hsl(var(--foreground));
+  background: hsl(var(--surface));
+  border-radius: 1.625rem 1.625rem 0 0;
+}
+.card-sheet > .segmented {
+  margin-bottom: 1.125rem;
+}
+.card-sheet > :is(section, fieldset) {
+  min-width: 0;
+}
+@media (max-width: 1023.98px) {
+  .card-edit {
+    --card-wide: clamp(7rem, 24dvh, 12.625rem);
+  }
+  .page:has(> .card-edit) {
+    padding-block: 0;
+  }
+  .page > .card-edit:only-child {
+    margin-block: 0;
+  }
+  .card-sheet {
+    flex: 1;
+    margin-top: -1.25rem;
+  }
+}
+@media (max-width: 1023.98px) and (min-height: 30rem) {
+  .card-edit {
+    height: calc(100dvh - var(--lower-bar) + 1.25rem);
+  }
+  .card-sheet {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 2.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .card-edit {
+    --card-wide: clamp(13rem, 20vw, 18rem);
+    display: grid;
+    width: 100%;
+    max-width: 86rem;
+    justify-self: center;
+    gap: 1rem;
+    padding: 0 1.75rem;
+    color: inherit;
+    background: none;
+  }
+  .page > .card-edit:only-child {
+    margin-block: 0;
+  }
+  .card-edit > .page-bar {
+    padding: 0;
+  }
+  .card-edit .bar-button {
+    color: inherit;
+    background: hsl(var(--surface));
+  }
+  .card-editor {
+    display: grid;
+    grid-template-columns: calc(var(--card-wide) + 4rem) minmax(0, 1fr) 18rem;
+    align-items: start;
+    gap: 1.25rem;
+  }
+  .card-editor-view {
+    padding: 1.75rem 0 2.25rem;
+    color: hsl(var(--attention-foreground));
+    background: radial-gradient(
+        ellipse 62% 55% at 50% 50%,
+        hsl(var(--card-light)),
+        hsl(var(--card-light) / 0)
+      )
+      hsl(var(--card-stage));
+    border-radius: var(--radius-panel);
+  }
+  .card-sheet {
+    min-height: 100%;
+    padding: 1.375rem 1.625rem;
+    border-radius: var(--radius-panel);
+  }
+}
+/* What is not chosen is not there to undo. */
+.card-undo:disabled {
+  opacity: 1;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--surface-strong));
+}
+.card-note {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+.card-note:empty {
+  display: none;
+}
+.card-place {
+  display: flex;
+  max-width: 26rem;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+/* One row to push sideways; the next design always shows a little. */
+.card-designs {
+  display: flex;
+  gap: 1rem;
+  padding: 0.25rem 1.25rem 0.5rem;
+  margin-inline: -1.25rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1.25rem;
+  scrollbar-width: none;
+}
+.card-designs label {
+  display: flex;
+  width: 7.25rem;
+  flex: none;
+  flex-direction: column;
+  scroll-snap-align: start;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.card-designs label > span {
+  color: hsl(var(--muted-foreground));
+}
+@media (min-width: 1024px) {
+  .card-designs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 1.75rem 1.25rem;
+    overflow: visible;
+  }
+  .card-designs label {
+    width: auto;
+    max-width: 11rem;
+  }
+}
+.card-designs svg:not(svg svg) {
+  width: 100%;
+  height: auto;
+  margin-bottom: 1rem;
+}
+.card-designs input,
+.card-colours input {
+  position: absolute;
+  opacity: 0;
+}
+.card-designs label,
+.card-colours label {
+  position: relative;
+}
+.card-designs label[data-locked] {
+  cursor: default;
+}
+.card-designs label[data-locked] > svg {
+  opacity: 0.45;
+}
+.card-designs b {
+  font-weight: 700;
+}
+/* The chosen one stands on a short base. */
+.card-designs label:has(:checked) > b {
+  position: relative;
+}
+.card-designs label:has(:checked) > b::before {
+  content: '';
+  position: absolute;
+  top: -0.6875rem;
+  left: 50%;
+  width: 2.25rem;
+  height: 0.3125rem;
+  margin-left: -1.125rem;
+  background: hsl(var(--main));
+  border-radius: 0.25rem;
+}
+.card-designs label:has(:focus-visible),
+.card-colours label:has(:focus-visible) {
+  outline: 3px solid hsl(var(--foreground));
+  outline-offset: 0.25rem;
+  border-radius: 0.75rem;
+}
+/* Eight in a row, each as wide as a finger; the chosen one is lifted onto a short base. */
+.card-colours {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  margin: 0.75rem -0.25rem 0;
+}
+.card-colours label {
+  max-width: 4rem;
+  height: 3.75rem;
+  padding: 0.375rem 0.25rem;
+  cursor: pointer;
+}
+.card-colours label::before {
+  content: '';
+  display: block;
+  height: 100%;
+  background: linear-gradient(172deg, var(--one) 55%, var(--two) 56%);
+  border-radius: 0.6875rem;
+}
+.card-colours label:has(:checked)::before {
+  translate: 0 -0.375rem;
+}
+.card-colours label:has(:checked)::after {
+  content: '';
+  position: absolute;
+  bottom: 0.375rem;
+  left: 50%;
+  width: 1.625rem;
+  height: 0.375rem;
+  margin-left: -0.8125rem;
+  background: hsl(var(--main));
+  border-radius: 0 0 0.3125rem 0.3125rem;
+}
+@media (max-width: 379px) {
+  .card-colours {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .card-colours label {
+    max-width: none;
+  }
+}
+.card-range {
+  display: flex;
+  max-width: 34rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+.card-range input {
+  width: 100%;
+  height: 2.75rem;
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+}
+.card-range input::-webkit-slider-runnable-track {
+  height: 0.875rem;
+  background: var(--track, hsl(var(--foreground) / 0.25));
+  border-radius: 0.5rem;
+}
+.card-range input::-moz-range-track {
+  height: 0.875rem;
+  background: var(--track, hsl(var(--foreground) / 0.25));
+  border-radius: 0.5rem;
+}
+.card-range input::-webkit-slider-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: -0.4375rem;
+  appearance: none;
+  background: hsl(var(--foreground));
+  border-radius: 50%;
+}
+.card-range input::-moz-range-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  background: hsl(var(--foreground));
+  border: 0;
+  border-radius: 50%;
+}
+
+/* ---- dialogs: the camera and the picture to share --------------------------------------------- */
+
+.card-camera,
+.card-share {
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  margin: auto;
+  overflow-y: auto;
+  color: hsl(var(--foreground));
+  background: hsl(var(--popover));
+  border-radius: var(--radius-panel);
+}
+.card-camera::backdrop,
+.card-share::backdrop {
+  background: hsl(var(--brand-ink) / 0.7);
+}
+.card-camera-view {
+  position: relative;
+  overflow: hidden;
+  max-height: 62dvh;
+  margin-inline: auto;
+  aspect-ratio: 340 / 500;
+  background: hsl(var(--brand-ink));
+  border-radius: 1rem;
+}
+.card-camera-view video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.card-camera-view svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.card-camera-view .shade {
+  fill: hsl(var(--brand-ink) / 0.8);
+}
+.card-camera-view .floor {
+  fill: hsl(var(--brand-pitch));
+}
+.card-camera-view .edge,
+.card-camera-view .ring {
+  fill: none;
+  stroke: hsl(var(--brand-cream));
+  stroke-width: 5;
+}
+.card-camera-view [data-fits] .ring {
+  stroke: hsl(var(--brand-sun));
+}
+.card-camera-say {
+  position: absolute;
+  inset: 66% 14% auto;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  color: hsl(var(--brand-cream));
+}
+.card-camera-dock {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.card-camera-dock > .btn {
+  flex: 1;
+}
+.card-camera-dock > .btn-primary {
+  flex: 1.6;
+}
+.card-camera-refused {
+  display: grid;
+  gap: 0.75rem;
+}
+/* On a phone the camera fills the screen, with its buttons where the dock is. */
+@media (max-width: 639.98px) {
+  .card-camera:not([data-state='refused']) {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding: 0;
+    background: hsl(var(--brand-ink));
+    border-radius: 0;
+  }
+  .card-camera:not([data-state='refused'])[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .card-camera:not([data-state='refused']) .card-camera-view {
+    width: 100%;
+    max-height: none;
+    min-height: 0;
+    flex: 1;
+    border-radius: 0;
+  }
+  .card-camera-dock {
+    min-height: calc(5.25rem + var(--safe));
+    align-items: center;
+    margin: 0;
+    padding: 0.5rem 1rem calc(0.5rem + var(--safe));
+    background: hsl(var(--dock));
+  }
+}
+.card-share {
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.card-share[open] {
+  display: flex;
+}
+.card-share-view {
+  display: grid;
+  height: min(24rem, 48dvh);
+  place-items: center;
+}
+.card-share-view img {
+  width: auto;
+  height: min(24rem, 48dvh);
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 0.75rem;
+}
+.card-share .page-bar {
+  margin: 0;
+}
+.card-share .card-buttons {
+  margin-top: 0.25rem;
+}
+.card-share .card-buttons > .btn {
+  flex: 1;
+}
+.card-shape {
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  border-radius: 0.25rem;
+}
+.card-shape[data-shape='tall'] {
+  width: 0.875rem;
+  height: 1.5rem;
+}
+
+/* ---- strengths after a game ------------------------------------------------------------------- */
+
+.strengths-skills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin-top: 1rem;
+}
+.strengths-skills button {
+  display: flex;
+  min-height: 5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.2;
+  font-weight: 600;
+  text-align: start;
+  background: hsl(var(--surface-strong));
+  border-radius: var(--radius);
+}
+.strengths-skills button[aria-pressed='true'] {
+  color: hsl(var(--date-foreground));
+  background: hsl(var(--nav));
+}
+.dark .strengths-skills button[aria-pressed='true'] {
+  color: hsl(var(--support-foreground));
+  background: hsl(var(--support));
+}
+.strengths-skills button:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -5px;
+}
+.strengths-skills svg {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: none;
+}
+@media (max-width: 379px) {
+  .strengths-skills button {
+    gap: 0.5rem;
+    padding-inline: 0.5rem;
+    font-size: 1.0625rem;
+  }
+  .strengths-skills svg {
+    width: 2.625rem;
+    height: 2.625rem;
+  }
+}
+@media (max-width: 359px) {
+  /* The longest words take the whole width of a button, under their sign. */
+  .strengths-skills button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding-inline: 0.75rem;
+  }
+  .card-actions .btn {
+    gap: 0.375rem;
+    padding-inline: 0.625rem;
+    font-size: 0.9375rem;
+  }
+  .sport-switch:not([data-many]) .segmented > * {
+    gap: 0.25rem;
+    padding-inline: 0.25rem;
+    font-size: 0.875rem;
+  }
+  .sport-switch[data-many] .segmented {
+    gap: 0.125rem;
+  }
+  .sport-switch[data-many] .segmented > * {
+    padding-inline: 0;
+    font-size: 0.75rem;
+  }
+}
+@media (min-width: 1024px) {
+  .strengths-skills {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.stage-title:focus,
+.strengths-done h1:focus {
+  outline: none;
+}
+.card-problem {
+  margin-top: 0.875rem;
+  font-weight: 600;
+  color: hsl(var(--danger));
+}
+/* The end, or why there is nothing to choose: one panel with a drawing. */
+.strengths-done {
+  width: 100%;
+  max-width: 34rem;
+  justify-self: center;
+}
+.strengths-done h1 {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.strengths-done p {
+  margin-top: 0.375rem;
+}
+.strengths-art {
+  max-height: 14rem;
+  margin-bottom: 1.125rem;
+}

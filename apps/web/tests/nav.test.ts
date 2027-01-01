@@ -1,4 +1,4 @@
-import { NAV, TAB_IDS, activeSection, activeTab, underPath, visibleTabs } from '@/lib/nav'
+import { NAV, TAB_IDS, activeTab, underPath, visibleTabs } from '@/lib/nav'
 import en from '@/messages/en.json'
 
 test('underPath matches whole segments only', () => {
@@ -8,12 +8,12 @@ test('underPath matches whole segments only', () => {
 })
 
 test.each([
-  ['/home', 'home', 'home'],
   ['/games', 'games', 'gamesOpen'],
-  ['/games/mine', 'games', 'gamesMine'],
-  ['/profile', 'profile', 'profileCard'],
-  ['/profile/edit', 'profile', 'profileEdit'],
-  ['/profile/account/delete', 'profile', 'profileAccount'],
+  ['/games/mine', 'schedule', 'gamesMine'],
+  ['/games/mine/map', 'map', 'mapMine'],
+  ['/profile', 'card', 'profileCard'],
+  ['/profile/edit', 'card', 'profileEdit'],
+  ['/profile/account/delete', 'card', 'profileAccount'],
   ['/teams', 'teams', 'teamsMine'],
   ['/onboarding', 'teams', 'teamsMine'],
   ['/dashboard', 'teams', 'teamsOverview'],
@@ -24,14 +24,15 @@ test.each([
   ['/match-payments/0190a3b4', 'teams', 'teamsVoting'],
   ['/leaderboard', 'teams', 'teamsSeasons'],
   ['/reports/attendance', 'teams', 'teamsReports'],
-  ['/venues', 'venues', 'venues'],
+  ['/venues', 'map', 'venues'],
+  ['/venues/meet', 'map', 'mapMeet'],
 ])('%s belongs to %s / %s', (path, section, tab) => {
   expect(activeTab(path)).toMatchObject({ section: { id: section }, tab: { id: tab } })
 })
 
-test('unknown paths fall back to the home section with no active tab', () => {
+test('Home and pages of no section mark none of the five', () => {
+  expect(activeTab('/home')).toBeNull()
   expect(activeTab('/notifications')).toBeNull()
-  expect(activeSection('/notifications').id).toBe('home')
 })
 
 test('club tabs need an active club; reports need an admin', () => {

@@ -16,16 +16,16 @@
     "lead": "Find football, badminton and pickleball games with a place left near you.",
     "signIn": "Sign in",
     "levels": {
-      "1": "New to it",
-      "2": "For fun",
+      "1": "New",
+      "2": "Casual",
       "3": "Regular",
       "4": "Strong"
     },
     "levelHints": {
       "1": "Just started, still learning the rules.",
-      "2": "Knows the game, plays for fun.",
-      "3": "On the court every week.",
-      "4": "Solid player, enjoys a tough match."
+      "2": "Knows the game and plays for fun.",
+      "3": "Plays every week and is fairly steady.",
+      "4": "Plays hard all game, tournament players too."
     },
     "cities": {
       "ho-chi-minh-city": "Ho Chi Minh City",
@@ -101,7 +101,7 @@
       "knowTitle": "Clear details before you join",
       "knowLead": "Places left, level and host are all shown on the card.",
       "knowLeft": "still open. Every shirt on the card is a real place.",
-      "knowLevel": "is the level the host is looking for, out of 5.",
+      "knowLevel": "is the level the host is looking for.",
       "knowHostWord": "Host history",
       "knowHost": "You can see whether the host often cancels games.",
       "openTitle": "No game that suits you? Open your own",
@@ -127,7 +127,7 @@
       "failedBody": "Please try again later, or open a new game",
       "seeAll": "See them all on the games map",
       "join": "Join",
-      "joinLast": "Complete the team",
+      "joinLast": "Join",
       "joinAsk": "Ask to join",
       "people": "players",
       "levelTitle": "Level",
@@ -155,6 +155,29 @@
       "cta": "Manage a team"
     },
     "copyright": "© {brand}. All rights reserved."
+  },
+  "Dates": {
+    "dateTime": "{time} on {date}",
+    "today": "Today",
+    "this": {
+      "morning": "this morning",
+      "noon": "at midday today",
+      "afternoon": "this afternoon",
+      "evening": "this evening"
+    },
+    "next": {
+      "morning": "tomorrow morning",
+      "noon": "at midday tomorrow",
+      "afternoon": "tomorrow afternoon",
+      "evening": "tomorrow evening"
+    },
+    "on": {
+      "morning": "on {weekday} morning",
+      "noon": "at midday on {weekday}",
+      "afternoon": "on {weekday} afternoon",
+      "evening": "on {weekday} evening"
+    },
+    "dated": "{when}, {date}"
   },
   "Common": {
     "save": "Save",
@@ -292,8 +315,6 @@
     "matchOwn": "This is your own team's match.",
     "matchPaymentAccountRequired": "This match has a deposit: add your team's bank account first.",
     "matchPhoneRequired": "This match has a deposit: verify your phone number first.",
-    "playerRated": "Rating saved.",
-    "playerRatingClosed": "Ratings for this match are closed, or you have none left.",
     "figureSaved": "Figure changed",
     "accountEmailUnverified": "This email is not confirmed yet. Enter the code sent to it.",
     "accountEmailTaken": "This email cannot be used here. Choose another one.",
@@ -305,7 +326,19 @@
     "accountDeletionUnfinished": "Your data here is deleted, but the sign-in is not yet. Try again in a minute.",
     "profileBirthdayInvalid": "The date of birth is not valid.",
     "sportAdded": "The sport is on your card.",
-    "sportRemoved": "The sport is off your card."
+    "sportRemoved": "The sport is off your card.",
+    "cardSaved": "Card saved.",
+    "cardPhotoRemoved": "Picture deleted.",
+    "cardPhotoInvalid": "This picture cannot be used. Try another one.",
+    "cardPhotoOff": "Pictures cannot be saved right now. Please try later.",
+    "cardPhotoTooMany": "You changed the picture many times. Try again in an hour.",
+    "cardReportTooMany": "You sent many reports today. Try again tomorrow.",
+    "cardPhotoReported": "Report sent.",
+    "cardDesignLocked": "This design is not yours yet.",
+    "strengthsSaved": "Saved.",
+    "strengthsClosed": "Choosing is closed, or you already chose for three people.",
+    "cardPublic": "Your card is public now.",
+    "cardPrivate": "Only you can see your card now."
   },
   "Notifications": {
     "title": "Notifications",
@@ -337,7 +370,7 @@
       "settlementOverdueDebtor": "Your club's payment of {amount} to {club} is overdue",
       "settlementOverdueCreditor": "{club} has not paid {amount} it owes your club, and it is overdue",
       "digest": "{count, plural, one {# new update} other {# new updates}}{category, select, matches { about matches} payments { about payments} reminders { (reminders)} venues { about venues} club { from your club} other {}}",
-      "playerRatingInvite": "Rate up to 3 opponents from your match against {opponent} at {venue} before the rating window closes",
+      "playerRatingInvite": "You can choose strengths for up to 3 people from your match against {opponent} at {venue}",
       "matchResultDisputeDecided": "{final, select, 1 {Final decision} other {A decision}} on the disputed result against {opponent}: {absentSide, select, us {your team was a no-show} them {{opponent} was a no-show} other {{scored, select, 1 {{ourScore} - {theirScore}} other {the match was played}}}}{final, select, 1 {} other {. Either team may appeal until {appealClosesAt}}}",
       "matchResultDisputeVoidDecided": "{final, select, 1 {Final decision} other {A decision}} on the disputed result against {opponent}: the match is void{final, select, 1 {} other {. Either team may appeal until {appealClosesAt}}}",
       "matchResultDisputeAppealed": "{byUs, select, 1 {Your team appealed} other {{opponent} appealed}} the decision on the result of the match at {venue}",
@@ -368,63 +401,55 @@
   },
   "Events": {
     "title": "Events",
-    "subtitle": "The club's matches and training sessions.",
-    "back": "← Events",
     "type": {
       "match": "Match",
       "training": "Training"
     },
-    "detailType": {
-      "match": "Match",
-      "training": "Training session"
-    },
     "locationUnknown": "Not set",
-    "matchFee": "Match fee: {amount} per player",
     "rsvpTitle": "Are you in?",
     "rsvpClosed": "RSVPs for this event are closed.",
-    "rsvpCounts": "{yes} in · {maybe} maybe · {no} out",
     "rsvpGroup": "Your RSVP",
     "rsvp": {
       "yes": "In",
       "maybe": "Maybe",
       "no": "Out"
     },
-    "responses": "Responses ({count})",
+    "responses": "Answers",
     "noResponses": "No responses yet.",
     "links": {
-      "details": "Details",
       "attendance": "Attendance",
       "voting": "MVP vote",
-      "payments": "Payments",
       "matchFee": "Match fee"
     },
     "list": {
-      "search": "Search events...",
+      "search": "Search events",
       "typePlaceholder": "Event type",
-      "allTypes": "All types",
-      "statusPlaceholder": "Status",
-      "allTime": "Any time",
+      "allTypes": "All",
       "upcoming": "Upcoming",
       "past": "Past",
-      "empty": "No events found."
+      "empty": "No events found.",
+      "morePast": "{count, plural, one {Show # more past event} other {Show # more past events}}",
+      "searchHint": "Name or place"
     },
     "form": {
       "title": "Create event",
       "eventTitle": "Title",
-      "eventTitlePlaceholder": "e.g. Friendly vs FC Ben Nghe",
+      "eventTitlePlaceholder": "e.g. Sunday friendly",
       "type": "Type",
-      "date": "Date",
-      "start": "Start",
-      "end": "End",
       "location": "Location",
       "locationPlaceholder": "Pitch or address",
       "season": "Season (optional)",
       "noSeason": "No season",
-      "fee": "Match fee per player (VND, matches only)",
+      "fee": "Fee per person (optional)",
       "feePlaceholder": "e.g. 100000",
       "submit": "Create event",
-      "submitting": "Creating..."
-    }
+      "time": "Start and end",
+      "where": "Place and costs",
+      "needTitle": "Please give this event a name.",
+      "needPlace": "Please write the name of the pitch or an address.",
+      "feeError": "Please write only the amount, for example 100000."
+    },
+    "until": "until {time}"
   },
   "Attendance": {
     "title": "Attendance",
@@ -435,14 +460,13 @@
       "absent": "Absent",
       "unexpected": "No-show"
     },
-    "counts": "{present} present · {absent} absent · {unexpected} no-show · {unmarked} not marked",
-    "rowGroup": "Attendance for {name}"
+    "rowGroup": "Attendance for {name}",
+    "unmarked": "Not marked",
+    "people": "Members"
   },
   "Voting": {
     "title": "MVP vote",
     "subtitle": "Pick the 3 best players after each match. Ballots are encrypted; teammates cannot see who you voted for.",
-    "noMatches": "No matches have been played yet.",
-    "back": "← MVP vote",
     "results": "Results ({count, plural, one {# ballot} other {# ballots}})",
     "noVotes": "No votes yet.",
     "points": "{total, plural, one {# point} other {# points}}",
@@ -452,18 +476,17 @@
     "announce": "Announce results",
     "form": {
       "title": "MVP vote",
-      "description": "Vote for the 3 best players of the match.",
-      "note": "Note: you cannot vote for yourself, and each player can be picked for one place only.",
+      "note": "You cannot pick yourself, and each player can take one place only.",
       "rank": {
         "first": "MVP 1st place",
         "second": "MVP 2nd place",
         "third": "MVP 3rd place"
       },
-      "rankPoints": "({points, plural, one {# point} other {# points}})",
-      "pickPlayer": "Pick a player *",
-      "pickPlaceholder": "Select player...",
+      "rankPoints": "{points, plural, one {# point} other {# points}}",
+      "pickPlayer": "Pick a player",
+      "pickPlaceholder": "Nobody chosen yet",
       "alreadyPicked": "(already picked)",
-      "reasonQuestion": "Why did you pick this player for {rank}? *",
+      "reasonQuestion": "Why did you pick this player?",
       "reasons": {
         "defending": "Solid defending (blocks, interceptions, clearances, duels) | Defender",
         "saves": "Outstanding saves | Goalkeeper",
@@ -472,16 +495,23 @@
         "playmaking": "Playmaking (created many chances, assists)",
         "scoring": "Main goal threat (scored the goals that won the game)"
       },
-      "other": "Other:",
+      "other": "Another reason",
       "otherPlaceholder": "Enter another reason...",
       "submit": "Submit vote",
       "confirmTitle": "Confirm your vote",
-      "confirmDescription": "Are you sure you want to submit this vote? You cannot change it afterwards.",
+      "confirmDescription": "You cannot change it afterwards.",
       "cancel": "Cancel",
-      "confirm": "Confirm & submit",
+      "confirm": "Send",
       "pickThree": "Pick all 3 players",
-      "distinct": "Each place must be a different player"
-    }
+      "distinct": "Each place must be a different player",
+      "rules": "Please note"
+    },
+    "latest": "Latest match",
+    "open": "Vote",
+    "earlier": "Earlier matches",
+    "played": "Matches played",
+    "how": "How to vote",
+    "places": "1st: {first}, 2nd: {second}, 3rd: {third}"
   },
   "Funds": {
     "title": "Club funds",
@@ -508,7 +538,7 @@
     },
     "tabs": {
       "overview": "Overview",
-      "monthly": "Monthly dues",
+      "monthly": "Monthly",
       "penalties": "Fines"
     },
     "money": {
@@ -519,7 +549,7 @@
       "type": "Type",
       "date": "Date",
       "category": "Category",
-      "categoryPlaceholder": "e.g. Pitch fee, water, shirts",
+      "categoryPlaceholder": "e.g. Pitch fee, water",
       "member": "Member (for income)",
       "noMember": "No member",
       "note": "Note",
@@ -538,7 +568,8 @@
       "titlePlaceholder": "e.g. Dues 12/2026",
       "perMember": "Per member (VND)",
       "dueDate": "Due date",
-      "submit": "Create a collection for the whole team"
+      "submit": "Create a collection for the whole team",
+      "open": "New collection"
     },
     "requests": {
       "status": {
@@ -546,7 +577,6 @@
         "paid": "Paid",
         "waived": "Waived"
       },
-      "paidCount": "{paid}/{total} paid",
       "progress": "Collection progress for {title}",
       "remind": "Remind {count, plural, one {# member} other {# members}} who have not paid",
       "markPaid": "Paid",
@@ -556,7 +586,6 @@
   "MatchPayments": {
     "title": "Match fees",
     "perPerson": "{fee} / person",
-    "summary": "{count} confirmed · {collected} collected",
     "status": {
       "pending": "Awaiting confirmation",
       "paid": "Confirmed",
@@ -573,11 +602,15 @@
     "formerMember": "Former member",
     "confirm": "Confirm",
     "reject": "Reject",
-    "rejectPrompt": "Reason for rejecting?"
+    "rejectPrompt": "Reason for rejecting?",
+    "reportTitle": "Report your payment",
+    "listTitle": "Reported payments",
+    "fee": "per person",
+    "collected": "{count, plural, one {collected from # player} other {collected from # players}}"
   },
   "Seasons": {
-    "title": "Seasons & standings",
-    "scoring": "Points = MVP points (1st/2nd/3rd = {first}/{second}/{third}) + attendance points (present = {present} ÷ {divisor}).",
+    "title": "Seasons",
+    "scoring": "MVP points (1st, 2nd and 3rd place get {first}, {second} and {third}) plus attendance points ({present} for each time present, divided by {divisor}).",
     "createTitle": "Create a season",
     "chooseSeason": "Choose a season",
     "all": "All",
@@ -595,14 +628,12 @@
       "start": "Start",
       "end": "End",
       "submit": "Create season"
-    }
+    },
+    "scoringTitle": "How points are counted",
+    "parts": "MVP {mvp}, present {present}, attendance {attendance}"
   },
   "Calendar": {
     "title": "Calendar",
-    "previousMonth": "Previous month",
-    "nextMonth": "Next month",
-    "match": "Match",
-    "training": "Training",
     "weekdays": {
       "mon": "Mon",
       "tue": "Tue",
@@ -612,12 +643,32 @@
       "sat": "Sat",
       "sun": "Sun"
     },
-    "cancelled": "Cancelled"
+    "previous": "Previous month",
+    "next": "Next month",
+    "today": "today",
+    "sheetTitle": "{month} {year}",
+    "typeLabel": "Date",
+    "typePlaceholder": "dd/mm/yyyy",
+    "typeError": "Please write the date like 02/01/2027.",
+    "rangeError": "Please choose a day from {from} to {to}.",
+    "dial": {
+      "half": "Half of the day",
+      "morning": "Morning",
+      "afternoon": "Afternoon and evening",
+      "start": "Start",
+      "end": "End",
+      "until": "until {time}",
+      "endValue": "{time}, {minutes} minutes",
+      "length": "Playing time",
+      "minutes": "{minutes} minutes",
+      "typeError": "Please write the time like 18:30.",
+      "lengthError": "A game lasts from 30 minutes to {hours} hours, so please choose another end."
+    },
+    "count": "{count, plural, one {# session} other {# sessions}}"
   },
   "Reports": {
     "attendance": {
       "title": "Attendance report",
-      "summary": "{events, plural, one {# event} other {# events}} · active club members",
       "empty": "No data yet.",
       "columns": {
         "member": "Member",
@@ -625,7 +676,9 @@
         "absent": "Absent",
         "unexpected": "No-show",
         "rate": "Rate"
-      }
+      },
+      "parts": "Present {present}, absent {absent}, no-show {unexpected}",
+      "unmarked": "Never marked"
     }
   },
   "Team": {
@@ -643,7 +696,6 @@
       "approveLeave": "Approve leaving",
       "revokeAdmin": "Remove admin rights",
       "grantAdmin": "Make admin",
-      "editLabel": "Edit {name}",
       "editTitle": "Edit member details",
       "name": "Full name",
       "position": "Position",
@@ -651,14 +703,15 @@
       "save": "Save",
       "removeLabel": "Remove {name} from the club",
       "confirmRemove": "Remove {name} from the club?",
-      "positionOwn": "Position chosen by the member: {position}"
+      "positionOwn": "Position chosen by the member: {position}",
+      "edit": "Edit details"
     },
     "list": {
       "title": "Members",
       "searchLabel": "Search members",
       "searchPlaceholder": "Search members...",
-      "pending": "Join requests",
-      "noMatch": "No member matches this search."
+      "noMatch": "No member matches this search.",
+      "waiting": "Waiting for you"
     },
     "add": {
       "title": "Add a new member",
@@ -672,22 +725,21 @@
     },
     "profile": {
       "back": "Members",
-      "roleAdmin": "Admin",
-      "roleMember": "Member",
-      "joined": "joined {date}",
       "position": "Position",
       "email": "Email",
-      "phone": "Phone"
+      "phone": "Phone",
+      "asking": "Wants to join the team.",
+      "leaving": "Wants to leave the team.",
+      "rights": "Role in the team"
     },
     "hero": {
       "findOpponent": "Find an opponent",
-      "addMember": "Add a member",
+      "addMember": "Add member",
       "admin": "You run this team.",
       "member": "You play for this team."
     },
     "stats": {
       "label": "The team in numbers",
-      "members": "{count, plural, one {member} other {members}}",
       "upcoming": "{count, plural, one {match coming up} other {matches coming up}}",
       "kept": "of matches kept"
     },
@@ -695,32 +747,29 @@
       "title": "Next match",
       "against": "Against {opponent}",
       "noOpponent": "Opponent to be confirmed",
-      "going": "{count, plural, =0 {Nobody has confirmed yet} other {# going}}",
-      "schedule": "Open my games",
-      "empty": "No match is agreed yet.",
       "mine": {
         "going": "You are going",
-        "pending": "You have not answered",
         "absent": "You are not coming"
-      }
+      },
+      "days": "{count, plural, one {In # day} other {In # days}}",
+      "hours": "{count, plural, one {In # hour} other {In # hours}}"
     },
     "attendance": {
-      "going": "Going",
+      "going": "Going to the next match",
       "pending": "Not answered",
       "absent": "Not coming"
-    }
+    },
+    "dock": "Team actions"
   },
   "Shell": {
     "roles": {
       "admin": "Admin",
       "member": "Member"
     },
-    "openMenu": "Open menu",
     "signOut": "Sign out",
     "switchClub": "Switch team",
     "selected": "Selected",
     "createOrJoin": "Create or join another team",
-    "menu": "Menu",
     "profile": "Profile",
     "language": {
       "label": "Language",
@@ -730,12 +779,12 @@
     "sections": {
       "home": "My page",
       "games": "Games",
-      "profile": "Profile",
+      "schedule": "Schedule",
+      "map": "Map",
       "teams": "Teams",
-      "venues": "Venues"
+      "card": "Card"
     },
     "tabs": {
-      "home": "My page",
       "gamesOpen": "Open games",
       "gamesMine": "My games",
       "profileCard": "Player card",
@@ -750,7 +799,9 @@
       "teamsSeasons": "Seasons",
       "teamsFunds": "Club funds",
       "teamsReports": "Reports",
-      "venues": "Find a venue"
+      "venues": "Find a venue",
+      "mapMine": "My map",
+      "mapMeet": "Meet halfway"
     },
     "actions": {
       "findGame": "Find a game",
@@ -758,26 +809,23 @@
       "editProfile": "Edit profile",
       "joinTeam": "Create or join a team",
       "newEvent": "New event",
-      "teamEvents": "Team events"
+      "teamEvents": "Team events",
+      "createGame": "Create a game"
     },
     "skipToContent": "Skip to content",
     "sectionsLabel": "Sections",
-    "tabsLabel": "{section}: pages",
     "accountMenu": "Account",
     "theme": {
       "label": "Theme",
       "dark": "Dark",
       "light": "Light",
       "system": "Same as device"
-    }
+    },
+    "morePages": "Other pages"
   },
   "Profile": {
     "title": "Personal details",
     "cardTitle": "Player card",
-    "noCardSubtitle": "Create your card to keep your reliability, level and strengths in one place.",
-    "visibilityPrivate": "Your card is private: only you can see it.",
-    "visibilityPublic": "Your card is public: anyone with its link sees your strengths, never your weak points.",
-    "levelNone": "No level yet: it appears after your first confirmed result.",
     "create": {
       "title": "Create your card",
       "displayName": "Name on the card",
@@ -788,23 +836,17 @@
     },
     "figure": {
       "title": "Your figure",
-      "hint": "Pick the one you like and change it any time. Only you see it.",
-      "done": "Back to profile",
+      "done": "Back to the card",
       "neutral": "The default figure, orange shirt",
-      "label": "Figure {number}, {kit, select, tomato {orange shirt} cream {cream shirt} sun {yellow shirt} lime {lime shirt} sky {blue shirt} pitch {green shirt} plum {purple shirt} other {black shirt}}{thing, select, ball {, ball} racket {, racket} paddle {, paddle} tea {, iced tea} other {}}"
+      "label": "Figure {number}, {kit, select, tomato {orange shirt} cream {cream shirt} sun {yellow shirt} lime {lime shirt} sky {blue shirt} pitch {green shirt} plum {purple shirt} other {black shirt}}{thing, select, ball {, ball} racket {, racket} paddle {, paddle} tea {, iced tea} other {}}",
+      "back": "Back to your details"
     },
     "card": {
       "sports": "Your sports",
       "add": "Add a sport",
-      "addHint": "The sport you choose is added to your card.",
       "back": "Back to the card",
       "remove": "Take {sport} off the card",
       "matches": "{sport, select, football {Football} futsal {Futsal} basketball {Basketball} volleyball {Volleyball} badminton {Badminton} tennis {Tennis} pickleball {Pickleball} table_tennis {Table tennis} other {Confirmed}} {count, plural, one {match} other {matches}}",
-      "attendance": "Present at {percent}% of accepted matches.",
-      "attendanceStreak": "Present at {percent}% of accepted matches, and at each of the last {streak}.",
-      "attendanceAll": "Present at all {count} accepted matches.",
-      "attendanceNone": "No confirmed match yet.",
-      "counting": "Matches are being counted by sport.",
       "medals": "Medals",
       "medalAll": "all sports",
       "medal": {
@@ -817,25 +859,15 @@
         "reliable25": "Reliable",
         "fairPlay20": "Fair play"
       },
-      "skills": "Skills",
-      "best": "Best skill",
-      "score": "{value} out of 5",
-      "missing": "{skills}: more ratings needed.",
-      "othersMissing": "The other skills need more ratings.",
-      "noScores": "Not enough ratings for a score yet. Players of the same match rate once it is confirmed.",
-      "closed": "Skill ratings and levels are not open for this sport yet.",
-      "closedFutsal": "Futsal has no skill ratings or level of its own yet. Ratings from futsal matches are part of the football card.",
-      "levelIs": "Level {band} out of 5",
-      "levelProvisional": "Level {band} out of 5, provisional",
-      "onlyYou": "Only you see it",
-      "levelShared": "The data of your public card includes this level",
-      "openPublic": "Open the public card"
+      "levelIs": "Level: {band}",
+      "levelProvisional": "Level: {band} (provisional)",
+      "openPublic": "Open the public card",
+      "level": "Level",
+      "whoSees": "Who can see the card"
     },
     "public": {
       "title": "Player card of {name}",
-      "matches": "{count, plural, one {Match played} other {Matches played}}",
-      "strength": "Strength",
-      "noStrengths": "Strengths are added once there are enough ratings."
+      "matches": "{count, plural, one {Match played} other {Matches played}}"
     },
     "info": {
       "photo": "Change photo",
@@ -845,58 +877,52 @@
       "about": "About you",
       "name": "Full name",
       "birthday": "Date of birth",
-      "day": "Day",
-      "month": "Month",
-      "year": "Year",
-      "monthName": "{month, select, 1 {January} 2 {February} 3 {March} 4 {April} 5 {May} 6 {June} 7 {July} 8 {August} 9 {September} 10 {October} 11 {November} other {December}}",
       "phone": "Phone number",
       "phoneNote": "You and the admins of teams you joined or asked to join can see this number.",
       "position": "Position",
-      "positionNote": "The position is on your card. Teammates in a team of that sport see it too.",
       "noPosition": "No position",
       "several": "Saved: {positions}. A new choice replaces them all.",
       "oldNote": "Earlier position note: {text}",
       "oldNoteRemove": "Delete this note",
       "figure": "Your figure",
-      "figureBody": "The figure on your card and your own pages. Only you see it.",
       "figureOpen": "Change figure",
       "save": "Save changes",
       "saving": "Saving...",
       "email": "Email: {email}",
-      "positionPrivate": "Only you see this position now.",
+      "positionPrivate": "For now only you see this position.",
       "positionShare": "Let teammates see this position",
-      "sports": "Sports"
+      "sports": "Sports",
+      "picture": "Your photo",
+      "changes": "Changes",
+      "birthdayFormat": "day/month/year",
+      "birthdayHint": "Just type the numbers, for example 05/09/1998 for 5 September.",
+      "birthdayWrong": "This date is not right yet. Type the day, month and year, for example 05/09/1998 for 5 September."
     }
   },
   "Dashboard": {
     "title": "Overview",
-    "greeting": "Hi {name}.",
     "balance": "Fund balance",
-    "activeMembers": "Active members",
-    "upcomingEvents": "Upcoming events",
-    "nextEvent": "Next: {date}",
     "youOwe": "You owe",
-    "dueCount": "{count, plural, one {# item} other {# items}}",
-    "noDues": "Nothing left to pay",
     "recentAttendance": "Attendance at recent sessions",
     "noPastEvents": "No sessions have taken place yet.",
     "attendanceChartLabel": "Players present per session",
     "upcoming": "Coming up",
     "noSchedule": "Nothing scheduled yet.",
-    "createEvent": "Create an event",
-    "recentTransactions": "Recent transactions",
     "noTransactions": "No transactions yet.",
     "expense": "Expense",
-    "income": "Income"
+    "income": "Income",
+    "openDues": "See what you owe"
   },
   "Onboarding": {
     "title": "Your team",
-    "intro": "One team per sport; you can add more any time.",
+    "intro": "You can have a team for each sport, and add another whenever you like.",
     "options": {
       "player": "Find my team",
       "playerHint": "It is already here: look up its name and ask to join.",
       "manager": "Bring my team here",
-      "managerHint": "Set it up, then invite everyone. You will be its admin."
+      "managerHint": "Set it up, then invite everyone. You will be its admin.",
+      "joinSay": "When you ask to join, the team’s admin looks at it and replies.",
+      "createSay": "Your team gets its own page, and you can invite everyone right after."
     },
     "create": {
       "name": "Club name",
@@ -945,14 +971,20 @@
     "title": "Player card",
     "consent": {
       "title": "Your player card",
-      "intro": "Your card shows how reliable you are and, where it is a strength, how you play. Please read what we do with your data before you create it.",
-      "dataCollected": "We record the matches your captains confirmed you played, missed or cancelled late, fair-play reports that were upheld, your match results, and the 1 to 5 ratings other players give you after a match.",
-      "ratings": "Ratings are personal data. The people who rate you stay anonymous: you see averages only once at least 3 people rated you, and weak attributes are never shown publicly.",
+      "intro": "Your card shows how reliable you are and which strengths people saw in you. Please read what we do with your data before you create it.",
+      "dataCollected": "We record the matches you played, missed or cancelled late, fair-play reports that were upheld, your match results, the strengths people you played with choose for you, and the card picture if you add one.",
+      "ratings": "Chosen strengths are personal data. The people who choose stay anonymous: the card has a score only once at least 3 people chose, and nobody can choose a weakness.",
       "visibility": "Your card is private. Only you decide whether to share it, and you can hide it again at any time.",
-      "rights": "You can download your data or delete your card at any time. When you delete it, the ratings you gave others remain only as anonymous totals.",
+      "rights": "You can download your data or delete your card at any time. When you delete it, the card picture is deleted and the strengths you chose for others remain only as anonymous totals.",
       "legalBasis": "We process this data with your consent, under the Personal Data Protection Law and Decree 13/2023/ND-CP.",
       "accept": "I agree, create my card",
-      "version": "Terms version {version}"
+      "version": "Terms version {version}",
+      "short": {
+        "data": "The card keeps your matches and results, no-shows and late cancellations, fair-play reports, chosen strengths and the card picture.",
+        "private": "Only you see the card until you want to share it.",
+        "rights": "This data is used only with your consent, and you can download it or delete the card at any time."
+      },
+      "whole": "Read the whole notice"
     },
     "visibility": {
       "private": "Private",
@@ -1003,7 +1035,7 @@
       "punctualStreak": "On time for {count, plural, one {# match} other {# matches}} in a row"
     },
     "level": {
-      "band": "Level {band}",
+      "band": "{band} level",
       "provisional": "Provisional: a few more confirmed results are needed",
       "private": "Only you can see your level"
     },
@@ -1048,19 +1080,6 @@
       "dispute": "Dispute their roster",
       "autoConfirm": "Confirms itself on {date} unless disputed"
     },
-    "ratings": {
-      "title": "Rate players",
-      "closesAt": "Open until {date}",
-      "opponentsLeft": "{count, plural, =0 {No opponents left to rate} one {# opponent left to rate} other {# opponents left to rate}}",
-      "anonymous": "Your rating is anonymous to the player you rate.",
-      "teammates": "Rate your teammates",
-      "scale": "From 1 to 5, 5 is best. Leave out what you are not sure about.",
-      "teammatesLeft": "{count, plural, =0 {No teammates left to rate} one {# teammate left to rate} other {# teammates left to rate}}",
-      "skip": "Skip",
-      "save": "Save rating",
-      "saveFor": "Save rating for {name}",
-      "closed": "Ratings for this match are closed."
-    },
     "conduct": {
       "reasons": {
         "violent_conduct": "Violent conduct",
@@ -1079,7 +1098,7 @@
     "data": {
       "export": "Download my data",
       "deleteTitle": "Delete my card",
-      "deleteBody": "Your card, your numbers and the ratings you received are deleted. Ratings you gave others remain only as anonymous totals. This cannot be undone.",
+      "deleteBody": "Your card, its picture and the strengths you received are deleted. Strengths you chose for others remain only as anonymous totals. This cannot be undone.",
       "deleteConfirm": "Delete my card"
     }
   },
@@ -1296,7 +1315,7 @@
       "noFailures": "No failed runs in the last 7 days.",
       "recent": "Latest runs",
       "coverage": "Coverage by province",
-      "coverageAsOf": "Refreshed {at}: {venues} venues.",
+      "coverageAsOf": "Refreshed at {at}: {venues} venues.",
       "coverageNever": "The coverage report has not been built yet.",
       "sports": "Coverage by sport",
       "sportsByProvince": "Venues by province and sport",
@@ -1342,7 +1361,7 @@
     },
     "run": {
       "title": "{source} in {area}",
-      "started": "Started {at} ({trigger})",
+      "started": "Started at {at} ({trigger})",
       "mode": "Mode",
       "stopReason": "Stop reason",
       "finished": "Finished",
@@ -1544,7 +1563,6 @@
   },
   "Home": {
     "nextMatch": "Next match",
-    "nextMatchEmpty": "You have no match coming up.",
     "next": {
       "versus": "{home} vs {away}",
       "pending": "You have not answered yet",
@@ -1554,85 +1572,50 @@
       "decline": "Can't make it",
       "absent": "Marked absent",
       "undo": "Undo",
-      "youGo": "You're going"
+      "youGo": "You're going",
+      "none": "No game coming up"
     },
     "week": {
       "title": "This week",
-      "today": "Today",
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening",
+      "find": "Find a game: {when}",
       "organising": "You host",
       "unanswered": "Not answered",
-      "free": "Free",
-      "freeDay": "{date}: nothing scheduled. Find a game that day",
-      "several": "{count} plans"
+      "allDay": "All day"
     },
     "hero": {
-      "against": "{day} against {opponent}",
-      "game": "{day}: {title}",
-      "thisWeekday": "This {weekday}",
-      "onDate": "{weekday} {date}",
-      "with": "{time} at <venue></venue>, with {team}",
-      "hosted": "{time} at <venue></venue>, hosted by {host}",
+      "against": "Game vs {opponent}",
       "going": "{count} going",
       "goingOf": "{count}/{size} going",
-      "you": "You"
+      "youAnd": "{count, plural, =0 {Only you so far} one {You and # other} other {You and # others}}"
     },
-    "weekday": {
-      "mon": "Monday",
-      "tue": "Tuesday",
-      "wed": "Wednesday",
-      "thu": "Thursday",
-      "fri": "Friday",
-      "sat": "Saturday",
-      "sun": "Sunday"
-    },
-    "greeting": "Hi {name}",
-    "greetingNext": "Hi {name}, <time></time> to kick-off",
     "needs": {
       "title": "Waiting for you",
-      "offer": "There is a place for you. Please confirm.",
-      "offerUntil": "A place is yours, kept until {time}",
-      "confirm": "Confirm",
-      "match": "Are you going to the match against {title}?",
-      "event": "Are you joining {title}?",
       "answer": "Answer",
       "going": "I'm going",
       "absent": "Can't",
       "requests": "{count, plural, one {# player asks to join} other {# players ask to join}}",
       "review": "Review",
-      "rateTitle": "How did your teammates play?",
-      "against": "Against {opponent}, {date}",
-      "rate": "Rate them"
-    },
-    "me": {
-      "label": "About you",
-      "card": "Player card",
-      "create": "Create your player card",
-      "noCard": "Choose your position. Your level comes from match results.",
-      "won": "Last match: won",
-      "drew": "Last match: a draw",
-      "lost": "Last match: not this time",
-      "teams": "{ours} against {theirs}, {date}",
-      "streak": "{count, plural, =1 {You showed up for your last match} other {# matches in a row without missing}}",
-      "next": "{day} makes it {count}.",
-      "keep": "The next match makes it {count}."
-    },
-    "teams": {
-      "title": "My teams",
-      "against": "against {opponent}",
-      "noMatch": "No match coming up",
-      "posts": "{count, plural, one {# team is looking for an opponent this week} other {# teams are looking for an opponent this week}}",
-      "manyPosts": "More than {count} teams are looking for an opponent this week",
-      "all": "All {count} teams"
+      "rateTitle": "Your teammates’ strengths",
+      "rate": "Choose strengths"
     },
     "suggested": {
       "title": "Games for you",
-      "lead": "Games with a place left this week.",
-      "all": "All games",
+      "others": "Other games",
+      "all": "{count, plural, one {See the only game} other {See all # games}}",
+      "allOpen": "All games",
       "sport": "Favourite sport",
       "none": "No game has a place left this week.",
-      "invite": "Pick a sport and an area to get closer suggestions.",
-      "inviteCta": "Choose now",
+      "choose": "Choose sports and area",
       "change": "Change sports and how you play"
+    },
+    "until": {
+      "days": "in {count} days",
+      "tomorrow": "Tomorrow",
+      "hours": "in {count, plural, one {# hour} other {# hours}}",
+      "minutes": "in {count, plural, one {# minute} other {# minutes}}"
     }
   },
   "Games": {
@@ -1656,8 +1639,7 @@
     },
     "empty": "No open games in the next 14 days.",
     "emptyTeam": "New games appear here when a team posts one.",
-    "mineTitle": "My games",
-    "mineEmpty": "Nothing on your schedule in the next 30 days.",
+    "mineTitle": "My schedule",
     "versus": "Game vs {opponent}",
     "awaitingOpponent": "Game, waiting for an opponent",
     "matchStatus": {
@@ -1680,9 +1662,64 @@
     "emptyOpenOne": "Open a game, and players near you will see it.",
     "subtitleTeam": "Matches looking for an opponent that {team} can take.",
     "emptyBody": "New games appear here when someone posts one.",
-    "mineHeadline": "{count, plural, =0 {Nothing on in the next {days} days} one {# game in the next {days} days} other {# games in the next {days} days}}",
-    "mineLater": "Later",
-    "wholeMonth": "Whole month"
+    "answer": {
+      "yes": "Join",
+      "no": "Not going",
+      "open": "Answer"
+    },
+    "schedule": {
+      "dayTitle": "{weekday} {day}",
+      "findOn": "Find a game on {date}",
+      "row": {
+        "gameOf": "{host}'s game",
+        "versus": "{club} v {opponent}",
+        "noOpponent": "{club} is looking for an opponent",
+        "kinds": {
+          "team_match": "Team against team",
+          "singles": "Singles",
+          "doubles": "Doubles",
+          "open_session": "Open session",
+          "fill_in": "A team short of players"
+        },
+        "match": "A match between two teams",
+        "event": {
+          "training": "Training with {club}",
+          "match": "A match with {club}"
+        },
+        "until": "{place}, until {time}",
+        "noVenue": "Place not settled yet"
+      },
+      "state": {
+        "answer": "The team is waiting for your answer",
+        "offer": "A place is kept for you, please confirm",
+        "place": "You have a place",
+        "own": "You opened this game",
+        "maybe": "You said maybe",
+        "late": "Answers are closed",
+        "away": "You said you cannot come",
+        "requested": "Waiting for the organiser to accept you",
+        "waitlisted": "You are on the waitlist",
+        "opponent": "Waiting for a team to accept",
+        "settled": "The match is settled",
+        "owed": "You have not paid {amount} yet",
+        "cancelled": "Cancelled",
+        "pending": "Not settled yet, waiting for an answer"
+      },
+      "tiles": {
+        "games": "{count, plural, one {game} other {games}}",
+        "sports": "{count, plural, one {sport} other {sports}}",
+        "waiting": "waiting"
+      },
+      "upcoming": "Coming up",
+      "empty": "No games this month.",
+      "freeDay": "No games that day."
+    }
+  },
+  "GameParts": {
+    "waiting": "Waiting for you",
+    "confirm": "Confirm",
+    "heldUntil": "Held until {time}",
+    "several": "{count, plural, one {# game} other {# games}}"
   },
   "Match": {
     "formats": {
@@ -1702,8 +1739,8 @@
     "label": "{title}, {when}",
     "venueTbc": "Venue to be confirmed",
     "venueTrust": {
-      "verified": "Verified venue",
-      "multiSource": "Venue confirmed by several sources",
+      "verified": "This venue has been checked",
+      "multiSource": "Several sources give the same place for this venue",
       "possiblyClosed": "Venue may have closed"
     },
     "distance": "{distance} away",
@@ -1769,7 +1806,7 @@
       "places": "{taken} of {capacity} places taken",
       "people": "players",
       "teams": "teams",
-      "last": "Complete the team",
+      "last": "Join",
       "accept": "Take the match",
       "open": "Looking for a team",
       "level": {
@@ -1778,17 +1815,19 @@
         "stronger": "Stronger",
         "easier": "Easier",
         "any": "Anyone",
-        "range": "{min}–{max}",
-        "phrase": "level {level}",
-        "one": "level {min} of 5",
-        "span": "levels {min} to {max} of 5",
+        "range": "{min} to {max}",
+        "phrase": "{level} level",
+        "one": "the {min} level",
+        "span": "the {min} to {max} levels",
         "say": {
           "fits": "Fits you: {scale}",
-          "stronger": "{gap, plural, one {# level} other {# levels}} above yours: {scale}",
-          "easier": "{gap, plural, one {# level} other {# levels}} below yours: {scale}",
+          "stronger": "Above your level: {scale}",
+          "easier": "Below your level: {scale}",
           "any": "Anyone can play",
           "range": "{scale}"
-        }
+        },
+        "from": "From level",
+        "to": "To level"
       },
       "wanted": "Wanted",
       "host": {
@@ -1796,13 +1835,52 @@
         "onTime": "{percent}% on time",
         "neverCancelled": "Never cancelled"
       },
-      "awayFrom": "km from {area}"
+      "awayFrom": "km from {area}",
+      "when": "{day}, {minutes} minutes",
+      "levelFits": "These levels suit you.",
+      "levelStronger": "This game is above your current level.",
+      "levelEasier": "This game is below your current level.",
+      "say": {
+        "fill_in": "{joined, plural, =0 {The team is looking for {wanted}.} one {One player is in, and the team is looking for {wanted}.} other {# players are in, and the team is looking for {wanted}.}}",
+        "open": "{joined, plural, =0 {The game is waiting for its first players and has {left, plural, one {one place} other {# places}}.} one {One player is in, and the game is waiting for {left, plural, one {one more} other {# more}}.} other {# players are in, and the game is waiting for {left, plural, one {one more} other {# more}}.}}",
+        "full": "The game is full, but you can still join the waitlist.",
+        "locked": "The host has locked the line-up, so nobody else can join.",
+        "cancelled": "This game was cancelled and will not be played.",
+        "team": "{host} is waiting for a team to take this match.",
+        "teamFull": "{host} has found a team for this match."
+      },
+      "positionCount": "{count, plural, one {a {position}} other {# {position}s}}"
     },
-    "distanceFrom": "{distance} from {area}"
+    "distanceFrom": "{distance} from {area}",
+    "levels": {
+      "1": "New",
+      "2": "Casual",
+      "3": "Regular",
+      "4": "Strong",
+      "5": "Competitive"
+    },
+    "levelHints": {
+      "1": "Just started, still learning the rules.",
+      "2": "Knows the game and plays for fun.",
+      "3": "Plays every week and is fairly steady.",
+      "4": "Plays hard and keeps a high pace all game.",
+      "5": "Often plays in tournaments."
+    },
+    "seat": {
+      "taken": "Taken",
+      "open": "Free",
+      "count": "{taken} taken, {left} free",
+      "rival": "The other team",
+      "rivalOpen": "Looking for a team"
+    },
+    "steps": {
+      "label": "Steps",
+      "done": "{name}, done, press to look at it again",
+      "of": "Step {step} of {total}"
+    }
   },
   "Teams": {
     "title": "My teams",
-    "subtitle": "The teams you play for. Open one to manage its schedule, members and funds.",
     "listTitle": "Teams",
     "active": "Selected",
     "open": "Open {team}",
@@ -1816,11 +1894,11 @@
   },
   "Venues": {
     "title": "Find a venue",
-    "subtitle": "Venues near you, and how sure we are about each one.",
     "query": "Venue name",
     "queryPlaceholder": "For example: Chao Lua",
     "useLocation": "Use my location",
     "locating": "Finding you...",
+    "loading": "Looking for venues...",
     "locationDenied": "We could not get your location. Allow location access and try again.",
     "search": "Search",
     "needLocationTitle": "Share your location to see venues near you",
@@ -1828,18 +1906,17 @@
     "results": "Near you",
     "count": "{count, plural, =0 {No venues} one {# venue} other {# venues}} within {km} km",
     "empty": "No venues found near you.",
-    "emptyBody": "Try a shorter name, or search without a name.",
-    "distance": "{km} km",
+    "emptyBody": "A shorter name may help you find the venue, or leave the name empty to see every venue nearby.",
     "priceFrom": "From {amount}",
     "perHour": "per hour",
     "perMatch": "per match",
     "lastVerified": "Checked {date}",
     "status": {
-      "verified": "Verified",
-      "multi_source": "Several sources agree",
-      "unverified": "Not verified yet",
-      "possibly_closed": "May have closed",
-      "owner_claimed": "Run by its owner"
+      "verified": "This venue has been checked, so you can safely plan to meet here.",
+      "multi_source": "Several sources give the same place for this venue, so it should be easy to find.",
+      "unverified": "Nobody has checked this venue yet, so ask before you bring everyone here.",
+      "possibly_closed": "This venue may have closed, so ask before you set out.",
+      "owner_claimed": "The owner of the venue keeps this information up to date."
     },
     "pitch": {
       "5": "5-a-side",
@@ -1854,6 +1931,7 @@
     "light": "Light theme",
     "dark": "Dark theme",
     "sections": {
+      "parts": "Parts of a page",
       "people": "Games for players",
       "team": "Team matches (captains)",
       "states": "States",
@@ -1871,25 +1949,30 @@
       "scenes": "Scenes",
       "plays": "Sign-in banner",
       "icons": "Icons"
+    },
+    "parts": {
+      "panel": "Panel",
+      "stats": "Numbers",
+      "attention": "Needs an answer",
+      "past": "Over or called off",
+      "switch": "Switch",
+      "dock": "Dock",
+      "field": "Field",
+      "level": "Levels",
+      "status": "Status",
+      "choice": "Choice",
+      "court": "Game card",
+      "row": "Game row",
+      "month": "Month sheet",
+      "steps": "Steps",
+      "dial": "Playing time",
+      "alone": "A card alone on its screen"
     }
   },
   "GameDetail": {
     "metaTitle": "Game",
     "back": "All open games",
-    "subtitle": "{organiser} runs it.",
-    "organiserSubtitle": "You organise this game.",
-    "note": "From the organiser",
-    "joinModeLabel": "Joining",
-    "joinMode": {
-      "instant": "Instant: first come, first served",
-      "request": "The organiser accepts each player"
-    },
-    "leaveLabel": "Leaving",
-    "leaveAnytime": "Free until kick-off",
-    "leaveBefore": "Free until {time}",
     "placesValue": "{taken} of {capacity} taken",
-    "waitlistLabel": "Waitlist",
-    "waitlistValue": "{count, plural, =0 {Nobody waiting} one {# waiting} other {# waiting}}",
     "priceLabel": "Price per player",
     "priceFree": "Free",
     "actions": {
@@ -1908,13 +1991,14 @@
       "instantMode": "Let players join at once",
       "cancel": "Cancel the game",
       "cancelConfirm": "Yes, cancel it",
-      "copyLink": "Copy the invite link",
       "accept": "Accept",
       "decline": "Decline",
       "markPaid": "Paid",
       "markUnpaid": "Not paid",
       "noShow": "No-show",
-      "remove": "Remove"
+      "remove": "Remove",
+      "share": "Share the game",
+      "findGame": "Find another game"
     },
     "lateWarning": "The leave cut-off has passed: leaving now counts as a late leave on your reliability record.",
     "ended": {
@@ -1924,29 +2008,22 @@
       "lapsed": "Your place was not confirmed in time and went to the next in line.",
       "no_show": "The organiser marked you as a no-show."
     },
-    "closed": {
-      "cancelled": "This game was cancelled.",
-      "started": "This game has started.",
-      "locked": "The organiser locked the line-up: no new players."
-    },
-    "requestHint": "The organiser accepts each player. You will hear back here and in your notifications.",
-    "fullHint": "{count, plural, =0 {The game is full. Join the waitlist: if a place opens up, it is offered to you first.} other {The game is full and # are waiting. If a place opens up, it is offered in waitlist order.}}",
     "organiserNotPlaying": "You organise this game without a place in it.",
     "mine": {
       "offered": "A place opened up for you.",
       "offeredBy": "Confirm it by {time}, or it goes to the next in line.",
-      "waitlistedHint": "When a place opens up, you get a notification and a short time to confirm it.",
-      "requested": "Waiting for the organiser to accept you."
+      "waitlistedHint": "When a place opens up, you get a notification and a short time to confirm it."
     },
     "myPlace": "Your place",
-    "paid": "Paid {amount} on {time}.",
+    "paid": "Paid {amount} at {time}.",
     "qrLabel": "VietQR code to pay {amount} to the organiser",
     "pay": {
       "amount": "To pay the organiser",
       "to": "Account",
       "reference": "Transfer content",
-      "auto": "Scan with your banking app. Your payment is matched automatically when the reference is in the transfer.",
-      "manual": "Scan with your banking app. The organiser marks your place paid when the money arrives."
+      "copy": "Copy",
+      "copyLabel": "Copy the transfer note",
+      "copied": "Copied"
     },
     "organiser": "Organiser tools",
     "cancelWarning": "{count, plural, =0 {Cancel this game?} one {Cancel this game? The # player in it is told at once.} other {Cancel this game? The # players in it are told at once.}}",
@@ -1955,9 +2032,8 @@
     "keepPlace": "Keep my place",
     "keepGame": "Keep the game",
     "position": "Position",
-    "positionLeft": "{position}: {count, plural, one {# place left} other {# places left}}",
     "lineUp": "Line-up",
-    "requests": "{count, plural, one {# request to answer} other {# requests to answer}}",
+    "requests": "Requests to join",
     "aria": {
       "accept": "Accept {name}",
       "decline": "Decline {name}",
@@ -2005,43 +2081,17 @@
       "played": "Game played"
     },
     "youTag": "You",
-    "ticketLabel": "Your ticket",
     "boardLabel": "Game board",
     "boardRequests": "Requests",
-    "hero": {
-      "where": "{time} {day}, <venue></venue>.",
-      "what": "{sport}, {format}, {level}."
-    },
     "directions": "Directions",
     "before": "Before you go",
-    "addressLabel": "Address",
     "hostSays": "{host} says",
     "mapLabel": "Map around {venue}",
-    "lineUpCount": "{count, plural, =0 {Nobody in yet, {capacity} places} other {# of {capacity} are in}}",
-    "freePlaces": "{count, plural, one {# place still free} other {# places still free}}",
-    "couldBeYou": "One could be yours",
-    "hostLabel": "Host",
-    "hostRecord": {
-      "rate": "{percent}% of {hosted} hosted games went ahead",
-      "never_cancelled": "Never cancelled one of {hosted} hosted games",
-      "new": "New host: a record shows after 3 hosted games"
-    },
-    "timeLabel": "Time",
-    "timeValue": "{start} to {end}, {day}",
-    "levelLabel": "Level",
-    "formerPlayer": "Former player"
+    "formerPlayer": "Former player",
+    "people": "People in the game",
+    "dock": "Main action"
   },
   "GameForm": {
-    "title": "Open a game",
-    "back": "All open games",
-    "sections": {
-      "where": "When and where",
-      "places": "How many players do you need?",
-      "who": "Who can play?",
-      "money": "What does each player pay?",
-      "words": "A word to the players",
-      "rules": "Joining and leaving"
-    },
     "sport": "Sport",
     "format": "Kind of game",
     "formatHint": {
@@ -2049,24 +2099,12 @@
       "fill_in": "Your team is short of players."
     },
     "byPosition": "Ask for positions",
-    "positions": "Players needed per position",
-    "positionsHint": "The places add up from these numbers.",
-    "positionNames": {
-      "gk": "Goalkeepers",
-      "df": "Defenders",
-      "mf": "Midfielders",
-      "fw": "Forwards"
-    },
+    "positions": "Positions you need",
+    "positionsHint": "Press a shirt to add a player, or the minus to take one away.",
     "capacity": "Places",
-    "capacityHint": "Players you need, not counting yourself unless you play.",
+    "capacityHint": "This is everybody in the game, and if you play too you take one of the places.",
     "venueName": "Venue",
     "venueAddress": "Address (optional)",
-    "date": "Date",
-    "startTime": "Starts",
-    "endTime": "Ends",
-    "levelMin": "Level from",
-    "levelMax": "Level to",
-    "band": "Level {band}",
     "genderMix": "Players",
     "gender": {
       "any": "Anyone",
@@ -2092,10 +2130,8 @@
       "unlisted": "Only people with the link"
     },
     "forClub": "Post it for {club}",
-    "price": "Price per player (VND)",
-    "priceHint": "Each player pays you directly by bank transfer. 0 for a free game.",
+    "price": "Each player pays",
     "account": "Your bank account",
-    "accountHint": "Players pay into this account by VietQR. We never hold the money.",
     "bankBin": "Bank code",
     "bankBinHint": "The 6-digit VietQR code of your bank, for example 970436.",
     "accountNumber": "Account number",
@@ -2103,21 +2139,91 @@
     "note": "Note for players (optional)",
     "submit": "Open the game",
     "creating": "Opening...",
-    "pickSport": "What do you want to play?",
     "level": "Level",
-    "levels": {
-      "any": "Anyone",
-      "mine": "My level",
-      "strong": "Good players",
-      "custom": "Choose levels"
-    },
-    "bandUp": "Level {band} and up",
     "fewer": "Fewer: {what}",
     "more": "More: {what}",
     "hours": "hours",
-    "noteHint": "It becomes the title of your game.",
-    "rulesHint": "Who gets a place, until when a player may leave, who can find the game.",
-    "preview": "What others will see"
+    "preview": "What others will see",
+    "pageTitle": "Open a game",
+    "title": {
+      "sport": "What do you want to play?",
+      "when": "When do you play?",
+      "where": "Where do you meet?",
+      "who": "Who do you still need?",
+      "review": "Your game is ready"
+    },
+    "say": {
+      "sport": "Choose the sport first, and {brand} suggests how long to play.",
+      "when": "A ball on a day means you already have a game then.",
+      "where": "Venues near you that suit this sport come first.",
+      "who": "When the places and the cost are clear, people find it easier to join.",
+      "review": "This is the card everybody will see, so have one more look before you open the game."
+    },
+    "steps": {
+      "sport": "Sport",
+      "when": "Date and time",
+      "where": "Venue",
+      "who": "Players",
+      "review": "Review"
+    },
+    "next": "Next: {step}",
+    "toReview": "Review the game",
+    "backToReview": "Back to the review",
+    "previous": "Back",
+    "close": "Close and go to the games",
+    "dock": "Go on",
+    "leave": {
+      "title": "Leave now?",
+      "say": "This game is not open yet, so what you have chosen will not be kept.",
+      "stay": "Stay and finish",
+      "go": "Leave"
+    },
+    "soon": "Soon",
+    "time": "Playing time",
+    "timeHint": "Drag the ball to the start, then drag the other end to when it finishes.",
+    "busy": "{count, plural, one {# game: {what}} other {# games: {what}}}",
+    "clash": "You already have a {sport} game at {time} that day, so the two would overlap.",
+    "venueSearch": "Name of the venue",
+    "venuesNear": "Venues near you",
+    "venuesNone": "No venue around here has this name, but you can still use the name you wrote.",
+    "venuesFailed": "The list of venues did not load, but you can still write the name yourself.",
+    "bookFirst": "Remember to book the venue first, because {brand} does not hold it for you.",
+    "positionCount": "{name}: {count}",
+    "levelHint": "Drag the two ends to choose the levels that suit the game.",
+    "levelSay": "This game suits {levels}.",
+    "money": "Cost",
+    "moneyHint": "Each player pays you directly by bank transfer.",
+    "currency": "VND",
+    "priceSay": "Each player will pay {amount}.",
+    "priceNone": "Leave this empty for a free game.",
+    "accountKnown": "The money goes to the account you saved, which ends in {last}.",
+    "bankHint": "This account is used to make a QR code for the players, and the money goes straight to you, never through {brand}.",
+    "rules": "Joining and leaving",
+    "rulesHint": "This decides who gets a place, until when a player may leave, and who can find the game.",
+    "answers": "What you chose",
+    "edit": "Edit",
+    "editWhat": "Edit: {what}",
+    "putRight": "Put it right",
+    "review": {
+      "sport": "Sport and kind of game",
+      "time": "{day}, from {from} to {to}",
+      "who": "{count, plural, one {# free place} other {# free places}}, {levels}",
+      "price": "{amount} per player",
+      "free": "Free"
+    },
+    "noteHint": "This note becomes the title of your game, so one short line is enough.",
+    "after": "Once it is open you can still change how players join, lock the line-up or cancel, on the game's own page.",
+    "errors": {
+      "past": "This time has passed, so please choose a later one.",
+      "venue": "Please write the venue, so that everybody knows where to go.",
+      "positions": "Please choose at least one position you need.",
+      "capacity": "A game has {min} to {max} places, so please choose another number.",
+      "price": "A player pays {amount} at most, so please write another amount.",
+      "bin": "A bank code has 6 digits, so please check it.",
+      "number": "An account number has 4 to 19 characters, so please check it.",
+      "name": "Please write the account holder's name as on the card."
+    },
+    "levelAny": "Anyone can play this game."
   },
   "GamesMap": {
     "mapLabel": "Map of open games. The list of games is next to it.",
@@ -2127,7 +2233,6 @@
     "searching": "Searching...",
     "zoomInToSearch": "Zoom in to see games",
     "loadMore": "Show more games",
-    "unplaced": "{count, plural, one {# game has no place on the map: it is listed at the end} other {# games have no place on the map: they are listed at the end}}",
     "error": "Could not load games. Check your connection and try again.",
     "retry": "Try again",
     "mapUnavailable": "The map could not load. The list still works.",
@@ -2155,12 +2260,14 @@
     },
     "sports": {
       "label": "Sport",
-      "all": "All"
+      "all": "All",
+      "more": "More sports"
     },
     "days": {
       "label": "Day",
       "all": "14 days",
-      "today": "Today"
+      "today": "Today",
+      "now": "Today"
     },
     "controls": {
       "label": "Map controls",
@@ -2181,19 +2288,16 @@
       "collapse": "Show more of the map"
     },
     "empty": {
-      "title": "No open games in this area",
       "titleDay": "No open games here on {day}",
       "zoomOut": "Zoom out",
       "allDays": "Show all 14 days",
-      "allSports": "Show all sports",
-      "body": "Games appear here as soon as a team posts one."
+      "allSports": "Show all sports"
     },
     "when": {
       "today": "Today",
       "tonight": "Tonight",
       "tomorrow": "Tomorrow"
     },
-    "more": "Showing the soonest 50 games here. Zoom in to see the rest.",
     "elsewhere": "Not on the map",
     "cluster": {
       "label": "{count, plural, one {# game} other {# games}} at {places} places",
@@ -2203,8 +2307,8 @@
       "moreShort": "More"
     },
     "header": {
-      "count": "{count, plural, =0 {No games here} one {#{plus} game in this area} other {#{plus} games in this area}}",
-      "short": "{count, plural, =0 {No games here} one {#{plus} game here} other {#{plus} games here}}"
+      "near": "{count, plural, =0 {No games near you} one {#{plus} game near you} other {#{plus} games near you}}",
+      "here": "{count, plural, =0 {No games here} one {#{plus} game here} other {#{plus} games here}}"
     },
     "filters": {
       "open": "Filters",
@@ -2212,41 +2316,22 @@
       "close": "Close filters",
       "active": "{count, plural, one {# filter on} other {# filters on}}"
     },
-    "peek": {
-      "soonest": "Soonest",
-      "nearest": "Nearest to you",
-      "none": "No games in this area. Drag or zoom out the map to find more.",
-      "open": "Open in the list"
-    },
     "deck": {
-      "hint": "Pick a sport to turn over its games one by one.",
       "games": "{count, plural, one {# game} other {# games}}",
       "gamesAtLeast": "{count}+ games",
       "capped": "The map counts the first {count} places here. Zoom in to see them all.",
-      "times": "Kick-off times",
-      "you": "You",
-      "load": "More times",
       "loading": "Loading...",
       "loadFailed": "Could not load more. Try again.",
-      "noScript": "Games, soonest first",
-      "band": "{count, plural, one {#{plus} game} other {#{plus} games}}",
-      "bandFrom": "{count, plural, one {#{plus} game, {time}} other {#{plus} games, soonest {time}}}",
-      "railGame": "{time}, {host}'s game, {taken} of {capacity} places taken",
-      "railTeam": "{time}, {host} is looking for a team",
-      "cards": "Games, one card each"
-    },
-    "place": {
-      "back": "Back",
-      "summary": "{count, plural, one {#{plus} game here} other {#{plus} games, each with its own host}}"
+      "noScript": "Games, soonest first"
     },
     "whole": "Whole area",
     "level": {
-      "1": "New to it",
-      "2": "For fun",
+      "1": "New",
+      "2": "Casual",
       "3": "Regular",
       "4": "Strong",
-      "only": "Only games that suit “{level}”.",
-      "all": "Show every level"
+      "all": "Show every level",
+      "label": "Level"
     },
     "area": {
       "short": {
@@ -2257,21 +2342,17 @@
         "commune": "{name} commune",
         "special_zone": "{name} special zone"
       },
-      "summary": "{count, plural, =0 {No games yet} one {#{plus} game} other {#{plus} games}}, {province}",
-      "summaryCity": "{count, plural, =0 {No games yet} one {#{plus} game} other {#{plus} games}}{count, plural, =0 {} other { in {units, plural, one {# {kind, select, ward {ward} commune {commune} other {place}}} other {# {kind, select, ward {wards} commune {communes} other {wards and communes}}}}}}",
+      "summaryCity": "{units, plural, =0 {No games yet} other {The games are in {units, plural, one {# {kind, select, ward {ward} commune {commune} other {place}}} other {# {kind, select, ward {wards} commune {communes} other {wards and communes}}}}.}}",
       "choose": "Choose a ward",
       "change": "Change area",
       "beside": "{kind, select, ward {Wards next to it} commune {Communes next to it} province {Provinces next to it} other {Wards and communes next to it}}",
       "drawn": "The border of {name} is drawn on the map. Next to it: {beside}.",
       "drawnAlone": "The border of {name} is drawn on the map.",
       "noOutline": "The border of {name} is not on the map yet.",
-      "games": "Games in {name}",
-      "seeksTeam": "Team wanted",
       "whole": "See all of {name}",
       "empty": {
         "title": "No games in {name} yet",
-        "titleDay": "No games in {name} on {day}",
-        "body": "Games appear here as soon as someone posts one."
+        "titleDay": "No games in {name} on {day}"
       },
       "picker": {
         "title": "Area",
@@ -2414,11 +2495,11 @@
       "noneBody": "Be the first to open a game. Everyone looking for one sees yours.",
       "list": "Games that suit you",
       "open": "Open your own game",
-      "openBody": "Your sport and level are already filled in.",
+      "openBody": "Your sport and level are already filled in; only the time and place are missing.",
       "all": "See all games",
       "home": "Go to my page",
       "card": "Player card",
-      "cardBody": "Create a card to have your level worked out from match results. It is optional, and you can do it later.",
+      "cardBody": "The card shows your level after each match, and you can also create it later.",
       "cardCta": "See and create the card"
     }
   },
@@ -2583,7 +2664,7 @@
         "title": "Other devices",
         "loading": "Loading the devices...",
         "this": "This device",
-        "seen": "Last used {when}",
+        "seen": "Last used at {when}",
         "phone": "Phone",
         "computer": "Computer",
         "end": "Sign out",
@@ -2596,7 +2677,6 @@
       },
       "delete": {
         "title": "Delete the account",
-        "body": "The next page says what goes and what stays.",
         "open": "Preview"
       },
       "signIn": "Ways to sign in"
@@ -3084,6 +3164,430 @@
           "wordByItself": "Single words are easy to guess."
         }
       }
+    }
+  },
+  "Card": {
+    "title": "Your card",
+    "skill": {
+      "finishing": "Finishing",
+      "pace": "Pace",
+      "passing": "Passing",
+      "dribbling": "Dribbling",
+      "stamina": "Stamina",
+      "defending": "Defending",
+      "ball_control": "Control",
+      "tight_space": "Tight spaces",
+      "long_shot": "Long shot",
+      "ball_handling": "Handling",
+      "jumping": "Jumping",
+      "attack": "Attack",
+      "block": "{sport, select, other {Block}}",
+      "reception": "Reception",
+      "serve": "{sport, select, other {Serve}}",
+      "smash": "{sport, select, other {Smash}}",
+      "movement": "Movement",
+      "net_drop": "Net drop",
+      "reflexes": "Reflexes",
+      "forehand": "Forehand",
+      "backhand": "Backhand",
+      "net_play": "Net play",
+      "volley": "Volley",
+      "dink": "Dink",
+      "topspin": "Topspin",
+      "spin": "Spin"
+    },
+    "design": {
+      "home_ground": "Home ground",
+      "floodlights": "Floodlights",
+      "afternoon_sun": "Afternoon sun",
+      "rainy_season": "Rainy season",
+      "around_town": "Around town",
+      "hundred": "A hundred"
+    },
+    "how": {
+      "home_ground": "Yours from the start",
+      "floodlights": "{need} evening games",
+      "afternoon_sun": "{need} games before 6 pm",
+      "rainy_season": "{need} games from May to November",
+      "around_town": "{need} different wards",
+      "hundred": "{need} games played"
+    },
+    "progress": "{have} of {need} so far",
+    "say": "{sport} card of {name}, design {design}.",
+    "sayScore": "Score {score}.",
+    "sayNew": "No score yet.",
+    "flip": "Back",
+    "present": "Showed up",
+    "joined": "Joined",
+    "hint": "Fellow players choose the scores.",
+    "newNote": "The card has a score once three people you played with chose your strengths.",
+    "edit": "Edit card",
+    "share": {
+      "open": "Share card",
+      "title": "Card picture",
+      "shape": "Shape",
+      "tall": "Tall 9:16",
+      "square": "Square 1:1",
+      "name": "Name on the picture",
+      "send": "Share",
+      "save": "Download",
+      "making": "Making the picture",
+      "failed": "The picture could not be made. Please try again.",
+      "alt": "Card picture to share",
+      "close": "Close"
+    },
+    "report": {
+      "open": "Report the picture",
+      "title": "Reason for the report",
+      "not_the_player": "Not a picture of this person",
+      "offensive": "Offensive picture",
+      "against_my_will": "My picture, without my consent",
+      "other": "Another reason",
+      "note": "The picture is hidden until somebody has looked at it.",
+      "send": "Send report"
+    },
+    "edits": {
+      "photo": "Picture",
+      "choose": "Choose a picture",
+      "take": "Take a picture",
+      "remove": "Remove picture",
+      "hidden": "The picture is under review, so others do not see it.",
+      "working": "Finding the face and the background",
+      "ready": "The face is in place.",
+      "noFace": "No face found. Drag and zoom the picture to fit.",
+      "poorCut": "This background is hard to remove. The card keeps the original one.",
+      "noTool": "This device cannot remove the background. Drag and zoom the picture to fit.",
+      "small": "The picture is small and may look blurred.",
+      "unreadable": "This picture could not be opened. Try a JPG or PNG.",
+      "cut": "Remove background",
+      "zoom": "Picture size",
+      "drag": "Drag the picture on the card, or use the arrow keys.",
+      "place": "Place of the picture on the card",
+      "again": "Reset",
+      "design": "Design",
+      "colour": "Colour",
+      "ready_colour": "Ready colour {number}",
+      "depth": "Depth",
+      "ownColour": "The design’s colour",
+      "save": "Save card",
+      "saving": "Saving",
+      "back": "Back to the card",
+      "cardColour": "Card colour",
+      "yourColour": "Your own colour",
+      "undo": "Undo changes"
+    },
+    "camera": {
+      "title": "Card picture",
+      "aim": "Put your face in the ring",
+      "fits": "Your face fits",
+      "shoot": "Take picture",
+      "refused": "The camera did not open. You can still choose a picture.",
+      "close": "Close"
+    },
+    "strengths": {
+      "title": "Strengths you saw",
+      "mate": "Teammate {number} of {count}",
+      "rival": "Opponent {number} of {count}",
+      "person": "Player {number} of {count}",
+      "skip": "Skip",
+      "next": "Next",
+      "send": "Send",
+      "sent": "Sent",
+      "skipped": "Skipped",
+      "done": "To my page",
+      "again": "Look at the choices again",
+      "closed": "Choosing strengths is closed for this match.",
+      "waiting": "Who played this match is not confirmed yet.",
+      "nobody": "There is nobody left to choose in this match.",
+      "needCard": "You need a card to choose strengths for others.",
+      "create": "Create a card",
+      "open": "Choose strengths"
+    },
+    "scoreTitle": "The score on the card",
+    "sees": {
+      "label": "Who can see the card",
+      "private": "Only me",
+      "public": "With the link",
+      "ask": "Make your card public?",
+      "others": "Anyone with the link can see this:",
+      "who": "Your name, card picture, position, city or province, and the month you joined",
+      "strengths": "The strengths teammates chose for you, and your medals",
+      "matches": "Your matches, how often you showed up, missed or cancelled late, and fair-play reports that were upheld",
+      "data": "Your {what, select, level {level} foot {preferred foot} other {level and preferred foot}}, in the data of the card",
+      "never": "Your email, phone number and date of birth are not part of the card.",
+      "back": "When you make it private again, the link stops working at once.",
+      "backKnown": "A link you sent before works again. When you make the card private again, it stops working at once.",
+      "yes": "Go public",
+      "no": "Not now"
+    }
+  },
+  "WardMap": {
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "twoFingers": "Two fingers move the map",
+    "scroll": "Hold {key} and scroll to zoom the map"
+  },
+  "MyMap": {
+    "title": "My map",
+    "games": "{count, plural, one {# game} other {# games}}",
+    "findGame": "Find a game nearby",
+    "mapLabel": "Map of the wards you played in. The list below says the same.",
+    "loading": "Loading...",
+    "failed": "The games did not load. Please try again later.",
+    "more": "The latest {count} games",
+    "without": "Ward not known",
+    "withoutBody": "The venues of these games have no place on the map yet, so no ward is filled for them.",
+    "withoutRow": "Venue without a known ward",
+    "private": "Only you can see this map. A game is kept once it was played with you there.",
+    "game": "A game you joined",
+    "playedFor": "You played for {club}"
+  },
+  "Meeting": {
+    "title": "Meet halfway",
+    "back": "Back to my map",
+    "sport": "Sport",
+    "mapLabel": "Map of where people set out and the venues found. The list says the same.",
+    "start": "Where each person sets out",
+    "choose": "Choose a ward",
+    "near": "Near {area}",
+    "spot": "A place picked on the map",
+    "add": "Add a person",
+    "shirt": {
+      "1": "Red shirt",
+      "2": "Yellow shirt",
+      "3": "Blue shirt",
+      "4": "Purple shirt"
+    },
+    "move": "{name}, {area}. Arrow keys move it, Enter chooses a ward.",
+    "minutes": "{count, plural, other {# min}}",
+    "longest": "Longest {far}",
+    "byRoute": "The time is for a motorbike and does not count traffic.",
+    "working": "Working out the way...",
+    "none": "There is no {sport} venue near everybody yet, so one of the group could try another starting place.",
+    "problem": {
+      "ward_unplaced": "This area is not on the map yet. A ward beside it may do.",
+      "too_far_apart": "Two people are more than 80 km apart, so it is hard to find a venue in between.",
+      "rate_limited": "Many requests within a minute. Please try again in a few minutes.",
+      "failed": "The meeting point could not be worked out. Please try again."
+    },
+    "retry": "Try again",
+    "next": "Next step",
+    "create": "Open a game here",
+    "open": "{count, plural, one {# open game} other {# open games}}",
+    "directions": "Directions",
+    "others": "{count, select, 1 {Another venue} 2 {Two other venues} other {Other venues}}",
+    "private": "Areas and names are not kept.",
+    "picker": {
+      "title": "Setting out from",
+      "name": "Name on the shirt",
+      "noOutlines": "The wards of this province have no outlines on the map yet.",
+      "remove": "Remove {name}"
+    }
+  },
+  "Lead": {
+    "schedule": {
+      "waiting": "When you answer early, the team knows how many players are still missing and can plan the line-up more easily."
+    },
+    "game": {
+      "lead": "This {sport} game is {when} in {area}. It suits players of {level} who are looking forward to an enjoyable game.",
+      "lineup": "{joined, plural, one {One player has} other {# players have}} joined, and only {left, plural, one {one more is} other {# more are}} needed for a full line-up.",
+      "lineupFull": "The game is full, but you can still join the waitlist. If a place opens up, the host invites people in order.",
+      "venue": "The pitch is {distance} from you.",
+      "beforeApprove": "The host will look at your request and get back to you. If your plans change, you can still leave the game until {leaveBy}.",
+      "beforeOpen": "Places go to whoever joins first. If your plans change, you can still leave the game until {leaveBy}.",
+      "requested": "Your request to join is waiting for the organiser, so your place is not confirmed yet.",
+      "unpaid": "Your payment has not been marked as received yet. Please scan the QR code with your banking app; the organiser marks it as paid when the money arrives.",
+      "organiser": "{count, plural, one {One request is waiting for your answer, and your reply tells the player whether they have a place.} other {# requests are waiting for your answer, and each reply tells a player whether they have a place.}}",
+      "leadNoArea": "This {sport} game is {when}. It suits players of {level} who are looking forward to an enjoyable game.",
+      "leadStarted": "The game is being played right now, so nobody else can join.",
+      "leadOver": "This game has been played, and those who joined can still look back at it here.",
+      "leadCancelled": "This game was cancelled and will not be played, but you can still find another one.",
+      "sportOther": "sports",
+      "levelOne": "the {min} level",
+      "levelRange": "the {min} to {max} levels",
+      "levelAny": "any level",
+      "fits": "This is about your level.",
+      "stronger": "This is a little above your current level.",
+      "easier": "This is a little below your current level.",
+      "lineupEmpty": "The game is waiting for its first players and needs {left, plural, one {one player} other {# players}} for a full line-up.",
+      "lineupReady": "The game is full, so the line-up is ready to play.",
+      "lineupLocked": "The host has locked the line-up with {joined, plural, one {one player} other {# players}}, so nobody else can join.",
+      "lineupOver": "{joined, plural, one {One player} other {# players}} joined this game.",
+      "waitlist": "{count, plural, one {One player is} other {# players are}} on the waitlist.",
+      "venueFrom": "The pitch is {distance} from {area}.",
+      "how": {
+        "request": "The host will look at your request and get back to you.",
+        "instant": "Places go to whoever joins first."
+      },
+      "leaveUntil": "If your plans change, you can still leave the game until {leaveBy}.",
+      "leaveAnytime": "If your plans change, you can still leave the game until it starts.",
+      "leaveLate": "The time to leave freely has passed, so leaving now is noted as a late leave on a player's record.",
+      "leavePlayers": "Players can leave until {leaveBy} without it affecting their record.",
+      "host": {
+        "rate": "The host is {host}, who has opened {hosted, plural, one {one game} other {# games}} and kept {percent}% of them.",
+        "never_cancelled": "The host is {host}, who has opened {hosted, plural, one {one game} other {# games}} and never cancelled one.",
+        "new": "The host is {host}, who has only just started opening games, so there is no record yet."
+      },
+      "kind": {
+        "team_match": "This is a match between two teams.",
+        "singles": "This is a singles game.",
+        "doubles": "This is a doubles game.",
+        "open_session": "This is an open session that anyone can join.",
+        "fill_in": "This game is looking for players to complete a team."
+      },
+      "joined": "You are in this game, and everyone will see you there {when}.",
+      "joinedAt": "You are in this game as {position}, and everyone will see you there {when}.",
+      "joinedOver": "You were in this game, and its payment is noted here.",
+      "unpaidAuto": "Your payment has not been marked as received yet. Please scan the QR code with your banking app and keep the transfer note as it is, so the payment is matched by itself.",
+      "unpaidNoCode": "Your payment has not been marked as received yet. Please pay the organiser directly; they mark it as paid when they have the money.",
+      "tools": "You organise this game, so you decide when the line-up is locked and who gets in.",
+      "people": "These are the people who will play with you.",
+      "peopleOver": "These are the people who joined this game.",
+      "peopleTools": "Here you can follow each person's place and payment.",
+      "log": "Every change to the game is noted here, with the newest at the top.",
+      "stage": "{when}, {minutes} minutes"
+    },
+    "games": {
+      "empty": "You can open a game here."
+    },
+    "map": {
+      "lead": "You have played {games, plural, one {one match} other {# matches}} in {wards, plural, one {one {kind, select, ward {ward} commune {commune} other {place}}} other {# {kind, select, ward {wards} commune {communes} other {wards and communes}}}}, and every place marks a day you spent playing.",
+      "empty": "You have not played a match yet, so the map has no wards to show.",
+      "openWard": "When you choose a place in the list, the games you played there open below it."
+    },
+    "meet": {
+      "lead": "Everyone picks where they set off from, then the group finds a pitch in the middle so the trip is easier for all.",
+      "result": "The person who travels furthest will need {minutes, plural, one {one minute} other {# minutes}} to reach {venue}.",
+      "resultKm": "The person farthest away is {far} from {venue} in a straight line, as travel time is not available right now.",
+      "tapMap": "You can also tap the map to choose where someone sets out.",
+      "othersNote": "{count, select, 1 {This venue is near the whole group too; choose it to see how far each person has it.} other {These venues are near the whole group too; choose one to see how far each person has it.}}"
+    },
+    "team": {
+      "lead": "Your team has {members, plural, one {one member} other {# members}} and has played {played, plural, one {one match} other {# matches}}, with more games together still to come.",
+      "next": "{accepted, plural, one {One player has} other {# players have}} said yes to the next match, and the remaining answers will make the line-up clearer.",
+      "members": "You can invite more players to the team so they can join its matches.",
+      "leadNew": "Your team has {members, plural, one {one member} other {# members}} and is looking forward to its first match together.",
+      "nextAll": "{accepted, plural, one {The one player of the team has} other {All # players of the team have}} said yes to the next match, so the line-up is clear.",
+      "nextNone": "Nobody has said yes to the next match yet, so the team is waiting for the first answers.",
+      "nextEmpty": "The team has no match coming up. Once one is agreed, its time and pitch appear here so everyone can plan for it.",
+      "people": "These are the people you play with. Select a shirt to learn more about that person.",
+      "requests": "{count, plural, one {One person is} other {# people are}} waiting for your answer to join or leave the team.",
+      "person": "{name} joined the team on {date} and is now {role, select, admin {an admin} other {a member}}.",
+      "self": "You joined the team on {date} and are now {role, select, admin {an admin} other {a member}}.",
+      "personWaits": "{name} is waiting for an answer from the team's admins.",
+      "rights": "Admins create events, keep the fund and look after the member list together with you.",
+      "teams": "{count, plural, one {You play with one team, and its schedule, fund and teammates are all in one place.} other {You play with # teams, each with its own schedule, fund and teammates.}}",
+      "teamsWaiting": "The team's admins have your request and will answer it.",
+      "overview": "The team has {members, plural, one {one member} other {# members}} and {count, plural, one {one event coming up, which is {when}} other {# events coming up, the next one {when}}}.",
+      "overviewQuiet": "The team has {members, plural, one {one member} other {# members}} and no events coming up yet.",
+      "owed": "You have {count, plural, one {one payment} other {# payments}} still open. Once the money arrives, an admin marks it as paid.",
+      "events": "The team has {count, plural, one {one event coming up, and it is {when}} other {# events coming up, and the next one is {when}}}.",
+      "eventsEmpty": "The team has no events coming up. When a new one is planned, its time and place appear here.",
+      "upcoming": "Select an event to see its details and tell the team whether you are coming.",
+      "past": "These events are over, and the details of each one are kept for the team.",
+      "came": "Each bar shows how many people came to a recent session.",
+      "balance": "This is what the team has now, after all the income and expenses recorded so far.",
+      "event": "This {type, select, match {match} other {training session}} is {when} at {place}, and the team hopes to see you there.",
+      "eventNoPlace": "This {type, select, match {match} other {training session}} is {when}, and the place will follow later.",
+      "eventOver": "This {type, select, match {match} other {training session}} took place {when} at {place}.",
+      "eventOverNoPlace": "This {type, select, match {match} other {training session}} took place {when}.",
+      "answered": "{answer, select, yes {The team knows you are coming.} no {The team knows you cannot make it.} other {The team knows you are not sure yet.}} If your plans change, you can change your answer here.",
+      "responses": "These answers tell the whole team how many people to expect.",
+      "seasonsAll": "This table adds up everyone's vote points and attendance so far.",
+      "season": "This season runs from {from} to {to}, and the table adds up everyone's vote points and attendance.",
+      "voteOpen": "The team's latest match is waiting for your vote on its three best players.",
+      "voteDone": "You have voted for the latest match, and the results are on the page of each match.",
+      "voteEmpty": "After the team's first match, you will choose its three best players here.",
+      "votePlayed": "Select a match to vote or to look back at its results.",
+      "vote": "Choose the three teammates who you think played best in this match.",
+      "voted": "Thank you for voting. The results change as more teammates vote.",
+      "ballots": "Only admins see this list, so please keep it to yourself for your teammates.",
+      "funds": "You have nothing left to pay, and this is how the team's fund is doing.",
+      "transactions": "Every income and expense is recorded here so the whole team can follow it.",
+      "contributors": "These people have put the most into the team's fund.",
+      "paid": "{paid, plural, =0 {None of the {total} people have paid yet.} one {One of the {total} people has paid.} other {# of the {total} people have paid.}}",
+      "paidBy": "{paid, plural, =0 {None of the {total} people have paid yet, and it is due on {date}.} one {One of the {total} people has paid, and it is due on {date}.} other {# of the {total} people have paid, and it is due on {date}.}}",
+      "report": "Across {events, plural, one {one team event} other {# team events}}, this table shows how regularly each member comes.",
+      "reportEmpty": "Once the team has had its first event, this table will show how regularly each member comes.",
+      "rollCall": "Record who came to {title}; every choice is saved right away.",
+      "rollCallAll": "If the whole team came, the “{button}” button records everyone at once.",
+      "fee": "After you transfer the money for {title}, report it here so an admin can confirm it.",
+      "feeSent": "You have reported your payment for {title}, and an admin will confirm it once the money shows up.",
+      "feePaid": "Your payment for {title} is confirmed. Thank you for chipping in with the team.",
+      "feeReport": "The exact transfer note helps an admin find your payment faster.",
+      "feeConfirm": "Once you see the money, confirm it so the sender can stop wondering.",
+      "addMember": "This person appears in the list right away and gets into the team by signing in with the email you enter.",
+      "editMember": "The name and position here are shown to everyone in the team.",
+      "createEvent": "The whole team will see this event on the schedule and answer whether they can come.",
+      "createSeason": "Everything that takes place between these dates counts towards the season's table.",
+      "addTransaction": "This counts towards the team's balance right away.",
+      "createMonthly": "Every active member gets one payment to make in this round.",
+      "penalty": "This person will see the fine among the payments they owe.",
+      "onDay": "on {date}",
+      "leadPlayed": "Your team has {members, plural, one {one member} other {# members}} and has played {played, plural, one {one match} other {# matches}} together.",
+      "leadQuiet": "Your team has {members, plural, one {one member} other {# members}} and has not played a match together yet.",
+      "back": "Back to the team",
+      "dayTaken": "The team already has {what} on this day. You can still add another event.",
+      "eventTime": "Drag the ball to the start, then the other end to when it finishes.",
+      "eventWhere": "A clear address helps everyone get to the right place on time."
+    },
+    "card": {
+      "lead": "This is your card, where the best moments of the matches you played with your teammates are kept.",
+      "score": "This number comes from the strengths your teammates pick for you after each match.",
+      "numbers": "You have played {games, plural, one {<b>one</b> match} other {<b>#</b> matches}} and kept your word to your teammates in <b>{rate}</b> of them.",
+      "new": "Your card has no score yet, but after a few more matches your teammates will help you get your first numbers.",
+      "none": "You do not have a player card yet. Read what follows and create one, so your matches start to be kept.",
+      "played": "You have played {games, plural, one {<b>one</b> match} other {<b>#</b> matches}} with your teammates.",
+      "noMatches": "You have no confirmed match yet. After your first one, your matches and how often you showed up will appear here.",
+      "counting": "Matches are still being counted by sport, so this number covers every sport you play.",
+      "wards": "Those matches took you to {wards, plural, one {<b>one</b> ward} other {<b>#</b> wards}}.",
+      "wardsAll": "With your other sports, you have played in {wards, plural, one {<b>one</b> ward} other {<b>#</b> wards}}.",
+      "streak": "In your last {streak} matches you were always there, as promised.",
+      "medals": "Each medal marks a stretch of the way you have come on the pitch.",
+      "level": "This level is worked out from the results of your matches, and only you see it.",
+      "levelShared": "This level is part of the data of your public card, so others can see it too.",
+      "levelNone": "Your level will appear here after your first match with a confirmed result.",
+      "private": "Your card is private, so only you can see it.",
+      "public": "Your card is public, so anyone with its link can see it.",
+      "addSport": "Choose a sport you play, and it gets a card with numbers of its own.",
+      "create": "You choose the name on the card, and the numbers come with the matches you play.",
+      "theirs": "This is the player card of {name}, where the matches played with teammates are kept.",
+      "theirNumbers": "{name} has played {games, plural, one {<b>one</b> match} other {<b>#</b> matches}} and showed up as promised in <b>{rate}</b> of them.",
+      "theirPlayed": "{name} has played {games, plural, one {<b>one</b> match} other {<b>#</b> matches}} with teammates.",
+      "theirNone": "{name} has no confirmed match yet.",
+      "theirMedals": "Each medal marks a stretch of the way on the pitch."
+    },
+    "edit": {
+      "photo": "The photo is cropped on your own device and the original is never sent, so you can pick one without worry.",
+      "design": "More card designs open up as you play enough matches, so you can choose the one you like.",
+      "colour": "Choose a card colour that suits you, so the card feels like yours every time you open it.",
+      "share": "This picture does not tell your venue, your area or when you play."
+    },
+    "strengths": {
+      "lead": "Your answer stays private: after the match, pick up to two strengths of {name} that you saw on the pitch.",
+      "sent": "You chose strengths for {count, plural, one {# person} other {# people}}, and nobody learns what you chose for whom.",
+      "skipped": "If you change your mind, you can come back until {time} on {date}."
+    },
+    "account": {
+      "lead": "Here you can see how you sign in and which devices are in use.",
+      "details": "These details help your team know you and reach you when needed, and you can change them any time.",
+      "about": "This name appears in your teams and in the matches you join.",
+      "position": "Choose where you usually play, so the position shows on your card.",
+      "figure": "This figure is on your card and your own pages, and only you see it.",
+      "pickFigure": "Pick the figure you like and change it any time, since only you see it.",
+      "email": "Codes are sent to this email when the account needs a check.",
+      "signIn": "You get into your account by the ways that are set up here.",
+      "devices": "If you see a device you do not know, it is best to sign it out.",
+      "delete": "Before you decide, the next page tells you what goes and what stays.",
+      "deletePage": "Please look at what goes and what stays before you decide."
+    },
+    "venues": {
+      "lead": "Type the name of a venue you remember, or use your location to see the ones closest to you."
+    },
+    "calendar": {
+      "lead": "Training and matches of {club} share one calendar with the games you joined, so you can easily see which days are still free.",
+      "day": "{when, select, past {{count, plural, =0 {You had no sessions that day.} one {You had one session that day.} other {You had {count} sessions that day.}}} today {{count, plural, =0 {You have no sessions today, so you still have time for a new game.} one {You have one session today.} other {You have {count} sessions today.}}} other {{count, plural, =0 {You have no sessions that day, so you still have time for a new game.} one {You have one session that day.} other {You have {count} sessions that day.}}}}",
+      "empty": "There is nothing on the calendar this month."
     }
   }
 }

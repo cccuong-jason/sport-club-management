@@ -3,6 +3,7 @@ import type { RouteInput, RouteView } from '@scm/contract'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { CITY, PHU_NHUAN, QUIET } from './areas'
 import { expectNoLines } from './calm'
+import { openedGame, openList } from './map-list'
 import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
 
@@ -20,22 +21,19 @@ const heading = (page: Page, name: string) =>
     .getByRole('heading', { level: 2, name, exact: true })
 const picker = (page: Page) =>
   page.getByRole('dialog', { name: vi('GamesMap.area.picker.title'), exact: true })
-const rows = (page: Page) =>
-  page.getByRole('list', {
-    name: vi('GamesMap.area.games', {
-      name: vi('GamesMap.area.kind.ward', { name: PHU_NHUAN.name }),
-    }),
-  })
+const rows = (page: Page) => page.locator('main .game-list > li').filter({ visible: true })
 
 /** The way from the ward's first game, pressed once the page listens. */
 async function askWay(page: Page) {
   const directions = page.getByRole('button', { name: vi('GamesMap.trip.open') })
+  const trip = page.getByRole('region', { name: vi('GamesMap.trip.to', { place: HALL }) })
+  await openList(page)
+  // The list is on screen before its script has loaded: a press that early does nothing.
   await expect(async () => {
-    if ((await directions.count()) === 0)
-      await rows(page).locator('a, button').first().click({ timeout: 1000 })
-    await directions.click({ timeout: 2000 })
-  }).toPass({ timeout: 15_000 })
-  return page.getByRole('region', { name: vi('GamesMap.trip.to', { place: HALL }) })
+    if ((await trip.count()) === 0) await directions.click({ timeout: 2000 })
+    await expect(trip).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 20_000 })
+  return trip
 }
 
 const noSideScroll = async (page: Page) =>
@@ -50,9 +48,8 @@ test.beforeEach(({ page }) => stubMapTiles(page))
 test('a ward: only the games inside its border, its shape, its neighbours', async ({ page }) => {
   await open(page, `/vi/games?area=${PHU_NHUAN.code}`)
   await expect(heading(page, PHU_NHUAN.name)).toBeVisible()
-  await expect(rows(page).getByRole('listitem')).toHaveCount(3)
-  for (const row of await rows(page).getByRole('listitem').all())
-    await expect(row).toContainText(HALL)
+  await expect(rows(page)).toHaveCount(3)
+  for (const row of await rows(page).all()) await expect(row).toContainText(HALL)
   // The border in words too, for somebody who does not see the map.
   await expect(
     page.getByText(
@@ -80,6 +77,15 @@ test('an area without games says so and leads on', async ({ page }) => {
     name: vi('GamesMap.area.whole', { name: vi('GamesMap.area.short.ho-chi-minh-city') }),
   })
   await expect(whole).toHaveAttribute('href', new RegExp(`area=${CITY}`))
+  // A phone's sheet has no room for the drawing: the main way on is above the lower bar.
+  const phone = page.viewportSize()!.width < 1024
+  await expect(page.locator('.area-none .scene')).toBeVisible({ visible: !phone })
+  if (phone)
+    await expect(async () => {
+      const main = (await whole.boundingBox())!
+      const bar = (await page.locator('.bottom-nav').boundingBox())!
+      expect(main.y + main.height).toBeLessThanOrEqual(bar.y)
+    }).toPass({ timeout: 5000 })
   await expectNoSeriousA11yViolations(page)
 })
 
@@ -111,8 +117,12 @@ test('a city, then a ward of it from the picker, by keyboard; Back undoes it', a
 
 test('the search field clears the area; the address then holds a box again', async ({ page }) => {
   await open(page, `/vi/games?area=${PHU_NHUAN.code}`)
-  await page.getByRole('button', { name: vi('GamesMap.search.clearArea') }).click()
-  await expect(page).not.toHaveURL(/area=/)
+  const clear = page.getByRole('button', { name: vi('GamesMap.search.clearArea') })
+  // On screen before its script has loaded, too.
+  await expect(async () => {
+    if ((await clear.count()) > 0) await clear.click({ timeout: 1000 })
+    await expect(page).not.toHaveURL(/area=/, { timeout: 2000 })
+  }).toPass({ timeout: 15_000 })
   await expect(heading(page, PHU_NHUAN.name)).toHaveCount(0)
 })
 
@@ -168,13 +178,13 @@ test('the way to a pitch: how far, the roads, and back to the map as it was', as
   expect(new URL(page.url()).search).toBe(`?area=${PHU_NHUAN.code}`)
   await page.getByRole('button', { name: vi('GamesMap.trip.back') }).click()
   await expect(trip).toHaveCount(0)
-  await expect(heading(page, HALL)).toBeFocused()
+  await expect(openedGame(page)).toContainText(HALL)
   // The phone's own Back closes it as well, and stays on the map.
   await askWay(page)
   await expect(trip).toBeVisible()
   await page.goBack()
   await expect(trip).toHaveCount(0)
-  await expect(heading(page, HALL)).toBeVisible()
+  await expect(openedGame(page)).toBeVisible()
 })
 
 test('without a router there is no line, and Google Maps still leads there', async ({ page }) => {
@@ -196,7 +206,10 @@ test('320 px, dark, reduced motion: the ward, the picker and the way fit', async
   await expect(page.getByRole('heading', { name: PHU_NHUAN.name })).toBeVisible()
   await noSideScroll(page)
   await expectNoSeriousA11yViolations(page)
-  await page.locator('.area-games :is(a, button)').first().click()
+  await expect(async () => {
+    await page.locator('main [data-game]').first().click({ timeout: 1000 })
+    await expect(openedGame(page)).toBeVisible({ timeout: 1000 })
+  }).toPass()
   await page.getByRole('button', { name: msg('en', 'GamesMap.trip.open') }).click()
   await expect(page.getByText(msg('en', 'GamesMap.trip.noRouter'))).toBeVisible()
   await noSideScroll(page)

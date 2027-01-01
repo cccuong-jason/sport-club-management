@@ -163,7 +163,7 @@ The worker image also contains the Chromium headless shell that `playwright-core
 (BSD-3-Clause with third-party notices, see playwright-core above) and the Debian libraries it
 needs. Bump a base by changing its tag and digest together; CI builds and smoke-tests the result.
 
-## Fonts (Nunito, Be Vietnam Pro), `apps/web`
+## Fonts (Nunito, Be Vietnam Pro, Info Condensed), `apps/web`
 
 |         | Nunito                                                                                  | Be Vietnam Pro                                                                                                         |
 | ------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -175,6 +175,11 @@ The files in `apps/web/src/styles/fonts` are cut from the originals by `design/f
 letters, no hinting, and Nunito's weight axis limited to 800-900. The OFL allows this; each licence
 text is next to the files. We serve them ourselves, so there is no request to a font service, at
 build time or at runtime.
+
+**Info Condensed** (`--font-info`) is IBM Plex Sans Condensed 1.3, weights 500 and 600, from
+[`google/fonts`](https://github.com/google/fonts/tree/main/ofl/ibmplexsanscondensed), SIL Open Font License 1.1 with the reserved
+font name "Plex". Cut files are a modified version, so ours carry another name inside and out; the licence with IBM's
+copyright is `InfoCondensed-OFL.txt`.
 
 ## qrcode-generator (QR encoder), `apps/web` server components only
 
@@ -234,3 +239,16 @@ Runtime dependencies it brings in (versions as resolved in the lockfile when it 
 | `zustand`                           | 5.1.0     | MIT               |
 
 All are permissive. None is copyleft.
+
+## Card pictures on the device (ADR 0076)
+
+| What                                              | Version | Licence    |
+| ------------------------------------------------- | ------- | ---------- |
+| `@mediapipe/tasks-vision` (code and WebAssembly)  | 0.10.35 | Apache-2.0 |
+| BlazeFace (short range) model, `vision/face`      | 1       | Apache-2.0 |
+| Selfie Segmentation model, `vision/people`        | 1       | Apache-2.0 |
+
+Copyright The MediaPipe Authors / Google. The models are unchanged files from `storage.googleapis.com/mediapipe-models`; their model
+cards name the licence. Version 0.10.35 is fixed: later ones send usage data to Google.
+
+The ward outlines in `apps/web/public/card/city.svg` are simplified from OpenStreetMap, (c) OpenStreetMap contributors, ODbL 1.0.

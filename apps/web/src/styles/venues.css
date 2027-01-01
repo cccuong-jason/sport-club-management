@@ -1,0 +1,76 @@
+/*
+ * Finding a venue: the search is one panel, what it found another (ADR 0078). Loaded with /venues.
+ */
+
+.venue-form {
+  display: grid;
+  gap: 0.75rem;
+}
+.venue-form > [role='alert'] {
+  font-size: 0.9375rem;
+}
+.venue-form + .location-line {
+  margin: 0.375rem 0 -0.5rem;
+}
+.venue-none {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+.venue-page .panel-note {
+  margin-top: 0;
+}
+.venue-none > :first-child {
+  width: min(100%, 15rem);
+}
+.panel-head + .venue-none {
+  margin-top: 0.75rem;
+}
+.venue-rows {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.375rem 0 -0.375rem;
+}
+.venue-rows > li {
+  display: flex;
+  min-height: 3.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 0;
+}
+.venue-rows > li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.venue-rows b {
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.venue-rows small {
+  display: block;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: hsl(var(--muted-foreground));
+}
+/* Under the facts of the place. */
+.venue-rows .status {
+  margin-top: 0.25rem;
+}
+.venue-rows .info-value {
+  flex: none;
+}
+@media (min-width: 1024px) {
+  .venue-page {
+    grid-template-columns: 22rem minmax(0, 1fr);
+    align-items: start;
+    gap: 1.25rem;
+  }
+  .venue-page > .panel:first-child {
+    position: sticky;
+    top: 5.5rem;
+  }
+}

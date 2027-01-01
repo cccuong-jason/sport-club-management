@@ -1,49 +1,52 @@
 import { describe, expect, test } from 'vitest'
-import {
-  addCounts,
-  deckStacks,
-  mergeGames,
-  railStops,
-  ringSegments,
-  type DeckGame,
-} from '@/lib/games-deck'
+import { hasPlace } from '@/components/match/data'
+import { addCounts, byStart, mergeGames, openAtStart, type DeckGame } from '@/lib/games-deck'
 
 const game = (id: string, sport: string, startsAt: string, over: Partial<DeckGame> = {}) =>
   ({
     id,
     sport,
     startsAt,
-    capacity: 10,
-    taken: 7,
+    left: '7',
+    free: true,
     ...over,
   }) as DeckGame
 
-describe('the stack of sport cards', () => {
+describe('the list of games', () => {
   const games = [
     game('b', 'tennis', '2026-12-24T12:00:00Z'),
     game('a', 'tennis', '2026-12-24T11:00:00Z'),
     game('c', 'football', '2026-12-24T10:00:00Z'),
   ]
 
-  test('one card per sport, most games first, each soonest first', () => {
-    const s = deckStacks(games, [
-      { sport: 'football', count: 1 },
-      { sport: 'tennis', count: 2 },
-    ])
-    expect(s.map((x) => [x.sport, x.count, x.games.map((g) => g.id)])).toEqual([
-      ['tennis', 2, ['a', 'b']],
-      ['football', 1, ['c']],
-    ])
+  test('soonest first; two at one time keep one order', () => {
+    const twin = game('0', 'tennis', '2026-12-24T11:00:00Z')
+    expect([...games, twin].sort(byStart).map((g) => g.id)).toEqual(['c', '0', 'a', 'b'])
+    expect([twin, ...games].sort(byStart).map((g) => g.id)).toEqual(['c', '0', 'a', 'b'])
   })
 
-  test("the count is the pins', so a sport with nothing loaded yet still has its card", () => {
-    const s = deckStacks(games, [
-      { sport: 'badminton', count: 9 },
-      { sport: 'tennis', count: 2 },
-    ])
-    expect(s[0]).toMatchObject({ sport: 'badminton', count: 9, games: [] })
-    // A game the pins did not count is never counted below what is listed.
-    expect(s.find((x) => x.sport === 'football')?.count).toBe(1)
+  test('the open one at the start is the soonest with a place; all full, the soonest', () => {
+    const at = (...free: boolean[]) =>
+      free.map((f, i) => game(`${i}`, 'tennis', `2026-12-24T1${i}:00:00Z`, { free: f }))
+    expect(openAtStart(at(true, true))?.id).toBe('0')
+    expect(openAtStart(at(false, false, true, true))?.id).toBe('2')
+    expect(openAtStart(at(false, false))?.id).toBe('0')
+    expect(openAtStart([])).toBeUndefined()
+    // The list itself keeps its order.
+    const list = at(false, true)
+    openAtStart(list)
+    expect(list.map((g) => g.id)).toEqual(['0', '1'])
+  })
+
+  test('a place is left while the game is open and not every place is taken', () => {
+    const d = { slotState: 'open', capacity: 10, slotsFilled: 9 } as const
+    expect(hasPlace(d)).toBe(true)
+    expect(hasPlace({ ...d, slotState: 'almost_full' })).toBe(true)
+    // A match between teams has no count.
+    expect(hasPlace({ ...d, capacity: null })).toBe(true)
+    expect(hasPlace({ ...d, slotsFilled: 10 })).toBe(false)
+    for (const slotState of ['full', 'locked', 'cancelled'] as const)
+      expect(hasPlace({ ...d, slotState }), slotState).toBe(false)
   })
 
   test('counts of places add up per sport', () => {
@@ -62,37 +65,11 @@ describe('the stack of sport cards', () => {
   })
 
   test('a later page never doubles a game, and the fresh copy wins', () => {
-    const old = game('a', 'tennis', '2026-12-24T11:00:00Z', { taken: 1 })
-    expect(mergeGames(games, [old]).map((g) => [g.id, g.taken])).toEqual([
-      ['b', 7],
-      ['a', 7],
-      ['c', 7],
+    const old = game('a', 'tennis', '2026-12-24T11:00:00Z', { left: '1' })
+    expect(mergeGames(games, [old]).map((g) => [g.id, g.left])).toEqual([
+      ['b', '7'],
+      ['a', '7'],
+      ['c', '7'],
     ])
-  })
-})
-
-describe('the kick-off rail', () => {
-  const at = (id: string, startsAt: string, day: string, today: boolean) =>
-    game(id, 'tennis', startsAt, { time: startsAt.slice(11, 16), day, today })
-  test('one stop per time; games at one time stay separate; a later day is named once', () => {
-    const stops = railStops([
-      at('a', '2026-12-24T11:00:00Z', 'Today', true),
-      at('b', '2026-12-24T11:00:00Z', 'Today', true),
-      at('c', '2026-12-25T11:00:00Z', 'Fri 25/12', false),
-      at('d', '2026-12-25T12:00:00Z', 'Fri 25/12', false),
-    ])
-    expect(stops.map((s) => [s.games.map((g) => g.id), s.day, s.label])).toEqual([
-      [['a', 'b'], null, '11:00'],
-      [['c'], 'Fri 25/12', '11:00, Fri 25/12'],
-      [['d'], null, '12:00, Fri 25/12'],
-    ])
-  })
-  test('a ring has one arc per place, from 2 to 22', () => {
-    for (const n of [2, 4, 10, 14, 22]) {
-      const arcs = ringSegments(n)
-      expect(arcs).toHaveLength(n)
-      expect(new Set(arcs).size).toBe(n)
-      expect(arcs.join()).not.toContain('NaN')
-    }
   })
 })

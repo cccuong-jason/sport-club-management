@@ -2,9 +2,10 @@ import { DISCOVERY_LIMITS } from '@scm/contract'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Drawn } from '@/components/art/Drawn'
 import { noGames } from '@/components/art/scenes/noGames'
-import { AreaBeside, AreaGames, AreaHead, NoGames } from '@/components/games-map/AreaSheet'
+import { AreaBeside, AreaHead, NoGames } from '@/components/games-map/AreaSheet'
 import { GamesMapShell } from '@/components/games-map/GamesMapShell'
-import { DateStrip, EmptyArea, type StripDay } from '@/components/games-map/MapFilters'
+import { DayStrip, type StripDay } from '@/components/game/DayStrip'
+import { EmptyArea, FiltersSheet } from '@/components/games-map/MapFilters'
 import { weekdayDate } from '@/components/games-map/time'
 import { centreOf } from '@/lib/cities'
 import { boxAround, dateStrip, dayDate, fetchBox, listFacts, type MapBox } from '@/lib/games-map'
@@ -32,10 +33,14 @@ import {
 } from '@/lib/server/map-area'
 import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
+import { weekdayKey } from '@/lib/week'
 import { Link } from '@/i18n/routing'
 
 /** "Create game" opens a game individual players join (ADR 0053), the web's create flow. */
 const CREATE_HREF = '/games/new'
+
+/** Days in the strip over the list, today first: as many as a phone has room for. */
+const NEAR_DAYS = 5
 
 /** Neighbours shown as tiles: one row. */
 const BESIDE = 3
@@ -49,35 +54,6 @@ const zoomedOut = (b: MapBox): MapBox => {
   const h = (b.maxLat - b.minLat) / 2
   const w = (b.maxLng - b.minLng) / 2
   return { minLat: b.minLat - h, minLng: b.minLng - w, maxLat: b.maxLat + h, maxLng: b.maxLng + w }
-}
-
-/**
- * Whose games the list and the pins show, for a viewer who runs a team: theirs (games to join)
- * or their team's (match posts between teams). Links: they work without JavaScript, and the map
- * island keeps its view when one is followed (`data-nav="for"`).
- */
-function WhoSwitch({
-  label,
-  current,
-  links,
-}: {
-  label: string
-  current: GamesFor
-  links: readonly (readonly [GamesFor, { href: string; label: string }])[]
-}) {
-  return (
-    <nav aria-label={label} className="who-switch">
-      <ul>
-        {links.map(([key, link]) => (
-          <li key={key}>
-            <a href={link.href} data-nav="for" aria-current={current === key ? 'page' : undefined}>
-              {link.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
 }
 
 export async function generateMetadata() {
@@ -124,12 +100,14 @@ export default async function OpenGamesPage({
       }
     : asked
   const now = new Date()
-  const [sports, locale, t, tSports, tGames] = await Promise.all([
+  const [sports, locale, t, tSports, tGames, tLead, tDay] = await Promise.all([
     loadSportIds(),
     getLocale(),
     getTranslations('GamesMap'),
     getTranslations('Sports'),
     getTranslations('Games'),
+    getTranslations('Lead.games'),
+    getTranslations('Calendar.weekdays'),
   ])
   const filters = parseFilters(params, sports, now, captainOf(session) !== null)
   const [area, target] = await Promise.all([
@@ -170,23 +148,37 @@ export default async function OpenGamesPage({
     if (f.level) q.set('level', String(f.level))
     return `/${locale}/games?${q}`
   }
-  const weekday = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'vi-VN', {
-    weekday: 'short',
-    timeZone: 'Asia/Ho_Chi_Minh',
-  })
   const near = dateStrip(now, STRIP_DAYS)
   // A later day, asked for by a link, stands at the end with its month: days are missing before it.
   const far = filters.day && !near.includes(filters.day) ? [filters.day] : []
-  const strip: StripDay[] = [...near, ...far].map((key, i) => {
+  const days = [...near, ...far].map((key, i) => {
     const date = dayDate(key)
     return {
       key,
-      weekday: i === 0 ? t('days.today') : weekday.format(date),
-      day: key.slice(8, 10),
-      month: far.includes(key) ? String(Number(key.slice(5, 7))) : null,
+      weekday: i === 0 ? t('days.now') : tDay(weekdayKey(date)),
       label: i === 0 ? t('days.today') : weekdayDate(date.toISOString(), locale),
     }
   })
+  // The next days that fit; another chosen one takes the last place, the rest are in the filters.
+  const shownDays = days.slice(0, NEAR_DAYS)
+  const chosenDay = days.find((d) => d.key === filters.day)
+  if (chosenDay && !shownDays.includes(chosenDay)) shownDays.splice(-1, 1, chosenDay)
+  const strip: StripDay[] = [
+    {
+      id: '',
+      top: t('sports.all'),
+      bottom: t('days.all'),
+      say: t('days.all'),
+      href: href({ day: null }),
+    },
+    ...shownDays.map((d) => ({
+      id: d.key,
+      top: d.weekday,
+      bottom: d.key.slice(8, 10),
+      say: d.label,
+      href: href({ day: d.key }),
+    })),
+  ]
   const sportLabel = (id: string) =>
     tSports.has(id as Parameters<typeof tSports>[0])
       ? tSports(id as Parameters<typeof tSports>[0])
@@ -209,41 +201,29 @@ export default async function OpenGamesPage({
       : [],
   ])
   const last = data.items.at(-1)
+  const activeFilters = (filters.level ? 1 : 0) + (filters.for && filters.for !== 'all' ? 1 : 0)
   const areaSheet = area && (await drawArea())
 
   /** The sheet over a chosen area: its head, and what stands before and after its games. */
   async function drawArea() {
     const a = area!
     const names = await areaNames()
-    const count = data.pins.reduce((n, p) => n + p.count, 0)
-    const plus = data.capped ? '+' : ''
-    const day = filters.day && (strip.find((d) => d.key === filters.day)?.label ?? filters.day)
+    const day = filters.day && (days.find((d) => d.key === filters.day)?.label ?? filters.day)
     const city = a.kind === 'province'
     const kinds = new Set(a.neighbours.map((n) => n.kind))
-    let summary = t('area.summary', { count, plus, province: a.province })
+    let summary = a.province
     if (city) {
       const units = await countPerUnit(data.pins.map((p) => ({ at: p.location, sports: p.sports })))
       const kindsWithGames = await unitKinds(units.map((u) => u.code))
-      summary = t('area.summaryCity', { count, plus, units: units.length, kind: kindsWithGames })
+      summary = t('area.summaryCity', { units: units.length, kind: kindsWithGames })
     }
-    // A ward's games fit a short list; more than a page of them, or a city's, are browsed by sport.
-    const rows = !city && !data.more && !data.capped
     return {
-      rows,
       head: (
         <AreaHead
           area={a}
           summary={summary}
           besideNames={a.neighbours.map(names.label).join(', ')}
-          activeFilters={(filters.sport ? 1 : 0) + (filters.day ? 1 : 0)}
-        />
-      ),
-      games: rows && games.length > 0 && (
-        <AreaGames
-          label={t('area.games', { name: a.label })}
-          games={games}
-          pins={data.pins}
-          myPlaces={data.myPlaces}
+          activeFilters={activeFilters}
         />
       ),
       none: (
@@ -254,7 +234,7 @@ export default async function OpenGamesPage({
               ? t('area.empty.titleDay', { name: a.title, day })
               : t('area.empty.title', { name: a.title })
           }
-          body={t('area.empty.body')}
+          body={tLead('empty')}
         >
           {!city && (
             <a
@@ -292,7 +272,12 @@ export default async function OpenGamesPage({
           }))}
         >
           {!city && (
-            <button type="button" data-picker aria-haspopup="dialog" className="btn area-change">
+            <button
+              type="button"
+              data-picker
+              aria-haspopup="dialog"
+              className="btn btn-secondary area-change"
+            >
               {t('area.change')}
             </button>
           )}
@@ -324,8 +309,6 @@ export default async function OpenGamesPage({
         }
       }
       areaHead={areaSheet?.head}
-      areaGames={areaSheet?.games}
-      areaRows={areaSheet?.rows ?? false}
       areaAfter={areaSheet?.after}
       loadedBox={box}
       viewBox={view}
@@ -335,25 +318,73 @@ export default async function OpenGamesPage({
         href: href({ sport: id }),
         label: id === null ? t('sports.all') : sportLabel(id),
       }))}
-      dayFilter={
-        <DateStrip
-          days={strip}
-          current={filters.day}
-          href={href}
-          label={t('days.label')}
-          allLabel={t('days.all')}
+      activeFilters={activeFilters}
+      days={<DayStrip label={t('days.label')} days={strip} current={filters.day ?? ''} nav="day" />}
+      filtersSheet={
+        <FiltersSheet
+          title={t('filters.title')}
+          close={t('filters.close')}
+          groups={[
+            {
+              label: t('days.label'),
+              nav: 'day',
+              options: [
+                { id: '', href: href({ day: null }), label: t('days.all'), on: !filters.day },
+                ...days.map((d) => ({
+                  id: d.key,
+                  href: href({ day: d.key }),
+                  label: d.label,
+                  on: d.key === filters.day,
+                })),
+              ],
+            },
+            ...(filters.for
+              ? [
+                  {
+                    label: tGames('filters.who'),
+                    nav: 'for' as const,
+                    options: (
+                      [
+                        ['all', 'forAll'],
+                        ['me', 'forMe'],
+                        ['team', 'forTeam'],
+                      ] as const
+                    ).map(([id, words]) => ({
+                      id,
+                      href: href({ for: id }),
+                      label: tGames(`filters.${words}`),
+                      on: filters.for === id,
+                    })),
+                  },
+                ]
+              : []),
+            ...(filters.level
+              ? [
+                  {
+                    label: t('level.label'),
+                    nav: 'level' as const,
+                    options: [
+                      {
+                        id: 'own',
+                        href: href({}),
+                        label: t(`level.${filters.level}`),
+                        on: true,
+                      },
+                      { id: 'all', href: href({ level: null }), label: t('level.all'), on: false },
+                    ],
+                  },
+                ]
+              : []),
+          ]}
         />
       }
-      days={strip.map(({ key, label }) => ({ key, label }))}
       nowIso={now.toISOString()}
       maxBoxDeg={DISCOVERY_LIMITS.matchMaxBoxDeg}
       create={
-        <Link href={CREATE_HREF} className="btn btn-primary px-4">
+        <Link href={CREATE_HREF} className="btn btn-secondary btn-small">
           {t('create')}
         </Link>
       }
-      unplaced={data.unplaced}
-      more={data.more}
       empty={
         areaSheet ? (
           areaSheet.none
@@ -365,11 +396,11 @@ export default async function OpenGamesPage({
             title={
               filters.day
                 ? t('empty.titleDay', {
-                    day: strip.find((d) => d.key === filters.day)?.label ?? filters.day,
+                    day: days.find((d) => d.key === filters.day)?.label ?? filters.day,
                   })
-                : t('empty.title')
+                : null
             }
-            body={t('empty.body')}
+            body={tLead('empty')}
             zoomOut={{ href: href({ box: zoomedOut(view) }), label: t('empty.zoomOut') }}
             allDays={filters.day ? { href: href({ day: null }), label: t('empty.allDays') } : null}
             allSports={
@@ -379,34 +410,8 @@ export default async function OpenGamesPage({
           />
         )
       }
-      who={
-        <>
-          {filters.level && (
-            <p className="deck-hint">
-              {t('level.only', { level: t(`level.${filters.level}`) })}{' '}
-              <a
-                href={href({ level: null })}
-                className="font-semibold underline underline-offset-4"
-              >
-                {t('level.all')}
-              </a>
-            </p>
-          )}
-          {filters.for && (
-            <WhoSwitch
-              label={tGames('filters.who')}
-              current={filters.for}
-              links={[
-                ['all', { href: href({ for: 'all' }), label: tGames('filters.forAll') }],
-                ['me', { href: href({ for: 'me' }), label: tGames('filters.forMe') }],
-                ['team', { href: href({ for: 'team' }), label: tGames('filters.forTeam') }],
-              ]}
-            />
-          )}
-        </>
-      }
       plainList={
-        // The deck needs JavaScript to open its cards; without it the games are plain links.
+        // The list needs JavaScript to open its games; without it the games are plain links.
         <noscript key="plain">
           <h3 className="deck-title mt-4">{t('deck.noScript')}</h3>
           <ul>

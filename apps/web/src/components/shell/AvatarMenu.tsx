@@ -12,7 +12,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { monogram } from '@/lib/sport'
 
-const load = () => import('./AvatarMenuItems').then((m) => m.AvatarMenuItems)
+const load = () =>
+  import(/* webpackChunkName: "menus" */ './AvatarMenuItems').then((m) => m.AvatarMenuItems)
 const AvatarMenuItems = dynamic(load, { ssr: false })
 
 /**

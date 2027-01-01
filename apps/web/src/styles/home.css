@@ -1,532 +1,723 @@
 /*
- * Home, the player's own page (ADR 0062): what waits for them and their week in the main column,
- * themselves and their teams beside it, then the suggestions. One column on a phone, in the same
- * order. Plain CSS (no @layer), imported before Tailwind's utilities.
+ * Home, the player's own page (ADR 0062, 0080): the next game on a green field, what waits for the player, the
+ * week by morning, afternoon and evening, and games that would suit them. The parts for games are in
+ * styles/game-parts.css. Plain CSS (no @layer), imported before Tailwind's utilities.
  */
 
-.home {
+.home,
+.home-top {
   display: grid;
-  gap: 2.5rem;
-  margin-top: 2rem;
-}
-.home > *,
-.home-main > * {
   min-width: 0;
-}
-.home-main,
-.home-side {
-  display: grid;
-  align-content: start;
-  gap: 2.5rem;
-}
-.home-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-/* One line under a heading, in its zone. */
-.home-lead {
-  margin: -0.75rem 0 1.25rem;
-  font-size: 1.0625rem;
-  line-height: 1.45;
-  color: hsl(var(--muted-foreground));
-  text-wrap: balance;
-}
-@media (min-width: 1100px) {
-  /*
-   * What waits stands over both columns, so its length never leaves one of them empty. Beside the week
-   * and the suggestions the side's panels grow until both columns end together.
-   */
-  .home {
-    grid-template-columns: minmax(0, 1fr) 20rem;
-    grid-template-rows: auto 1fr;
-    gap: 3rem;
-    margin-top: 2.5rem;
-  }
-  .home-side {
-    display: flex;
-    grid-row: 1 / span 2;
-    grid-column: 2;
-    flex-direction: column;
-  }
-  .home-more {
-    grid-column: 1;
-  }
-  .home-side .me {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-  }
-  .home-side .me > * {
-    flex: 1 0 auto;
-  }
-  /* No match played yet, so little to say: the week takes the whole width, and the player stands beside
-     the three cards like a fourth. */
-  .home[data-short] {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-    column-gap: 1.25rem;
-  }
-  .home[data-short] .home-main {
-    grid-column: 1 / -1;
-  }
-  .home[data-short] .home-side {
-    grid-row: 2;
-  }
-  /* The ball on its court fills the panel. */
-  .home[data-short] .me-card {
-    background: linear-gradient(color-mix(in srgb, var(--k) 72%, var(--deep)) 52%, var(--deep) 52%);
-  }
-  .home[data-short] .me-card > .sport-ball {
-    top: 14%;
-    right: 50%;
-    width: 15.5rem;
-    translate: 50%;
-  }
-  .home[data-short] .me-any {
-    display: block;
-  }
-  /* The ball is far above the words here. */
-  .home[data-short] .me-card > :is(b, span) {
-    max-width: none;
-  }
-  .home-more .card-row {
-    margin: 0;
-    padding: 0.625rem 0 1.875rem;
-    scroll-padding-inline: 0;
-  }
-}
-@media (min-width: 1100px) and (max-width: 1399.98px) {
-  .home-more .card-row {
-    display: flex;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .home-more .card-row > * {
-    width: 19rem;
-    flex: none;
-  }
-}
-@media (min-width: 1400px) {
-  .home-more .card-row {
-    display: grid;
-    overflow: visible;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.25rem;
-  }
-  .home-more .card-row > * {
-    width: auto;
-  }
-}
-
-/* ---- nothing coming up ------------------------------------------------------------------- */
-
-/* The player in their own shirt, on their court. */
-.home-hello {
-  --horizon: 74%;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  min-height: 25.5rem;
-  align-items: flex-end;
-  padding: 1.5rem;
-  overflow: hidden;
-  color: hsl(var(--on-art));
-  background: var(--deep);
-  border-radius: var(--radius-card);
-}
-.home-hello p {
-  margin: 0.375rem 0 1.25rem;
-}
-.home-hello > .player {
-  position: absolute;
-  z-index: -1;
-  top: 1rem;
-  left: 50%;
-  height: 13rem;
-  translate: -50%;
-}
-@media (max-width: 760px) {
-  .home-hello {
-    --horizon: 42%;
-  }
-}
-@media (min-width: 761px) {
-  .home-hello {
-    min-height: 21rem;
-    align-items: center;
-    padding: 2rem 2.25rem;
-  }
-  .home-hello > .player {
-    top: auto;
-    bottom: 1.25rem;
-    left: 72%;
-    height: 17.5rem;
-  }
-}
-.home-ask {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 0.75rem;
-  margin-top: 0.5rem;
-}
-.home-ask a {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-
-/* ---- what waits for the player ------------------------------------------------------------ */
-
-.home-needs {
-  margin-top: 2rem;
-}
-
-.needs {
-  display: grid;
-  gap: 0.625rem;
-  margin-top: 1rem;
-}
-.needs > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
-  padding: 0.75rem 0.75rem 0.75rem 1rem;
-  background: var(--tint);
-  border-radius: var(--radius-panel);
 }
-.needs .btn {
-  min-height: 3rem;
-  padding-inline: 1.25rem;
-}
-.needs-words {
-  min-width: 0;
-  flex: 1 1 12rem;
-}
-.needs-words > * {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.needs-words b {
-  font-weight: 700;
-  line-height: 1.3;
-}
-.needs-words small {
-  font-size: 0.9375rem;
-}
-.needs-answer {
-  display: flex;
-  gap: 0.375rem;
-}
-@media (max-width: 760px) {
-  /* The words keep the ball's line, the button takes its own. */
-  .needs-words {
-    flex-basis: calc(100% - 5rem);
-  }
-  .needs > li > :is(.btn, form),
-  .needs-answer,
-  .needs-answer > .btn {
-    flex: 1 1 100%;
-  }
+.home > .panel > .panel-title {
+  font-size: 1.1875rem;
 }
 
-/* ---- the week --------------------------------------------------------------------------- */
+/* ---- the next game ------------------------------------------------------------------------- */
 
-.week {
+.next-game {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  padding-bottom: 2.25rem;
+  height: 100%;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.125rem;
+  padding: 1.25rem;
+  color: hsl(var(--on-art));
+  background: hsl(var(--next-field));
+  border-radius: 1.625rem;
 }
-.week > li {
-  display: grid;
-  min-width: 0;
-}
-.week-line {
-  position: relative;
-}
-.week-line > svg {
+/* The grass under the figure's feet, and under the words. */
+.next-game::before {
+  content: '';
   position: absolute;
-  top: 41px;
-  left: 0;
-  width: 100%;
-  height: 44px;
-  overflow: visible;
-  pointer-events: none;
+  inset: 9.75rem 0 0;
+  background: hsl(var(--next-grass));
 }
-.week-line > svg path {
-  fill: none;
-  stroke: hsl(var(--surface-strong));
-  stroke-width: 5;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-.week-day {
+.next-game > :not(.next-figure) {
   position: relative;
-  display: grid;
-  min-width: 0;
-  justify-items: center;
-  padding-bottom: 0.625rem;
-  text-align: center;
-  transform: translateY(var(--dip));
-  border-radius: var(--radius);
 }
-.week-day:focus-visible {
-  outline: 3px solid hsl(var(--ring));
-  outline-offset: -3px;
+.next-figure {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.125rem;
+  display: flex;
+  width: 9.875rem;
+  height: 12.5rem;
+  align-items: flex-end;
+  justify-content: center;
 }
-.week-day > * {
+.next-figure > * {
   max-width: 100%;
+  height: 100%;
 }
-.week-spot {
-  display: grid;
-  height: 5.75rem;
-  place-items: center;
+/* One page of the calendar: day and date in its head, the hour as its figure, a corner that turns. */
+.next-page {
+  width: 11.625rem;
+  max-width: 62%;
+  filter: drop-shadow(0 6px 0 hsl(var(--sheet-2)));
 }
-.week-spot > * {
-  grid-area: 1 / 1;
+.next-page > div {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  color: hsl(var(--sheet-foreground));
+  background: hsl(var(--next-page));
+  border-radius: 1.125rem;
+  -webkit-mask: linear-gradient(-45deg, transparent 1.3125rem, black calc(1.3125rem + 0.5px));
+  mask: linear-gradient(-45deg, transparent 1.3125rem, black calc(1.3125rem + 0.5px));
 }
-.week-spot i {
-  width: 17px;
-  height: 17px;
-  background: hsl(var(--faint));
-  border-radius: 50%;
-  box-shadow: 0 0 0 7px hsl(var(--background));
+.next-page > div::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.875rem;
+  height: 1.875rem;
+  background: hsl(var(--brand-sun));
+  border-top-left-radius: 0.6875rem;
 }
-/* A ball takes the dot's place. */
-.week-spot:has(.sport-ball) i {
-  visibility: hidden;
+.next-day {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+  padding: 0.625rem 0.9375rem;
+  font-weight: 600;
+  color: hsl(var(--on-art));
+  background: hsl(var(--next-band));
 }
-.week-spot .sport-ball {
-  filter: drop-shadow(0 12px 9px hsl(var(--shadow) / 0.25));
+.next-page > div {
+  container-type: inline-size;
 }
-[data-own='cancelled'] .week-day .sport-ball {
-  opacity: 0.45;
-  filter: grayscale(1);
-}
-.week-name {
-  font-size: 0.90625rem;
-  color: hsl(var(--muted-foreground));
-}
-.week-day b {
+.next-hour {
+  padding: 1.25rem 0 0.5rem;
   font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 2.25rem;
-  font-weight: 800;
-  line-height: 1.12;
+  font-size: min(3.75rem, 33cqw);
+  font-weight: 900;
+  line-height: 1;
   letter-spacing: -0.03em;
 }
-.week-day small {
-  overflow: hidden;
-  padding-inline: 0.25rem;
+.next-until {
+  padding: 0 1.25rem 1.125rem;
   font-size: 0.875rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-[data-own] .week-day small {
   font-weight: 600;
+  color: hsl(var(--sheet-muted));
 }
-[data-own='cancelled'] .week-day small {
-  text-decoration: line-through;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .week-spot i {
-    transition:
-      scale 0.4s var(--ease-spring),
-      background-color 0.2s;
-  }
-  .week-spot .sport-ball {
-    transition:
-      rotate 0.9s var(--ease-out),
-      scale 0.5s var(--ease-spring);
-  }
-  .week-day:hover .sport-ball {
-    rotate: 28deg;
-    scale: 1.07;
-  }
-}
-.week-day:hover .week-spot i {
-  scale: 1.35;
-}
-
-/* ---- the player --------------------------------------------------------------------------- */
-
-.me {
+.next-words {
   display: grid;
-  gap: 0.625rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5625rem;
 }
-.me-card {
-  position: relative;
-  display: grid;
-  min-height: 9.5rem;
-  align-content: end;
-  padding: 1.25rem 1.375rem;
-  overflow: hidden;
-  color: hsl(var(--on-art));
-  background: var(--deep);
-  border-radius: var(--radius-panel);
-}
-.me-card .sport-ball {
-  position: absolute;
-  top: -0.75rem;
-  right: -0.5rem;
-  width: 6.5rem;
-  height: auto;
-}
-/* Three balls down the panel, where it is tall enough for them. */
-.me-any {
-  display: none;
-}
-.home .me-any .sport-ball {
-  top: 1.25rem;
-  right: -1.5rem;
-  width: 9.375rem;
-}
-.home .me-any .sport-ball:nth-child(2) {
-  top: 8.5rem;
-  right: 8.5rem;
-  width: 8rem;
-}
-.home .me-any .sport-ball:nth-child(3) {
-  top: 13rem;
-  right: 1.5rem;
-  width: 7rem;
-}
-.me-card b {
+.next-words h1 {
   font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.5rem;
-  font-weight: 800;
+  font-size: 1.5625rem;
+  font-weight: 900;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
-/* The words stay clear of the ball. */
-.me-card > :is(b, span:not(.sport-ball)) {
-  max-width: calc(100% - 5.5rem);
+/* The count goes under the shirts before they get too small to count. */
+.next-words .game-shirts-line {
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
 }
-.me-card em {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.125rem;
-  margin-top: 0.5rem;
-  font-style: normal;
-  font-weight: 600;
+.next-note {
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
 }
-.me-card svg {
-  width: 1.125rem;
-  height: 1.125rem;
+/* On the field: free shirts pale, the other buttons as in a panel. */
+.next-game .player-shirts [data-shirt='open'] {
+  fill: hsl(var(--on-art) / 0.62);
 }
-.me-card:focus-visible {
+.next-game .btn:focus-visible {
   outline: 3px solid hsl(var(--on-art));
-  outline-offset: -6px;
+  outline-offset: 2px;
 }
-/* The last result keeps the brand's tomato, small; the words on it are ink. */
-.me-last {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 1.25rem 1.375rem 1.375rem;
-  overflow: hidden;
-  font-weight: 600;
-  color: hsl(var(--brand-ink));
-  background: hsl(var(--brand-tomato));
-  border-radius: var(--radius-panel);
-}
-.me :is(h2, .me-score) {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  letter-spacing: -0.02em;
-}
-.me h2 {
-  font-size: 1.125rem;
-  font-weight: 800;
-}
-.me .me-score {
-  margin: 0.375rem 0 0.75rem;
-  font-size: 7.25rem;
-  font-weight: 900;
-  line-height: 0.84;
-  letter-spacing: -0.055em;
-  color: hsl(var(--brand-cream));
-  transform: skewX(-8deg);
-  transform-origin: 0 100%;
-}
-.me-streak {
-  display: flex;
-  flex-direction: column;
-  padding: 1.25rem 1.375rem;
-  background: hsl(var(--surface));
-  border-radius: var(--radius-panel);
-}
-.me-balls {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: auto;
-  padding-top: 0.875rem;
-}
-.me-balls > * {
-  width: 2.75rem;
-  height: 2.75rem;
-}
-.me-balls > svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.me-balls path {
-  stroke-width: 7;
-}
-
-/* ---- their teams --------------------------------------------------------------------------- */
-
-.home-teams {
+.next-actions {
   display: grid;
-  gap: 0.625rem;
-  margin-top: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.25rem;
 }
-.home-teams > li {
-  padding: 0.5rem;
-  background: hsl(var(--surface));
-  border-radius: var(--radius-panel);
+.next-actions > .btn {
+  min-height: 3rem;
+  padding-inline: 0.5rem;
 }
-.home-team {
-  display: flex;
-  width: 100%;
-  min-height: 3.75rem;
+.next-actions > :first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+/* Nobody waits for a day here: the words stand beside the figure. */
+[data-none] .next-game {
+  min-height: 12.75rem;
   align-items: center;
-  gap: 0.875rem;
-  padding: 0.375rem 0.75rem;
-  text-align: left;
-  border-radius: 1.25rem;
 }
-.home-team small {
+[data-none] .next-words {
+  padding-right: 8.25rem;
+}
+[data-none] .next-words .next-actions {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 23.4375rem) {
+  .next-page {
+    max-width: 58%;
+  }
+  .next-until {
+    padding-inline: 0.75rem 1.5rem;
+  }
+  .next-figure {
+    right: 0.375rem;
+    width: 8.5rem;
+    height: 11rem;
+    top: 1.5rem;
+  }
+}
+@media (min-width: 47.5625rem) {
+  .next-game {
+    min-height: 21.25rem;
+    grid-template-columns: 15.625rem minmax(0, 1fr) 13.5rem;
+    align-items: center;
+    gap: 2.5rem;
+    padding: 2.5rem;
+    padding-right: 1rem;
+    border-radius: 1.75rem;
+  }
+  .next-game::before {
+    top: auto;
+    height: 6rem;
+  }
+  .next-page {
+    width: auto;
+    max-width: none;
+    filter: drop-shadow(0 7px 0 hsl(var(--sheet-2)));
+  }
+  .next-page > div {
+    border-radius: 1.25rem;
+    -webkit-mask-image: linear-gradient(-45deg, transparent 1.75rem, black calc(1.75rem + 0.5px));
+    mask-image: linear-gradient(-45deg, transparent 1.75rem, black calc(1.75rem + 0.5px));
+  }
+  .next-page > div::after {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-top-left-radius: 0.875rem;
+  }
+  .next-day {
+    padding: 0.875rem 1.25rem;
+    font-size: 1.125rem;
+  }
+  .next-hour {
+    padding: 1.875rem 0 0.75rem;
+    font-size: 5rem;
+  }
+  .next-until {
+    padding-bottom: 1.625rem;
+    font-size: 1rem;
+  }
+  .next-words {
+    gap: 0.875rem;
+  }
+  .next-words h1 {
+    font-size: 2rem;
+    line-height: 1.15;
+  }
+  .next-figure {
+    top: auto;
+    right: 0.5rem;
+    bottom: 1.125rem;
+    width: 14.375rem;
+    height: 18.125rem;
+  }
+  .next-words .next-actions,
+  [data-none] .next-words .next-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .next-actions > .btn {
+    padding-inline: 1.375rem;
+  }
+  [data-none] .next-game {
+    min-height: 21.25rem;
+    grid-template-columns: minmax(0, 1fr) 13.5rem;
+  }
+  [data-none] .next-words {
+    padding-right: 0;
+  }
+}
+
+/* ---- what waits for the player ------------------------------------------------------------- */
+
+.needs > .game-list {
+  margin-top: 0.75rem;
+}
+.needs-answer {
+  display: grid;
+  gap: 0.375rem;
+}
+.needs .btn-small {
+  max-width: 9.5rem;
+}
+/* On a phone the one thing that waits is the yellow row itself. */
+@media (max-width: 47.5rem) {
+  .needs {
+    padding: 0.625rem;
+  }
+  .needs .btn-small {
+    max-width: 7rem;
+  }
+  .needs > .panel-title {
+    margin: 0.375rem 0.375rem 0;
+  }
+  [data-waits='1'] > .needs {
+    padding: 0;
+    background: none;
+  }
+  [data-waits='1'] > .needs > .panel-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-waits='1'] > .needs > .game-list {
+    margin-top: 0;
+  }
+  [data-waits='1'] .game-item {
+    padding: 1rem 0.875rem;
+    border-radius: 1.5rem;
+  }
+}
+@media (min-width: 47.5625rem) {
+  .needs > .game-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  }
+  .needs-answer {
+    display: flex;
+  }
+}
+/* Beside the next game where both have room: one with its button across the panel, or two. */
+@media (min-width: 75rem) {
+  .home-top:is([data-waits='1'], [data-waits='2']) {
+    grid-template-columns: minmax(0, 1fr) 21.25rem;
+    gap: 1rem;
+  }
+  .home-top:is([data-waits='1'], [data-waits='2']) .next-game {
+    gap: 1.5rem;
+  }
+  :is([data-waits='1'], [data-waits='2']) > .needs {
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+  }
+  :is([data-waits='1'], [data-waits='2']) > .needs > .game-list {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  :is([data-waits='1'], [data-waits='2']) .needs-answer {
+    display: grid;
+  }
+  [data-waits='1'] > .needs > .game-list {
+    align-content: stretch;
+  }
+  /* The yellow holds the game; what is asked and the answer stand under it on the panel. */
+  [data-waits='1'] .game-item:has(.game-item-action) {
+    padding: 0;
+    align-content: stretch;
+    color: inherit;
+    background: none;
+    grid-template:
+      '. . .' 1rem
+      'ball when when' auto
+      'ball place place' auto
+      '. . .' 1rem
+      'note note note' minmax(3rem, 1fr)
+      'action action action' auto / auto minmax(0, 1fr) 0.75rem;
+  }
+  [data-waits='1'] .game-item::before {
+    content: '';
+    grid-row: 1 / 5;
+    grid-column: 1 / -1;
+    align-self: stretch;
+    background: hsl(var(--attention));
+    border-radius: 1.125rem;
+  }
+  [data-waits='1'] :is(.game-item-ball, .game-item-when, .game-item-place) {
+    color: hsl(var(--attention-foreground));
+  }
+  [data-waits='1'] .game-item:not(:has(.game-item-place)) .game-item-when {
+    grid-row: 2 / 4;
+  }
+  [data-waits='1'] .game-item-ball {
+    width: 3.25rem;
+    margin-left: 0.875rem;
+  }
+  [data-waits='1'] .game-item-place {
+    font-size: 0.9375rem;
+  }
+  [data-waits='1'] .game-item .game-item-note {
+    align-self: start;
+    padding-top: 0.875rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: hsl(var(--foreground));
+  }
+  [data-waits='1'] .needs-answer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-waits='1'] .needs .btn {
+    width: 100%;
+    max-width: none;
+    min-height: 3rem;
+    color: hsl(var(--support-foreground));
+    background: hsl(var(--support));
+  }
+}
+
+/* ---- the week ------------------------------------------------------------------------------ */
+
+.week {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem;
+  margin-top: 0.625rem;
+}
+.week > ul {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.week-parts,
+.week > ul > li {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: 2.75rem repeat(3, minmax(3.375rem, auto));
+  gap: 0.25rem;
+}
+.week-parts {
+  padding-right: 0.125rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
   color: hsl(var(--muted-foreground));
 }
-.home-captain {
-  display: flex;
+.week-parts > span {
+  align-self: center;
+}
+.week-head {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  font-size: 0.78125rem;
+  line-height: 1.35;
+  color: hsl(var(--muted-foreground));
+}
+.week-head [data-long] {
+  display: none;
+}
+.week-head b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.1875rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: hsl(var(--foreground));
+}
+[data-today] > .week-head b {
+  color: hsl(var(--current));
+}
+@media (max-width: 47.5rem) {
+  .home > .panel:has(> .week) {
+    padding: 1rem 0.75rem;
+  }
+  .home > .panel:has(> .week) > .panel-title {
+    margin-left: 0.25rem;
+  }
+}
+@media (min-width: 64rem) {
+  .home,
+  .home-top {
+    gap: 1rem;
+  }
+  .home > .panel {
+    padding: 1.5rem;
+  }
+  .home > .panel > .panel-title {
+    font-size: 1.375rem;
+  }
+  .week {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+  .week > ul {
+    gap: 0.5rem;
+  }
+  .week-parts,
+  .week > ul > li {
+    grid-template-rows: 3.875rem repeat(3, minmax(4.625rem, auto));
+    gap: 0.5rem;
+  }
+  .week-parts {
+    font-size: 1rem;
+  }
+  .week-head {
+    font-size: 0.875rem;
+  }
+  .week-head [data-long] {
+    display: inline;
+  }
+  .week-head [data-short] {
+    display: none;
+  }
+  .week-head b {
+    font-size: 1.625rem;
+  }
+}
+
+/* ---- games for the player ------------------------------------------------------------------- */
+
+.home-games > h2 {
+  margin: 0.625rem 0.25rem 0.75rem;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.3125rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.suggested {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.suggested > .panel {
+  padding: 0.625rem;
+}
+.suggested h3 {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.suggested > .panel > h3 {
+  display: none;
+}
+.home-link {
+  display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
-  padding: 0.25rem 0.75rem;
-  font-size: 0.9375rem;
+  padding: 0.25rem 0.375rem;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 5px;
-  border-radius: 1.25rem;
+  border-radius: 0.75rem;
 }
-:is(.home-team, .home-captain):focus-visible {
+.home-link:focus-visible {
   outline: 3px solid hsl(var(--ring));
   outline-offset: -3px;
 }
-:is(.home-team, .home-captain):hover {
-  background: hsl(var(--surface-strong) / 0.6);
+.home-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  margin-top: 0.5rem;
+  /* The room around a link's words is not empty space above the lower bar. */
+  margin-bottom: -0.625rem;
+  padding-inline: 0.25rem;
+}
+.home-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
-/* ---- suggestions ---------------------------------------------------------------------------- */
+/* The best fit, over its whole photo. */
+.feature {
+  display: grid;
+  border-radius: 1.625rem;
+}
+.feature > .photo-art {
+  --w: 122cqw;
+  --y: 35%;
+  --in: 9cqw;
+}
+.feature > .photo-art::after {
+  background:
+    linear-gradient(90deg, hsl(var(--photo-shade) / 0.62) 0, hsl(var(--photo-shade) / 0) 72%),
+    linear-gradient(
+      180deg,
+      hsl(var(--photo-shade) / 0.24) 0,
+      hsl(var(--photo-shade) / 0.72) 46%,
+      hsl(var(--photo-shade) / 0.94) 80%
+    );
+}
+.feature-in {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.4375rem 1rem;
+  padding: 1.25rem;
+}
+.feature-in > * {
+  grid-column: 1 / -1;
+}
+.feature-when {
+  display: grid;
+  gap: 0.375rem;
+}
+.feature-when b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 4.125rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.feature-when span {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.feature h3 {
+  margin-top: 4rem;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.feature-in > .feature-left {
+  grid-row: 5;
+  grid-column: 2;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.feature-in > .feature-action {
+  grid-row: 5;
+  grid-column: 1;
+}
+.feature-in > .feature-action:last-child:nth-child(5) {
+  grid-column: 1 / -1;
+}
+/* Large text on a small phone: one thing a line. */
+@media (max-width: 19rem) {
+  .next-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feature-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feature-in > :is(.feature-left, .feature-action) {
+    grid-row: auto;
+    grid-column: 1;
+  }
+}
+/* The card's button in this page's look (as `.btn`): the words alone, in the main colour. */
+.feature .game-action {
+  height: auto;
+  min-height: 3rem;
+  justify-content: center;
+  padding: 0.375rem 1.25rem;
+  text-align: center;
+  color: hsl(var(--main-foreground));
+  background: hsl(var(--main));
+  border-radius: 1.0625rem;
+}
+.feature :is(button, a).game-action:hover {
+  background: color-mix(in srgb, hsl(var(--main)) 88%, black);
+}
+.feature .game-action[data-joined],
+.feature a.game-action[data-joined]:hover {
+  color: hsl(var(--support-foreground));
+  background: hsl(var(--support));
+}
+.feature .game-action-words {
+  display: block;
+  min-height: 0;
+  flex: none;
+  font-size: 1rem;
+}
+.feature .game-action small {
+  font-size: 0.875rem;
+}
+.feature [role='alert'] {
+  color: inherit;
+}
+@media (min-width: 64rem) {
+  .suggested:not([data-alone]) {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .suggested > .panel {
+    padding: 1.5rem;
+  }
+  .suggested[data-alone] > .panel {
+    padding: 0.625rem 1rem;
+  }
+  .suggested > .panel > h3 {
+    display: block;
+    margin-bottom: 0.75rem;
+    font-size: 1.125rem;
+  }
+  .suggested .game-list {
+    gap: 0.75rem;
+  }
+  .suggested > .panel > .home-link {
+    margin-top: 0.5rem;
+  }
+  .feature {
+    min-height: 27.5rem;
+    border-radius: 1.5rem;
+  }
+  .feature > .photo-art {
+    --w: 130cqw;
+    --y: 50%;
+    --in: 0cqw;
+  }
+  .feature > .photo-art::after {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--photo-shade) / 0.86) 0,
+      hsl(var(--photo-shade) / 0.74) 52%,
+      hsl(var(--photo-shade) / 0) 84%
+    );
+  }
+  .feature-in {
+    justify-items: start;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.625rem 0.875rem;
+    padding: 2rem;
+  }
+  .feature-in > :is(h3, .game-place) {
+    max-width: 21.5rem;
+  }
+  .feature-when b {
+    font-size: 5.25rem;
+  }
+  .feature-when span {
+    font-size: 1.1875rem;
+  }
+  .feature h3 {
+    margin-top: 0.625rem;
+    font-size: 1.4375rem;
+  }
+  .feature .player-shirts {
+    grid-row: 4;
+    grid-column: 1;
+    max-width: 16.5rem;
+  }
+  .feature-in > .feature-left {
+    grid-row: 4;
+    font-size: 1rem;
+  }
+  .feature-in > .feature-action {
+    grid-column: 1 / -1;
+    margin-top: 0.5rem;
+  }
+}
+
+/* ---- the sport of somebody new --------------------------------------------------------------- */
 
 .sport-choice {
   margin-bottom: 1rem;
@@ -535,18 +726,16 @@
   font-weight: 600;
 }
 .sport-choice > div {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
   gap: 0.25rem;
-  margin: 0.5rem calc(-1 * var(--page-x)) 0;
-  padding-inline: calc(var(--page-x) - 0.5rem);
-  overflow-x: auto;
-  scrollbar-width: none;
+  max-width: 46rem;
+  margin-top: 0.5rem;
 }
 .sport-choice button {
   display: grid;
-  min-width: 5rem;
-  flex: none;
   justify-items: center;
+  text-align: center;
   gap: 0.25rem;
   padding: 0.5rem;
   font-size: 0.9375rem;
@@ -559,6 +748,34 @@
 .sport-choice button:focus-visible {
   outline: 3px solid hsl(var(--ring));
   outline-offset: -3px;
+}
+
+/* ---- games side by side, each on its court ---------------------------------------------------- */
+
+.calm-row {
+  display: grid;
+  gap: 1rem;
+}
+.calm-row > li {
+  display: grid;
+  min-width: 0;
+}
+/* Several cards side by side: the page's main action is elsewhere, so theirs are supporting ones. */
+.calm-row .court-foot :is(button, a).game-action {
+  color: hsl(var(--support-foreground));
+  background: hsl(var(--support));
+}
+.calm-row .court-foot :is(button, a).game-action:hover {
+  background: color-mix(in srgb, hsl(var(--support)) 88%, hsl(var(--support-foreground)));
+}
+@media (min-width: 47.5625rem) {
+  .calm-row {
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: 1rem;
+  }
+  .calm-row > li {
+    max-width: 28rem;
+  }
 }
 
 /* ---- the location (components/location) ------------------------------------------------------ */
@@ -624,23 +841,12 @@
   justify-self: center;
 }
 /* On a phone it rises from the lower edge, near the thumb. */
-@media (max-width: 760px) {
+@media (max-width: 47.5rem) {
   .location-sheet {
     width: 100%;
     max-width: 100%;
     margin: auto 0 0;
     padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
     border-radius: var(--radius-card) var(--radius-card) 0 0;
-  }
-}
-@media (max-width: 760px) {
-  .week-scroll {
-    margin-inline: calc(-1 * var(--page-x));
-    padding-inline: 0.5rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .week-line {
-    width: 826px;
   }
 }

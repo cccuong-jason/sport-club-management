@@ -17,6 +17,7 @@ import {
   listVenues,
   listVerificationTasks,
   recomputeVenueTruth,
+  venueStatusBySlug,
   venueStatusesById,
   withVenueReader,
   withVenueWriter,
@@ -305,6 +306,12 @@ describe('public reads', () => {
     const detail = await getVenueBySlug(t.db, slugOf(FIXTURE_CASES.directoryCopies))
     expect(statuses[0]!.status).toBe(detail.status)
     expect(await venueStatusesById(t.db, [])).toEqual([])
+    // The same by the slug a search result holds.
+    expect(await venueStatusBySlug(t.db, slugOf(FIXTURE_CASES.directoryCopies))).toEqual(
+      statuses[0],
+    )
+    expect(await venueStatusBySlug(t.db, 'nowhere')).toBeNull()
+    expect(await venueStatusBySlug(t.db, "x' or 1=1")).toBeNull()
   })
 
   test('unknown and malformed slugs are not found', async () => {

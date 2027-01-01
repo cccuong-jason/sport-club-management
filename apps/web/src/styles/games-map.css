@@ -15,19 +15,26 @@
   left: 0.75rem;
   z-index: 0;
   padding: 0.1875rem 0.5rem;
-  font-family: var(--font-body), sans-serif;
-  font-size: 0.6875rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
   line-height: 0.875rem;
   white-space: nowrap;
   color: hsl(var(--foreground));
   background: hsl(var(--surface) / 0.85);
   border-radius: 0.5rem;
 }
-/* Clear of the zoom buttons on the narrowest phones. */
+/* Clear of the zoom buttons: large text and narrow phones give it a second line. */
+.games-map .map-credit {
+  max-width: calc(100% - 4.5rem);
+  white-space: normal;
+}
+.games-map .map-credit a {
+  white-space: nowrap;
+}
 @media (max-width: 359.98px) {
   .map-credit {
     padding-inline: 0.25rem;
-    font-size: 0.59375rem;
   }
 }
 .map-credit a:hover {
@@ -121,8 +128,8 @@
 }
 .map-pile b,
 .scm-fan-tile b {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-weight: 900;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-weight: 600;
   white-space: nowrap;
   text-shadow:
     0 0 3px hsl(var(--background)),
@@ -189,7 +196,7 @@
   position: absolute;
   top: 100%;
   left: 50%;
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   line-height: 1.15;
   translate: -50% 0;
 }
@@ -199,7 +206,7 @@
 .scm-fan-more b {
   position: static;
   translate: none;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   white-space: normal;
 }
 /* Floating over the map: the fan's details card. */
@@ -213,4 +220,9 @@
   .map-balls .map-ball {
     transition: none;
   }
+}
+/* On the map a supporting button is white, like the rest that lies on it. */
+.btn.map-whole {
+  color: hsl(var(--foreground));
+  background: hsl(var(--dock));
 }

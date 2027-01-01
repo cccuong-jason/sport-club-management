@@ -4,7 +4,6 @@ import { useEffect, useState, useTransition } from 'react'
 import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/hooks/use-action'
-import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { SPORTS, isSport } from '@/lib/format'
 import { joinClubAction, searchClubsAction } from './actions'
 
@@ -63,17 +62,16 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
           ))}
         </select>
       </div>
-      <ul className="needs" aria-busy={searching}>
+      <ul className="join-rows" aria-busy={searching}>
         {results.map((c) => (
-          <li key={c.id} style={sportStyle(c.sport)}>
-            <SportBall sport={c.sport} size={52} />
-            <span className="needs-words">
+          <li key={c.id}>
+            <span className="team-words">
               <b>{c.name}</b>
               <small>{isSport(c.sport) ? tSport(c.sport) : c.sport}</small>
             </span>
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-secondary btn-small"
               disabled={joining}
               onClick={() =>
                 start(async () => {
@@ -88,12 +86,8 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
           </li>
         ))}
       </ul>
-      {!searching && results.length === 0 && (
-        <p className="rounded-panel bg-surface p-5" role="status">
-          {t('empty')}
-        </p>
-      )}
-      <button type="button" className="btn btn-secondary justify-self-start" onClick={onBack}>
+      {!searching && results.length === 0 && <p role="status">{t('empty')}</p>}
+      <button type="button" className="btn btn-quiet justify-self-start" onClick={onBack}>
         {t('back')}
       </button>
     </div>

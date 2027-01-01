@@ -1,73 +1,57 @@
 import type { ReactNode } from 'react'
+import { Icon } from '@/components/icons/Icon'
 import { Link } from '@/i18n/routing'
+import { FILTERS_ID } from './FiltersButton'
 
 /*
- * The Games map's filters (ADR 0055), server-rendered links: they work without JavaScript, and
- * the map island turns a click on an `a[data-nav="sport"|"day"]` into a soft navigation that
- * changes that one filter and keeps the current map view. Nothing here ships to the client.
- * The sports are the ball row (SportRow), whose badges follow the map's view.
+ * The filters of Find a game (ADR 0055), server-rendered links: they work without JavaScript, and the map
+ * island turns a click on an `a[data-nav]` into a soft navigation that changes that one filter and keeps
+ * the current map view. The sports are the dock (SportDock), the next days the strip over the list.
  */
 
-type Href = (next: { sport?: string | null; day?: string | null }) => string
-
-export type StripDay = {
-  key: string
-  weekday: string
-  day: string
-  /** Shown when the day does not follow the one before it. */
-  month: string | null
-  label: string
-}
-
-export function DateStrip({
-  days,
-  current,
-  href,
-  label,
-  allLabel,
-  className,
+/** Every filter the page has no room for, in a sheet the browser opens and closes itself. */
+export function FiltersSheet({
+  title,
+  close,
+  groups,
 }: {
-  days: StripDay[]
-  current: string | null
-  href: Href
-  label: string
-  allLabel: string
-  className?: string
+  title: string
+  close: string
+  groups: {
+    label: string
+    nav: 'day' | 'for' | 'level'
+    options: { id: string; href: string; label: string; on: boolean }[]
+  }[]
 }) {
   return (
-    <nav aria-label={label} className={className}>
-      <ul className="date-strip">
-        {[null, ...days].map((d) => {
-          const on = current === (d?.key ?? null)
-          return (
-            <li key={d?.key ?? 'all'}>
-              <a
-                href={href({ day: d?.key ?? null })}
-                data-nav="day"
-                aria-current={on ? 'page' : undefined}
-              >
-                {d ? (
-                  <>
-                    {/* Named by what it shows (WCAG 2.5.3), the month for screen readers. */}
-                    <span>{d.weekday}</span>
-                    <b>
-                      {d.day}
-                      {d.month ? (
-                        `/${d.month}`
-                      ) : (
-                        <span className="sr-only">/{d.key.slice(5, 7)}</span>
-                      )}
-                    </b>
-                  </>
-                ) : (
-                  <b>{allLabel}</b>
-                )}
-              </a>
-            </li>
-          )
-        })}
-      </ul>
-    </nav>
+    <div id={FILTERS_ID} popover="auto" role="dialog" aria-label={title} className="filters">
+      <div className="filters-top">
+        <h2 className="deck-title">{title}</h2>
+        <button
+          type="button"
+          popoverTarget={FILTERS_ID}
+          popoverTargetAction="hide"
+          aria-label={close}
+          className="filters-button"
+        >
+          <Icon name="close" className="size-5" />
+        </button>
+      </div>
+      {groups.map((g) => (
+        <nav key={g.nav} aria-label={g.label}>
+          <h3>{g.label}</h3>
+          <ul data-options={g.nav}>
+            {g.options.map((o) => (
+              <li key={o.id}>
+                <a href={o.href} data-nav={g.nav} aria-current={o.on ? 'true' : undefined}>
+                  {o.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+    </div>
   )
 }
 
@@ -86,7 +70,8 @@ export function EmptyArea({
 }: {
   /** A drawing over the words. */
   figure: ReactNode
-  title: string
+  /** Only what the list's heading does not say: which day is empty. */
+  title: string | null
   body: string
   zoomOut: { href: string; label: string }
   allDays: { href: string; label: string } | null
@@ -95,11 +80,14 @@ export function EmptyArea({
 }) {
   const secondary = 'btn btn-secondary'
   return (
-    <div className="mt-2 flex flex-col items-start gap-3 rounded-[1.75rem] bg-surface px-5 py-6">
+    <div className="map-empty">
       {figure}
-      <p className="deck-title">{title}</p>
-      <p className="text-sm text-muted-foreground">{body}</p>
-      <div className="flex flex-wrap gap-2">
+      {title && <p className="deck-title whitespace-normal">{title}</p>}
+      <p className="lead">{body}</p>
+      <div>
+        <Link href={create.href} className="btn btn-primary">
+          {create.label}
+        </Link>
         <a href={zoomOut.href} data-map-zoom-out className={secondary}>
           {zoomOut.label}
         </a>
@@ -113,9 +101,6 @@ export function EmptyArea({
             {allSports.label}
           </a>
         )}
-        <Link href={create.href} className="btn btn-primary">
-          {create.label}
-        </Link>
       </div>
     </div>
   )

@@ -1,80 +1,77 @@
 'use client'
 
+import type { GamePosition } from '@scm/contract'
 import { useLocale, useTranslations } from 'next-intl'
-import type { GamePosition, HostReliability } from '@scm/contract'
-import { factsOf, levelOf } from '@/components/match/card-text'
-import type { CardFormat } from '@/components/match/data'
-import { GameAction } from '@/components/match/GameAction'
-import { GameCard } from '@/components/match/GameCard'
+import { CourtCard } from '@/components/play/CourtCard'
 import { formatDayMonth, formatWeekday } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
-import { dayStart } from '@/lib/week'
-import type { GameDraft } from './game-draft'
+import { clock } from '@/lib/play-time'
+import { placesOf, startOf, type GameDraft } from './game-draft'
 
 /** The game being opened as the card other players will see. Nothing on it can be pressed. */
 export function GamePreview({
   draft,
   sportName,
+  hasPositions,
   host,
   now,
 }: {
   draft: GameDraft
   sportName: string
+  hasPositions: boolean
   /** Who opens it: the person, or the club it is posted for. */
-  host: { name: string; reliability: HostReliability | null }
+  host: string
   /** The server's clock, so both sides render the same day word. */
   now: number
 }) {
   const t = useTranslations('Match')
   const locale = useLocale()
-  const format = draft.format as Extract<CardFormat, 'open_session' | 'fill_in'>
-  const title = draft.note || t(`titles.${format}`, { host: host.name })
-  const midnight = /^\d{4}-\d{2}-\d{2}$/.test(draft.date) ? dayStart(draft.date) : null
-  const start =
-    midnight && !Number.isNaN(midnight.getTime())
-      ? draft.time
-        ? new Date(`${draft.date}T${draft.time}:00+07:00`)
-        : midnight
-      : null
-  const word = start && dayWord(start, new Date(now))
-  const day =
-    start &&
-    (word ? t(`day.${word}`) : `${formatWeekday(start, locale)} ${formatDayMonth(start, locale)}`)
-  const { capacity, taken, placesLeft } = draft
+  const { positioned, capacity, taken, left } = placesOf(draft, hasPositions)
+  const format = draft.format as 'open_session' | 'fill_in'
+  const title = draft.note.trim() || t(`titles.${format}`, { host })
+  const start = startOf(draft)
+  const word = dayWord(start, new Date(now))
+  const day = word
+    ? t(`day.${word}`)
+    : `${formatWeekday(start, locale)} ${formatDayMonth(start, locale)}`
+  const time = clock(draft.time.start)
+  // As core seats them: an organiser who plays takes the first position asked for.
+  const positions = positioned
+    ? (Object.entries(draft.positions) as [GamePosition, number][])
+        .filter(([, n]) => n > 0)
+        .map(([position, n], i) => ({ position, capacity: n, taken: i === 0 ? taken : 0 }))
+    : null
+  const wanted = positions
+    ?.filter((p) => p.taken < p.capacity)
+    .map((p) =>
+      t('card.positionCount', {
+        count: p.capacity - p.taken,
+        position: t(`positions.${p.position}`).toLocaleLowerCase(),
+      }),
+    )
   return (
-    <GameCard
-      aria-label={t('label', { title, when: [day, draft.time].filter(Boolean).join(' ') })}
+    <CourtCard
+      alone
+      aria-label={t('label', { title, when: `${day} ${time}` })}
       sport={draft.sport}
       sportName={sportName}
-      day={day}
+      time={time}
+      when={t('card.when', { day, minutes: draft.time.length })}
       title={title}
-      time={draft.time || '--:--'}
-      venue={{ name: draft.venue || t('venueTbc') }}
-      level={{ title: t('card.level.label'), ...levelOf({ ...draft, levelGap: null }, t) }}
-      facts={factsOf(
-        {
-          kind: t(`formats.${format}`),
-          fillIn: format === 'fill_in',
-          openPositions: draft.positions as GamePosition[],
-          hostReliability: host.reliability,
-        },
-        t,
-      )}
-    >
-      <p className="game-action">
-        <GameAction
-          // Others see the open places; one of them is the reader's.
-          count={{ taken, capacity, mine: placesLeft > 0 ? 'next' : null, unit: t('card.people') }}
-        >
-          {t(
-            draft.joinMode === 'request'
-              ? 'cta.request'
-              : placesLeft === 1
-                ? 'card.last'
-                : 'cta.join',
-          )}
-        </GameAction>
-      </p>
-    </GameCard>
+      left={left > 0 ? t('status.placesLeft', { count: left }) : undefined}
+      say={
+        left === 0
+          ? t('card.say.full')
+          : wanted?.length
+            ? t('card.say.fill_in', {
+                joined: taken,
+                wanted: new Intl.ListFormat(locale, { type: 'conjunction' }).format(wanted),
+              })
+            : t('card.say.open', { joined: taken, left })
+      }
+      venue={{ name: draft.venue.trim() || t('venueTbc'), note: draft.listed?.district }}
+      levels={draft.levels}
+      places={{ format, capacity, taken, positions }}
+    />
   )
 }

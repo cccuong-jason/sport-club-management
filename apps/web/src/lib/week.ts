@@ -39,10 +39,21 @@ export function vnWeekday(d: Date): number {
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 
-/** The weekday's message key under `Home.weekday`. */
+/** The weekday's message key under `Calendar.weekdays`. */
 export const weekdayKey = (d: Date) => WEEKDAYS[vnWeekday(d) - 1]!
 
 /** Directions to a pitch in Google Maps, from its own coordinates; no player position in it. */
 export function directionsUrl({ lat, lng }: { lat: number; lng: number }): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
+}
+
+const HOUR = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' })
+
+export const WEEK_PARTS = ['morning', 'afternoon', 'evening'] as const
+export type WeekPart = (typeof WEEK_PARTS)[number]
+
+/** The row of the week a start stands in: morning to 12:00, afternoon to 18:00, Vietnam time. */
+export function partOfWeek(d: Date): WeekPart {
+  const h = Number(HOUR.format(d))
+  return h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'
 }

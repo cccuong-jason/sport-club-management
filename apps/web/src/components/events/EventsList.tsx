@@ -2,26 +2,9 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardFooter,
-} from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Icon } from '@/components/icons/Icon'
-import { Link } from '@/i18n/routing'
-import { formatDate } from '@/lib/format'
+import { Panel, Segmented } from '@/components/layout/parts'
+import { Field } from '@/components/play/Field'
+import { EventRow } from './EventRow'
 
 export interface EventListItem {
   id: string
@@ -34,142 +17,109 @@ export interface EventListItem {
   location?: string | null
 }
 
-interface EventsListProps {
+const TYPES = ['all', 'match', 'training'] as const
+/** So many past ones at first; the rest on request. */
+const PAST_FIRST = 8
+
+/** What is coming up, soonest first, then what is over, latest first; found by words and by kind. */
+export function EventsList({
+  events,
+  sport,
+  now,
+}: {
   events: EventListItem[]
-  isAdmin?: boolean
-}
-
-export function EventsList({ events, isAdmin = false }: EventsListProps) {
+  /** The club's. */
+  sport: string
+  /** The server's clock (ISO), so both sides agree on what is over. */
+  now: string
+}) {
   const t = useTranslations('Events')
+  const tl = useTranslations('Lead.team')
   const locale = useLocale()
-  const [searchTerm, setSearchTerm] = useState('')
-  const [typeFilter, setTypeFilter] = useState('all')
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [search, setSearch] = useState('')
+  const [type, setType] = useState<(typeof TYPES)[number]>('all')
+  const [allPast, setAllPast] = useState(false)
 
-  const filteredEvents = events.filter((event) => {
-    const matchesSearch =
-      event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (event.location && event.location.toLowerCase().includes(searchTerm.toLowerCase()))
-
-    const matchesType = typeFilter === 'all' || event.type === typeFilter
-
-    const eventDate = new Date(event.date)
-    const now = new Date()
-    // Reset time for date comparison
-    now.setHours(0, 0, 0, 0)
-
-    let matchesStatus = true
-    if (statusFilter === 'upcoming') {
-      matchesStatus = eventDate >= now
-    } else if (statusFilter === 'past') {
-      matchesStatus = eventDate < now
-    }
-
-    return matchesSearch && matchesType && matchesStatus
-  })
+  const q = search.trim().toLowerCase()
+  const found = events
+    .filter(
+      (e) =>
+        (type === 'all' || e.type === type) &&
+        (!q || e.title.toLowerCase().includes(q) || e.location?.toLowerCase().includes(q)),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const upcoming = found.filter((e) => e.date >= now)
+  const past = found.filter((e) => e.date < now).reverse()
+  const rows = (list: EventListItem[]) => (
+    <ul className="game-rows">
+      {list.map((e) => (
+        <EventRow
+          key={e.id}
+          href={`/events/${e.id}`}
+          sport={sport}
+          type={e.type}
+          startsAt={new Date(e.date)}
+          startTime={e.startTime}
+          endTime={e.endTime}
+          title={e.title}
+          place={e.location}
+          locale={locale}
+          now={new Date(now)}
+        />
+      ))}
+    </ul>
+  )
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center">
-        <div className="relative flex-1">
-          <Icon name="search" className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder={t('list.search')}
-            className="pl-8"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+    <>
+      {events.length > 0 && (
+        <Panel>
+          <Field
+            type="search"
+            label={t('list.search')}
+            placeholder={t('list.searchHint')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
           />
-        </div>
-        <div className="flex gap-2">
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-[140px]">
-              <SelectValue placeholder={t('list.typePlaceholder')} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('list.allTypes')}</SelectItem>
-              <SelectItem value="match">{t('type.match')}</SelectItem>
-              <SelectItem value="training">{t('type.training')}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[140px]">
-              <SelectValue placeholder={t('list.statusPlaceholder')} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('list.allTime')}</SelectItem>
-              <SelectItem value="upcoming">{t('list.upcoming')}</SelectItem>
-              <SelectItem value="past">{t('list.past')}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {filteredEvents.length === 0 ? (
-          <div className="col-span-full text-center text-muted-foreground py-8">
-            {t('list.empty')}
+          <div className="mt-3">
+            <Segmented
+              label={t('list.typePlaceholder')}
+              options={TYPES.map((id) => ({
+                id,
+                label: id === 'all' ? t('list.allTypes') : t(`type.${id}`),
+              }))}
+              current={type}
+              onPick={setType}
+            />
           </div>
-        ) : (
-          filteredEvents.map((e) => (
-            <Card key={e.id} className="flex flex-col">
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="space-y-1">
-                    <CardTitle className="text-xl">{e.title}</CardTitle>
-                    <CardDescription className="capitalize flex items-center gap-1">
-                      {e.type === 'match' ? (
-                        <>
-                          <Icon name="trophy" className="h-4 w-4" /> {t('type.match')}
-                        </>
-                      ) : (
-                        <>
-                          <Icon name="training" className="h-4 w-4" /> {t('type.training')}
-                        </>
-                      )}
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="flex-1 space-y-2 text-sm">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Icon name="day" className="h-4 w-4" />
-                  <span>{formatDate(e.date, locale, { weekday: true })}</span>
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Icon name="time" className="h-4 w-4" />
-                  <span>
-                    {e.startTime} - {e.endTime}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Icon name="place" className="h-4 w-4" />
-                  <span>{e.location || t('locationUnknown')}</span>
-                </div>
-              </CardContent>
-              <CardFooter className="flex flex-wrap gap-2 pt-4 border-t">
-                <Button size="sm" asChild>
-                  <Link href={`/events/${e.id}`}>{t('links.details')}</Link>
-                </Button>
-                {isAdmin && (
-                  <Button variant="outline" size="sm" asChild>
-                    <Link href={`/attendance/${e.id}`}>{t('links.attendance')}</Link>
-                  </Button>
-                )}
-                {e.type === 'match' && (
-                  <>
-                    <Button variant="outline" size="sm" asChild>
-                      <Link href={`/voting/${e.id}`}>{t('links.voting')}</Link>
-                    </Button>
-                    <Button variant="outline" size="sm" asChild>
-                      <Link href={`/match-payments/${e.id}`}>{t('links.payments')}</Link>
-                    </Button>
-                  </>
-                )}
-              </CardFooter>
-            </Card>
-          ))
-        )}
-      </div>
-    </div>
+        </Panel>
+      )}
+      {found.length === 0 && events.length > 0 && (
+        <Panel>
+          <p className="panel-note mt-0">{t('list.empty')}</p>
+        </Panel>
+      )}
+      {upcoming.length > 0 && (
+        <Panel id="upcoming" title={t('list.upcoming')} text={tl('upcoming')}>
+          {rows(upcoming)}
+        </Panel>
+      )}
+      {past.length > 0 && (
+        <Panel id="past" title={t('list.past')} tone="past" text={tl('past')}>
+          {rows(allPast ? past : past.slice(0, PAST_FIRST))}
+          {!allPast && past.length > PAST_FIRST && (
+            <div className="panel-act">
+              <button
+                type="button"
+                className="btn btn-quiet btn-small"
+                onClick={() => setAllPast(true)}
+              >
+                {t('list.morePast', { count: past.length - PAST_FIRST })}
+              </button>
+            </div>
+          )}
+        </Panel>
+      )}
+    </>
   )
 }

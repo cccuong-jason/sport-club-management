@@ -1,22 +1,32 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { Countdown } from '@/components/home/Countdown'
 import { Icon } from '@/components/icons/Icon'
 import {
   compactSamples,
+  courtSamples,
   galleryCaptain,
   gallerySections,
   nextMatchSamples,
 } from '@/components/match/fixtures'
-import { MatchGrid } from '@/components/match/MatchCard'
+import { DateBlock, Dock, Panel, Segmented, Stage, StatRow } from '@/components/layout/parts'
+import { MatchCourtCard, MatchGrid } from '@/components/match/MatchCard'
 import { NextMatchHero } from '@/components/match/NextMatchHero'
 import { Tag } from '@/components/match/Tag'
 import { Player } from '@/components/brand/Player'
 import { SportTile } from '@/components/sport-art/SportArt'
 import { SportHero } from '@/components/sport-art/SportHero'
+import { GameRow } from '@/components/play/GameRow'
+import { Status } from '@/components/play/Status'
+import { formatFullDate, formatTime } from '@/lib/format'
+import { vnDayKey } from '@/lib/week'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
+
+import { GameParts } from './GameParts'
+import { PlayParts } from './PlayParts'
 
 /*
  * Component gallery for the owner's review (ADR 0051): every match card and state, the
@@ -52,13 +62,169 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-async function Panel({ dark, now }: { dark: boolean; now: Date }) {
-  const [t, tSports, tGames, tMatch, tHome] = await Promise.all([
+/** The shared parts of a page (components/layout/parts), as a page about one thing uses them. */
+async function Parts({ now }: { now: Date }) {
+  const [t, tLead, tShell, tSports, tHome, tMatch, locale] = await Promise.all([
+    getTranslations('Gallery'),
+    getTranslations('Lead'),
+    getTranslations('Shell'),
+    getTranslations('Sports'),
+    getTranslations('Home'),
+    getTranslations('Match'),
+    getLocale(),
+  ])
+  const sheet = (days: number, state?: 'accepted' | 'past') => (
+    <DateBlock
+      date={new Date(now.getTime() + days * 86_400_000)}
+      locale={locale}
+      now={now}
+      state={state}
+    />
+  )
+  const views = (['gamesOpen', 'gamesMine', 'venues'] as const).map((id) => ({
+    id,
+    label: tShell(`tabs.${id}`),
+    href: '#',
+  }))
+  return (
+    <Block title={t('sections.parts')}>
+      <div data-gallery="parts" className="-mx-4 lg:-mx-6">
+        <Stage
+          sport="football"
+          day={<DateBlock large date={now} locale={locale} now={now} />}
+          kick="07:00"
+          line={formatFullDate(now, locale)}
+          title={tSports('football')}
+        />
+        <div className="with-dock px-3 pb-3 lg:px-6">
+          <div className="panels">
+            <Panel
+              title={t('parts.panel')}
+              aside={<b className="panel-key">{tMatch('status.placesLeft', { count: 3 })}</b>}
+            >
+              <StatRow
+                label={t('parts.stats')}
+                stats={[
+                  { label: tSports('football'), value: 7 },
+                  { label: tSports('futsal'), value: 3 },
+                  { label: tSports('tennis'), value: 12 },
+                ]}
+              />
+            </Panel>
+            <Panel tone="attention" title={t('parts.attention')} text={tLead('schedule.waiting')}>
+              <div className="mt-3 flex items-center gap-4">
+                {sheet(4)}
+                {sheet(6, 'accepted')}
+                <button type="button" className="btn btn-secondary flex-1">
+                  {tHome('next.decline')}
+                </button>
+              </div>
+              <div className="mt-3">
+                <Segmented
+                  on="attention"
+                  label={t('parts.switch')}
+                  options={views}
+                  current="gamesOpen"
+                />
+              </div>
+            </Panel>
+            <Panel tone="past" title={t('parts.past')}>
+              <div className="mt-3 flex items-center gap-4">
+                {sheet(-2, 'past')}
+                <p>{tMatch('status.cancelled')}</p>
+              </div>
+            </Panel>
+            <Panel title={t('parts.field')}>
+              <label className="mt-3 grid gap-1.5 font-semibold">
+                {t('parts.field')}
+                <input className="field" placeholder={tSports('football')} />
+              </label>
+            </Panel>
+            <Panel title={t('parts.switch')}>
+              <div className="mt-3">
+                <Segmented label={t('parts.switch')} options={views} current="gamesMine" />
+              </div>
+            </Panel>
+          </div>
+          <Dock label={t('parts.dock')} fact={{ value: 7, label: t('parts.stats') }}>
+            <button type="button" className="btn btn-primary">
+              {tMatch('cta.join')}
+            </button>
+          </Dock>
+        </div>
+      </div>
+    </Block>
+  )
+}
+
+/** The game card on its court and the row of every list (components/play), then what answers to a hand. */
+async function Play({ dark, now }: { dark: boolean; now: Date }) {
+  const [t, tMatch, tSports, locale] = await Promise.all([
+    getTranslations('Gallery.parts'),
+    getTranslations('Match'),
+    getTranslations('Sports'),
+    getLocale(),
+  ])
+  const cards = courtSamples(now)
+  const rows = [
+    { d: cards[0]!, status: <Status tone="ok">{tMatch('status.joined')}</Status> },
+    {
+      d: cards[1]!,
+      status: (
+        <Status tone="todo" icon="wallet">
+          {tMatch('status.offered')}
+        </Status>
+      ),
+    },
+    { d: cards[2]!, status: <Status tone="wait">{tMatch('status.requested')}</Status> },
+    { d: cards[3]!, off: true, status: <Status tone="off">{tMatch('status.cancelled')}</Status> },
+  ]
+  return (
+    <>
+      <Block title={t('court')}>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-gallery="court">
+          {cards.map((d) => (
+            <MatchCourtCard key={d.id} d={d} now={now} captain={galleryCaptain} />
+          ))}
+        </div>
+      </Block>
+      <Block title={t('alone')}>
+        <div className="max-w-[24rem]">
+          <MatchCourtCard d={cards[0]!} now={now} alone />
+        </div>
+      </Block>
+      <Block title={t('row')}>
+        <Panel className="max-w-[26rem]">
+          <ul className="game-rows">
+            {rows.map(({ d, off, status }) => (
+              <GameRow
+                key={d.id}
+                sport={d.sport}
+                sportName={tSports(d.sport as Parameters<typeof tSports>[0])}
+                time={formatTime(d.startsAt, locale)}
+                title={d.hostName}
+                kind={tMatch(`formats.${d.format}`)}
+                place={d.venue.name}
+                off={off}
+                status={status}
+              />
+            ))}
+          </ul>
+        </Panel>
+      </Block>
+      <GameParts now={now} />
+      <PlayParts id={dark ? 'dark' : 'light'} today={vnDayKey(now)} />
+    </>
+  )
+}
+
+async function Theme({ dark, now }: { dark: boolean; now: Date }) {
+  const [t, tSports, tMatch, tHome, tDetail] = await Promise.all([
     getTranslations('Gallery'),
     getTranslations('Sports'),
-    getTranslations('Games'),
     getTranslations('Match'),
     getTranslations('Home'),
+    getTranslations('GameDetail'),
   ])
   return (
     <section
@@ -66,6 +232,8 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
       className={cn('space-y-10 bg-background p-4 text-foreground lg:p-6', dark ? 'dark' : 'light')}
     >
       <h2 className="page-title">{dark ? t('dark') : t('light')}</h2>
+      <Parts now={now} />
+      <Play dark={dark} now={now} />
       {gallerySections(now).map((s) => (
         <Block key={s.key} title={t(`sections.${s.key}`)}>
           <MatchGrid cards={s.cards} now={now} captain={galleryCaptain} />
@@ -75,17 +243,12 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
         <MatchGrid cards={compactSamples(now)} now={now} compact />
       </Block>
       <Block title={t('sections.nextMatch')}>
-        <div className="-mx-4 grid gap-4 lg:-mx-6">
+        <div className="home grid gap-4">
           {nextMatchSamples(now).map((m, i) => (
             <NextMatchHero
               key={i}
-              now={now}
-              heading="h3"
-              m={{
-                ...m,
-                statusLabel:
-                  m.kind === 'match' ? tGames('matchStatus.confirmed') : tMatch('status.joined'),
-              }}
+              until={<Countdown to={m.startsAt.toISOString()} now={now.toISOString()} />}
+              m={m}
             />
           ))}
         </div>
@@ -129,8 +292,11 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
           <button type="button" className="btn btn-secondary">
             {tHome('next.directions')}
           </button>
-          <button type="button" className="btn btn-ghost">
+          <button type="button" className="btn btn-quiet">
             {tHome('next.decline')}
+          </button>
+          <button type="button" className="btn btn-danger">
+            {tDetail('actions.cancel')}
           </button>
           <button type="button" className="chip" aria-pressed="true">
             {tSports('futsal')}
@@ -141,7 +307,7 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
         </div>
       </Block>
       <Block title={t('sections.sports')}>
-        <div className="-mx-4 grid gap-4 lg:-mx-6">
+        <div className="home grid gap-4">
           {SPORTS.map((sport, i) => (
             <SportHero
               key={sport}
@@ -189,8 +355,8 @@ export default async function MatchCardGalleryPage() {
         <h1 className="page-title">{t('title')}</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">{t('subtitle')}</p>
       </header>
-      <Panel dark={false} now={now} />
-      <Panel dark now={now} />
+      <Theme dark={false} now={now} />
+      <Theme dark now={now} />
     </main>
   )
 }
