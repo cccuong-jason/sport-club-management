@@ -138,8 +138,8 @@ describe('thegioithethao', () => {
       expect(c.url).toMatch(/^https:\/\/thegioithethao\.vn\/[a-z0-9-]+-f-[A-Za-z0-9]{5}$/)
       expect(c.province).toBe('H\u1ed3 Ch\u00ed Minh')
     }
-    // Badminton cards on the listing are left out; football-and-pickleball venues stay.
-    expect(cards.some((c) => /cau-long/.test(c.url))).toBe(false)
+    // Featured cards of every sport of ours stay; the venue page decides.
+    expect(cards.some((c) => /cau-long/.test(c.url))).toBe(true)
     expect(cards.some((c) => /pickleball/.test(c.url))).toBe(true)
     expect(cityOptions('<html></html>')).toEqual([])
   })
@@ -172,12 +172,14 @@ describe('thegioithethao', () => {
     expect(pages.filter((u) => u.includes('city_id='))).toHaveLength(3)
     // The site lists the former provinces before HCM: HCM is the third option.
     expect(checkpoints.map((x) => x.cursor)).toEqual([
-      { city: 1, page: 1 },
-      { city: 2, page: 1 },
-      { city: 2, page: 2 },
-      { city: 3, page: 1 },
+      { category: 0, city: 1, page: 1 },
+      { category: 0, city: 2, page: 1 },
+      { category: 0, city: 2, page: 2 },
+      { category: 0, city: 3, page: 1 },
     ])
-    expect(checkpoints.flatMap((x) => x.found)).toEqual(res.refs)
+    expect(new Set(checkpoints.flatMap((x) => x.found.map((r) => r.url)))).toEqual(
+      new Set(res.refs.map((r) => r.url)),
+    )
     expect(res.refs.length).toBeGreaterThan(0)
     expect(res.refs.every((r) => r.source === 'thegioithethao')).toBe(true)
     expect(res.skipped).toEqual([])
@@ -225,9 +227,7 @@ describe('thegioithethao', () => {
     expect(f.opening_hours).toHaveLength(1)
     expect(f.parking).toEqual([true])
     expect(f.price).toBeUndefined() // "contact us"
-    expect(f.photo!.length).toBeGreaterThan(0)
-    expect(f.photo!.length).toBeLessThanOrEqual(5)
-    expect((f.photo as string[]).every((p) => !/\/media\/(?:icon|frontend)\//.test(p))).toBe(true)
+    expect(f.photo).toBeUndefined() // venue facts only (ADR 0087)
     expect(c.observations.every((o) => o.extractor === 'site-thegioithethao-v1')).toBe(true)
   })
 
@@ -236,10 +236,14 @@ describe('thegioithethao', () => {
     expect(
       parser.map(page('https://thegioithethao.vn/san-the-thao?id_categories=1', listing), s),
     ).toBeNull()
-    const tennis = site('tgtt-detail-hanoi').replace(/B&#243;ng &#273;&#225;/g, 'Tennis')
-    expect(parser.map(page('https://thegioithethao.vn/x-f-ABCDE', tennis), s)!.skipped).toEqual([
-      'not_football',
-    ])
+    const as = (court: string) =>
+      site('tgtt-detail-hanoi').replace(/B&#243;ng &#273;&#225;/g, court)
+    const at = 'https://thegioithethao.vn/x-f-ABCDE'
+    const tennis = fields(parser.map(page(at, as('Tennis')), s)!.candidates[0]!)
+    expect(tennis.sport![0]).toEqual({ sport: 'tennis', attr: 'offered', value: true })
+    expect(tennis.pitch_types).toBeUndefined()
+    expect(tennis.pitch_count).toBeUndefined()
+    expect(parser.map(page(at, as('Yoga')), s)!.skipped).toEqual(['no_supported_sport'])
     expect(
       parser.map(page('https://thegioithethao.vn/x-f-ABCDE', '<html></html>'), s)!.skipped,
     ).toEqual(['not_a_venue_page'])

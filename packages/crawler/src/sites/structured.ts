@@ -13,10 +13,33 @@ const escape = (s: string) =>
 /** Properties of a venue that are about people, or about others' opinions of it. */
 const PERSONAL = ['aggregateRating', 'review', 'reviews', 'employee', 'founder', 'member', 'image']
 
-export function onlyStructured(html: string, types: readonly string[], keep = ''): string {
+const typesOf = (o: Record<string, unknown>) => [o['@type']].flat().map(String)
+
+/** A venue, also when the site gives it a second type. */
+export const isVenueLd = (o: Record<string, unknown>) =>
+  typesOf(o).includes('SportsActivityLocation')
+
+/** `keep` is markup of ours to store along; `drop` names more properties to leave out. */
+export function onlyStructured(
+  html: string,
+  types: readonly string[],
+  keep = '',
+  drop: readonly string[] = [],
+): string {
+  const out = new Set([...PERSONAL, ...drop])
+  const clean = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(clean)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(
+            Object.entries(v)
+              .filter(([k]) => !out.has(k))
+              .map(([k, x]) => [k, clean(x)]),
+          )
+        : v
   const blocks = jsonLd(html)
-    .filter((o) => types.includes(String(o['@type'])))
-    .map((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !PERSONAL.includes(k))))
+    .filter((o) => typesOf(o).some((t) => types.includes(t)))
+    .map(clean)
     .map((o) => JSON.stringify(o).replace(/</g, '\\u003c'))
     .map((s) => `<script type="application/ld+json">${s}</script>`)
   const links = new Set(
@@ -59,7 +82,7 @@ function weekHours(spec: unknown): string | null {
 }
 
 export function readVenueLd(html: string): (ExtractedVenue & VenueExtras) | null {
-  const o = jsonLd(html).find((x) => x['@type'] === 'SportsActivityLocation')
+  const o = jsonLd(html).find(isVenueLd)
   const name = str(o?.name)
   if (!o || !name) return null
   const a = o.address as Record<string, unknown> | string | undefined

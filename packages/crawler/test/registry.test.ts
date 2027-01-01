@@ -48,6 +48,12 @@ describe('registry config', () => {
       const a = sources[d.id]!.availability()
       if (d.enabled) expect(a).toEqual({ enabled: true })
       else {
+        // Built, and off until its accuracy is measured (ADR 0087).
+        if (d.settings.parser) {
+          expect(a).toEqual({ enabled: false, code: 'source_disabled' })
+          expect(d.trust).toBe('probation')
+          continue
+        }
         // Kept as a record of the decision: no parser, and the reason in the description.
         expect(a).toEqual({ enabled: false, code: 'parser_not_found' })
         expect(d.description).toMatch(/^Disabled: .*2026-12-23/)

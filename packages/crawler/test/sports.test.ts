@@ -44,6 +44,11 @@ describe('sport vocabulary', () => {
   test.each(cases.sports)('sports in %j', (raw, want) => {
     expect(detectSports(raw as string)).toEqual(want)
   })
+  test('a bridge called Long is not badminton when the text has its marks', () => {
+    expect(detectSports('C\u1ea7u Long Bi\u00ean')).toEqual([])
+    expect(detectSports('S\u00e2n C\u1ea7u L\u00f4ng Long Bi\u00ean')).toEqual(['badminton'])
+    expect(detectSports('San Cau Long 79')).toEqual(['badminton'])
+  })
   test.each(cases.counts as [string, Record<string, number>][])(
     'court counts in %j',
     (raw, want) => {

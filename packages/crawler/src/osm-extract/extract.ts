@@ -90,7 +90,7 @@ type Manifest = z.infer<typeof Manifest>
 
 // v2 (ADR 0040): unnamed venues carry their anchors; a v1 cache is parsed again.
 // v3 (ADR 0058): venues of the other sports.
-export const PARSED_FORMAT = 'osm-extract-venues-v3'
+export const PARSED_FORMAT = 'osm-extract-venues-v4'
 
 /** `<md5>  <name>` (md5sum format); null when it is not one. */
 export function parseMd5File(text: string): string | null {

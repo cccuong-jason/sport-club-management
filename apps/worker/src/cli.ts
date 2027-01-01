@@ -506,8 +506,8 @@ export async function main(
     // The CLI works the queue itself: check for the end of the run often.
     limits: { finalizeEverySeconds: 1 },
     pollingIntervalSeconds: 1,
-    // Off until the owner turns it on; a dry run is how the owner decides.
-    enableSources: dryRun ? ['overture'] : [],
+    // Off until the owner turns them on; a dry run is how the owner decides.
+    enableSources: dryRun ? ['overture', 'sporta', 'alodatlich', 'onto'] : [],
     log: (e) => io.err(`${JSON.stringify(e)}\n`),
     ...overrides,
   })
