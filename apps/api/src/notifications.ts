@@ -1,6 +1,7 @@
 import type { Context, Hono } from 'hono'
 import type { z } from 'zod'
 import {
+  DeviceView,
   MarkAllReadResponse,
   NotificationPage,
   NotificationPreferences,
@@ -18,8 +19,12 @@ import { timingSafeEqual } from 'node:crypto'
 import {
   acknowledgeNotification,
   applySmsDeliveryReports,
+  fcmClient,
+  registerDevice,
+  sendDeviceTestPush,
+  unregisterDevice,
   sendTestPush,
-  WebPushNotConfiguredError,
+  PushNotConfiguredError,
   followVenue,
   getNotificationPreferences,
   listNotificationsPage,
@@ -33,6 +38,7 @@ import {
   updateNotificationPreferences,
   type ClubContext,
   type Database,
+  type FcmClient,
   type SmsProvider,
   type UserContext,
   type WebPushConfig,
@@ -49,9 +55,11 @@ export type NotificationDeps = {
   vapidPublicKey: string | null
   /** Full VAPID keys for the test push (ADR 0030); without them it answers 503. */
   webPush?: WebPushConfig
+  /** FCM for the test push to the mobile app (ADR 0082); without it that answers 503. */
+  fcm?: FcmClient
   /** SMS delivery reports (ADR 0030); without a provider or token the webhook answers 503. */
   sms?: { provider: SmsProvider; webhookToken: string | null } | null
-  /** Test pushes per user (default 5 per 10 minutes). */
+  /** Test pushes per user, browsers and devices together (default 5 per 10 minutes). */
   testPushLimiter?: RateLimiter
   now?: () => Date
 }
@@ -124,6 +132,23 @@ export function mountNotificationRoutes(app: Hono, deps: NotificationDeps) {
       ? sharedLimiter(deps.db, { scope: 'push:test', ...testBudget })
       : fixedWindowLimiter(testBudget))
 
+  async function testPush(c: Context, run: (me: UserContext) => Promise<PushTestResult>) {
+    const me = await user(c)
+    const decision = await testLimiter.take(`user:${me.userId}`, now().getTime())
+    if (!decision.allowed) {
+      c.header('retry-after', String(Math.ceil(decision.resetMs / 1000)))
+      throw new HttpProblem('too_many_requests')
+    }
+    try {
+      return send(c, PushTestResult, await run(me))
+    } catch (e) {
+      if (e instanceof PushNotConfiguredError) {
+        throw new HttpProblem('unavailable', e.message, undefined, 'channel_not_configured')
+      }
+      throw e
+    }
+  }
+
   const r = notificationRoutes
   const handlers: Record<RouteName, (c: Context) => Promise<Response>> = {
     listNotifications: async (c) => {
@@ -161,22 +186,22 @@ export function mountNotificationRoutes(app: Hono, deps: NotificationDeps) {
       await unregisterPushSubscription(db(), me, p.subscriptionId)
       return c.body(null, 204)
     },
-    sendTestPush: async (c) => {
+    sendTestPush: async (c) =>
+      testPush(c, (me) => sendTestPush(db(), me, deps.webPush ?? {}, now())),
+    registerDevice: async (c) => {
       const me = await user(c)
-      const decision = await testLimiter.take(`user:${me.userId}`, now().getTime())
-      if (!decision.allowed) {
-        c.header('retry-after', String(Math.ceil(decision.resetMs / 1000)))
-        throw new HttpProblem('too_many_requests')
-      }
-      try {
-        return send(c, PushTestResult, await sendTestPush(db(), me, deps.webPush ?? {}, now()))
-      } catch (e) {
-        if (e instanceof WebPushNotConfiguredError) {
-          throw new HttpProblem('unavailable', e.message, undefined, 'channel_not_configured')
-        }
-        throw e
-      }
+      const input = await body(c, r.registerDevice.body)
+      const { created, ...view } = await registerDevice(db(), me, input, now())
+      return send(c, DeviceView, view, created ? 201 : 200)
     },
+    unregisterDevice: async (c) => {
+      const me = await user(c)
+      const p = r.unregisterDevice.params.parse(c.req.param())
+      await unregisterDevice(db(), me, p.deviceId)
+      return c.body(null, 204)
+    },
+    sendDeviceTestPush: async (c) =>
+      testPush(c, (me) => sendDeviceTestPush(db(), me, deps.fcm ?? fcmClient({}), now())),
     acknowledgeNotification: async (c) => {
       const { ctx, p } = await club(c, r.acknowledgeNotification)
       await acknowledgeNotification(db(), ctx, p.notificationId!)

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { Id } from './common'
+import { DeviceLocale, DevicePlatform } from './devices'
 import {
   CardFace,
   PhotoReportReason,
@@ -480,5 +481,14 @@ export const PlayerDataExport = z.object({
     /** Reports about the picture, without who made them. */
     photoReports: z.array(z.object({ reason: PhotoReportReason, reportedAt: IsoInstant })),
   }),
+  /** Phones registered for push (ADR 0082), without their tokens. */
+  devices: z.array(
+    z.object({
+      platform: DevicePlatform,
+      locale: DeviceLocale,
+      createdAt: IsoInstant,
+      lastSeenAt: IsoInstant,
+    }),
+  ),
 })
 export type PlayerDataExport = z.infer<typeof PlayerDataExport>

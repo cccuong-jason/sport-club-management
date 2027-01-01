@@ -6,6 +6,7 @@ import type {
 } from '@scm/contract'
 import type { SendOutcome } from '../domain/backoff'
 import type { NotificationParams } from '../domain/types'
+import type { DeviceTarget } from './mobile-push'
 
 export type PushTarget = { id: string; endpoint: string; p256dh: string; auth: string }
 
@@ -32,14 +33,18 @@ export type OutboundNotification = {
     email: string | null
     phone: string | null
     push: PushTarget[]
+    devices: DeviceTarget[]
   }
 }
 
-/** A channel's report: the outcome plus web push subscriptions it learned about. */
+/**
+ * A channel's report: the outcome plus what it learned about the addresses it used (web push
+ * subscriptions, or devices for `mobile_push`).
+ */
 export type ChannelResult = SendOutcome & {
-  /** Subscriptions the push service says are gone (404/410): the worker deletes them. */
+  /** Addresses the push service says are gone: the worker deletes them. */
   goneSubscriptionIds?: string[]
-  /** Subscriptions that accepted the message. */
+  /** Addresses that accepted the message. */
   deliveredSubscriptionIds?: string[]
   /** An SMS the provider accepted: recorded in sms_messages with the delivery. */
   sms?: {
@@ -52,7 +57,7 @@ export type ChannelResult = SendOutcome & {
 }
 
 /**
- * One transport (web push, SMS, email). `send` never throws for provider
+ * One transport (web push, mobile push, SMS, email). `send` never throws for provider
  * problems: it classifies them into a DeliveryErrorCode. A real adapter
  * without its keys answers `channel_not_configured` (permanent).
  */

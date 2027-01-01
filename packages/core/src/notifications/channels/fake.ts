@@ -40,6 +40,7 @@ export class FakeChannel implements NotificationChannel {
 export function fakeChannels(): ChannelRegistry & Record<ExternalChannelKind, FakeChannel> {
   return {
     web_push: new FakeChannel('web_push'),
+    mobile_push: new FakeChannel('mobile_push'),
     sms: new FakeChannel('sms'),
     email: new FakeChannel('email'),
   }

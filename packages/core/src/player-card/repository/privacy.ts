@@ -15,6 +15,7 @@ import {
   playerSkillRatings,
   playerStatsQueue,
 } from '../../db/player-card-schema'
+import { mobileDevices } from '../../db/notification-schema'
 import { playerPreferences } from '../../db/player-preferences-schema'
 import { playerSportPositions, playerSportReputations } from '../../db/player-sports-schema'
 import { sportView } from '../../player-sports/domain'
@@ -134,6 +135,16 @@ export async function exportPlayerData(
       .select()
       .from(playerSportReputations)
       .where(eq(playerSportReputations.userId, user.userId))
+    const devices = await tx
+      .select({
+        platform: mobileDevices.platform,
+        locale: mobileDevices.locale,
+        createdAt: mobileDevices.createdAt,
+        lastSeenAt: mobileDevices.lastSeenAt,
+      })
+      .from(mobileDevices)
+      .where(eq(mobileDevices.userId, user.userId))
+      .orderBy(asc(mobileDevices.createdAt))
     const sports = [...new Set([...positions, ...bySport].map((r) => r.sport))].sort()
     return {
       exportedAt: now.toISOString(),
@@ -171,6 +182,11 @@ export async function exportPlayerData(
       strengthsGiven: await exportGivenStrengths(tx, user.userId),
       strengthsReceived: await loadStrengths(tx, user.userId, rules),
       look: await exportLook(tx, storage, user.userId),
+      devices: devices.map((d) => ({
+        ...d,
+        createdAt: d.createdAt.toISOString(),
+        lastSeenAt: d.lastSeenAt.toISOString(),
+      })),
     }
   })
 }
