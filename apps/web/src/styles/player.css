@@ -328,26 +328,6 @@
   width: 100%;
   height: 100%;
 }
-.empty-state {
-  display: grid;
-  justify-items: start;
-  gap: 1rem;
-}
-.empty-state > div {
-  display: grid;
-  justify-items: start;
-  gap: 0.5rem;
-}
-@media (min-width: 761px) {
-  .empty-state {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 2.25rem;
-  }
-  .empty-state > .scene {
-    width: 20rem;
-  }
-}
 /* Choosing a figure: pictures on tiles, the chosen one on the court. */
 .figures {
   /* A fieldset is never narrower than its content by itself. */

@@ -18,6 +18,7 @@ import { PaymentQr } from '@/components/games/PaymentQr'
 import { VenueMap } from '@/components/games/VenueMap'
 import { Icon } from '@/components/icons/Icon'
 import { SolidIcon } from '@/components/icons/SolidIcon'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { DateBlock, Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
 import { Choice } from '@/components/play/Choice'
 import { LineUp, courtStyle } from '@/components/play/Court'
@@ -74,8 +75,9 @@ export default async function GamePage({
   const found = await loadGame(session, gameId, shareToken)
   if (!found) notFound()
 
-  const [t, tLead, tMatch, tSports, locale, venueStatus, level] = await Promise.all([
+  const [t, tEmpty, tLead, tMatch, tSports, locale, venueStatus, level] = await Promise.all([
     getTranslations('GameDetail'),
+    getTranslations('States.empty'),
     getTranslations('Lead.game'),
     getTranslations('Match'),
     getTranslations('Sports'),
@@ -146,19 +148,17 @@ export default async function GamePage({
               max: levelName(max, tMatch).toLocaleLowerCase(),
             }),
   }
-  const lead = cancelled
-    ? tLead('leadCancelled')
-    : over
-      ? tLead('leadOver')
-      : started
-        ? tLead('leadStarted')
-        : [
-            area ? tLead('lead', { ...about, area }) : tLead('leadNoArea', about),
-            // How it compares with the viewer's own level, when that is known.
-            !organiser && fit !== 'any' && fit !== 'range' && tLead(fit),
-          ]
-            .filter(Boolean)
-            .join(' ')
+  const lead = over
+    ? tLead('leadOver')
+    : started
+      ? tLead('leadStarted')
+      : [
+          area ? tLead('lead', { ...about, area }) : tLead('leadNoArea', about),
+          // How it compares with the viewer's own level, when that is known.
+          !organiser && fit !== 'any' && fit !== 'range' && tLead(fit),
+        ]
+          .filter(Boolean)
+          .join(' ')
   const venue = card.venue.name || tMatch('venueTbc')
   // An unlisted game is reached through its link only: without the link's token there is nothing to share.
   const token = game.shareToken ?? shareToken
@@ -225,6 +225,7 @@ export default async function GamePage({
       <Stage
         sport={game.sport}
         off={over}
+        low={cancelled}
         back={{ href: `/games${back}`, label: t('back') }}
         action={share && !sharedInDock && <ShareButton {...share} className="stage-button" icon />}
         day={
@@ -243,9 +244,23 @@ export default async function GamePage({
         })}
         titleId="game-title"
       />
-      <div className="with-dock">
+      <div className={cancelled ? undefined : 'with-dock'}>
         <div className="panels">
-          <Panel page id="game-title" tone={over ? 'past' : undefined} title={title} text={lead}>
+          {cancelled && (
+            <EmptyState heading="p" state="rain" title={tEmpty('cancelled')}>
+              <Link href={`/games${back}`} className="state-btn">
+                {tEmpty('another')}
+              </Link>
+            </EmptyState>
+          )}
+          <Panel
+            page
+            id="game-title"
+            tone={over ? 'past' : undefined}
+            title={title}
+            // The low stage has no room for the day.
+            text={cancelled ? formatDateTime(start, locale) : lead}
+          >
             {!over && (
               <div className="game-levels">
                 <Levels sport={game.sport} min={min} max={max} />
@@ -390,22 +405,24 @@ export default async function GamePage({
             />
           )}
         </div>
-        <Dock
-          label={t('dock')}
-          fact={
-            over
-              ? undefined
-              : {
-                  value: game.pricePerPerson ? formatVnd(game.pricePerPerson) : t('priceFree'),
-                  label: t('priceLabel'),
-                }
-          }
-        >
-          {main}
-          {share && !sharedInDock && (
-            <ShareButton {...share} className="btn btn-secondary dock-more" />
-          )}
-        </Dock>
+        {!cancelled && (
+          <Dock
+            label={t('dock')}
+            fact={
+              over
+                ? undefined
+                : {
+                    value: game.pricePerPerson ? formatVnd(game.pricePerPerson) : t('priceFree'),
+                    label: t('priceLabel'),
+                  }
+            }
+          >
+            {main}
+            {share && !sharedInDock && (
+              <ShareButton {...share} className="btn btn-secondary dock-more" />
+            )}
+          </Dock>
+        )}
       </div>
     </>
   )

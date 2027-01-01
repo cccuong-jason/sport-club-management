@@ -125,7 +125,7 @@ export default async function WelcomeGamesPage() {
                 {t('card')}
               </h2>
               <p className="panel-text">{t('cardBody')}</p>
-              <Link href="/profile" className="btn btn-secondary btn-small">
+              <Link href="/profile?create=1" className="btn btn-secondary btn-small">
                 {t('cardCta')}
               </Link>
             </section>

@@ -177,9 +177,95 @@ describe('service worker', () => {
 
   it('takes control at once', async () => {
     const sw = load()
-    sw.listeners.get('install')!({})
+    await sw.dispatch('install', {})
     expect(sw.self.skipWaiting).toHaveBeenCalled()
     await sw.dispatch('activate', {})
     expect(sw.self.clients.claim).toHaveBeenCalled()
+  })
+})
+
+describe('without a network (ADR 0082)', () => {
+  const ORIGIN = 'https://app.example.test'
+  const files: Record<string, string> = {
+    '/vi/offline': '<link href="/_next/static/css/a.css"/><img src="/states/offline.v1.webp"/>',
+    '/en/offline': '<link href="/_next/static/css/a.css"/><img src="/states/offline.v1.webp"/>',
+    '/_next/static/css/a.css':
+      '@font-face{src:url(/_next/static/media/saira-900-italic.v1.woff2)}@font-face{src:url(/other.woff2)}',
+    '/states/offline.v1.webp': 'picture',
+    '/_next/static/media/saira-900-italic.v1.woff2': 'face',
+  }
+  function loadOffline(down = false) {
+    const listeners = new Map<string, Listener>()
+    const kept = new Map<string, unknown>()
+    const net = { down }
+    const fetch = vi.fn(async (asked: string | { url: string }) => {
+      const url = typeof asked === 'string' ? asked : asked.url
+      if (net.down) throw new TypeError('Failed to fetch')
+      const text = files[url.replace(ORIGIN, '')] ?? `page ${url}`
+      return { ok: true, url, clone: () => ({ text: async () => text }) }
+    })
+    const self = {
+      location: { origin: ORIGIN },
+      navigator: { onLine: true },
+      addEventListener: (type: string, fn: Listener) => listeners.set(type, fn),
+      skipWaiting: vi.fn(),
+      registration: {},
+      clients: { claim: vi.fn(async () => undefined) },
+    }
+    const caches = {
+      open: async () => ({ put: async (url: string, res: unknown) => kept.set(url, res) }),
+      match: async (url: string) => kept.get(new URL(url, ORIGIN).href),
+    }
+    runInNewContext(SOURCE, { self, caches, fetch, URL, JSON, encodeURIComponent })
+    const install = async () => {
+      let done: Promise<unknown> = Promise.resolve()
+      listeners.get('install')!({ waitUntil: (p: Promise<unknown>) => (done = p) })
+      await done
+    }
+    const ask = (path: string, mode = 'navigate', method = 'GET') => {
+      let answer: Promise<unknown> | undefined
+      listeners.get('fetch')!({
+        request: { url: ORIGIN + path, mode, method },
+        respondWith: (p: Promise<unknown>) => (answer = p),
+      })
+      return answer
+    }
+    return { self, kept, net, install, ask }
+  }
+
+  it('keeps the two pages and what they are drawn with, and nothing else', async () => {
+    const sw = loadOffline()
+    await sw.install()
+    expect([...sw.kept.keys()].map((u) => u.replace(ORIGIN, '')).sort()).toEqual(
+      Object.keys(files).sort(),
+    )
+    await sw.ask('/vi/home')
+    expect(sw.kept.size).toBe(Object.keys(files).length)
+  })
+
+  it('answers a page from the network, and with the offline page of its language without one', async () => {
+    const sw = loadOffline()
+    await sw.install()
+    expect(await sw.ask('/en/teams')).toMatchObject({ url: `${ORIGIN}/en/teams` })
+    sw.net.down = true
+    expect(await sw.ask('/en/teams')).toMatchObject({ url: `${ORIGIN}/en/offline` })
+    expect(await sw.ask('/vi/teams')).toMatchObject({ url: `${ORIGIN}/vi/offline` })
+  })
+
+  it('leaves forms, calls and files to the browser while there is a network', async () => {
+    const sw = loadOffline()
+    await sw.install()
+    expect(sw.ask('/vi/teams', 'navigate', 'POST')).toBeUndefined()
+    expect(sw.ask('/api/notifications', 'cors')).toBeUndefined()
+    expect(sw.ask('/states/offline.v1.webp', 'no-cors')).toBeUndefined()
+    sw.self.navigator.onLine = false
+    expect(sw.ask('/api/notifications', 'cors')).toBeUndefined()
+    expect(await sw.ask('/states/offline.v1.webp', 'no-cors')).toBeTruthy()
+  })
+
+  it('installs for push even when the pages cannot be kept', async () => {
+    const sw = loadOffline(true)
+    await sw.install()
+    expect(sw.self.skipWaiting).toHaveBeenCalled()
   })
 })

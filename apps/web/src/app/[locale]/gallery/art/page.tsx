@@ -10,6 +10,7 @@ import { RallyStill } from '@/components/art/rally/Rally'
 import { SCENES, type SceneId } from '@/components/art/scenes'
 import { Icon } from '@/components/icons/Icon'
 import { ICONS, type IconId } from '@/components/icons/icons'
+import { EmptyState, STATES, type StateId } from '@/components/layout/EmptyState'
 
 /*
  * Everything drawn (ADR 0065), for whoever places the next picture: the cast, what they do, the
@@ -42,7 +43,7 @@ function Named({ id, children }: { id: string; children: ReactNode }) {
 
 export default async function ArtGallery() {
   if (process.env.COMPONENT_GALLERY !== 'true') notFound()
-  const t = await getTranslations('Gallery')
+  const [t, tEmpty] = [await getTranslations('Gallery'), await getTranslations('States.empty')]
   return (
     <main>
       <h1 className="page-title p-6">{t('art.title')}</h1>
@@ -69,6 +70,20 @@ export default async function ArtGallery() {
             {keys<SceneId>(SCENES).map((id) => (
               <Named key={id} id={id}>
                 <Art scene={id} />
+              </Named>
+            ))}
+          </Sheet>
+          <Sheet title={`${t('art.empty')}, ${t(theme)}`}>
+            {keys<StateId>(STATES).map((id) => (
+              <Named key={id} id={id}>
+                <div className="w-80">
+                  <EmptyState
+                    size="small"
+                    heading="p"
+                    state={id}
+                    title={tEmpty(id === 'rain' ? 'cancelled' : id, { area: id })}
+                  />
+                </div>
               </Named>
             ))}
           </Sheet>

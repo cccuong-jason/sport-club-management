@@ -23,9 +23,6 @@
 .venue-none > :first-child {
   width: min(100%, 15rem);
 }
-.panel-head + .venue-none {
-  margin-top: 0.75rem;
-}
 .venue-rows {
   display: grid;
   gap: 0.25rem;

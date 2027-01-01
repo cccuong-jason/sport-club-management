@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { GroundHead, Panel } from '@/components/layout/parts'
 import { GameRow } from '@/components/play/GameRow'
 import { MonthSheet, type DayMark } from '@/components/play/MonthSheet'
@@ -29,8 +30,9 @@ export default async function CalendarPage({
   const today = vnDayKey(new Date())
   const asked = dayOf(d)
   const month = asked?.slice(0, 7) ?? monthOf(m) ?? today.slice(0, 7)
-  const [t, tLead, tTeam, tGames, tSports, locale, items] = await Promise.all([
+  const [t, tEmpty, tLead, tTeam, tGames, tSports, locale, items] = await Promise.all([
     getTranslations('Calendar'),
+    getTranslations('States.empty'),
     getTranslations('Lead.calendar'),
     getTranslations('Lead.team'),
     getTranslations('Games.schedule'),
@@ -79,7 +81,15 @@ export default async function CalendarPage({
         next={{ href: `/calendar?m=${shiftMonth(month, 1)}` }}
         hrefOf={(day) => `/calendar?d=${day}`}
       />
-      {chosen ? (
+      {items.length === 0 || !chosen ? (
+        <div className="team-calendar-day">
+          <EmptyState size="small" state="day" title={tEmpty('day')}>
+            <Link href="/games" className="state-btn">
+              {tEmpty('findGame')}
+            </Link>
+          </EmptyState>
+        </div>
+      ) : (
         <Panel
           id="day"
           className="team-calendar-day"
@@ -119,8 +129,6 @@ export default async function CalendarPage({
             </ul>
           )}
         </Panel>
-      ) : (
-        <Panel className="team-calendar-day" text={tLead('empty')} />
       )}
     </div>
   )

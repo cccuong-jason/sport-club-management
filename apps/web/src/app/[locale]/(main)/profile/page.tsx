@@ -15,7 +15,8 @@ import { CardFlip, PlayerCard } from '@/components/card/PlayerCard'
 import { ShareButton } from '@/components/card/ShareButton'
 import { WhoSees } from '@/components/card/WhoSees'
 import { Icon } from '@/components/icons/Icon'
-import { Panel } from '@/components/layout/parts'
+import { EmptyState } from '@/components/layout/EmptyState'
+import { GroundHead, Panel } from '@/components/layout/parts'
 import { levelName } from '@/components/match/card-text'
 import { isBand, LevelPicture } from '@/components/play/LevelPicture'
 import { CreateCardForm } from '@/components/profile/CreateCardForm'
@@ -51,7 +52,8 @@ const LEVEL_SPORT = 'football'
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ sport?: string | string[]; add?: string | string[] }>
+  /** `create`: the notice and the form of a first card. */
+  searchParams: Promise<Partial<Record<'sport' | 'add' | 'create', string | string[]>>>
 }) {
   const session = await requireSession()
   const [
@@ -90,6 +92,20 @@ export default async function ProfilePage({
   const missing = CARD_SPORTS.filter((s) => !sports.some((v) => v.sport === s))
   const adding = query.add !== undefined && missing.length > 0
   const province = card?.profile.homeProvince
+  if ((!card || !face) && query.create === undefined) {
+    const tEmpty = await getTranslations('States.empty')
+    return (
+      <div className="panels">
+        <GroundHead title={tk('title')} />
+        {/* What they agree to is read on the next step, before anything is made (ADR 0039). */}
+        <EmptyState state="card" title={tEmpty('card')}>
+          <Link href="/profile?create=1" className="state-btn">
+            {tEmpty('createCard')}
+          </Link>
+        </EmptyState>
+      </div>
+    )
+  }
   if (!card || !face)
     return (
       <div className="card-page">

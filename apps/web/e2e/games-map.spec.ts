@@ -319,7 +319,7 @@ test('the dock and the days filter the map and the list and keep the view', asyn
   await expect(page).toHaveURL(/for=team/)
   await expectInView(page, 1)
 
-  // Today has no game here: the empty state offers the way out.
+  // Today has no game here: the empty state lets go of everything chosen.
   await list(page)
     .getByRole('navigation', { name: vi('GamesMap.days.label') })
     .getByRole('link', { name: vi('GamesMap.days.today') })
@@ -327,10 +327,10 @@ test('the dock and the days filter the map and the list and keep the view', asyn
   await expect(page).toHaveURL(/day=\d{4}-\d{2}-\d{2}/)
   await expectInView(page, 0)
   await list(page)
-    .getByRole('link', { name: vi('GamesMap.empty.allDays') })
+    .getByRole('link', { name: vi('States.empty.seeAll') })
     .click()
-  await expect(page).not.toHaveURL(/day=/)
-  await expectInView(page, 1)
+  await expect(page).not.toHaveURL(/day=|sport=|level=/)
+  await expect(list(page).locator('.state')).toHaveCount(0)
 })
 
 test('the list header is one line; the filters open before any script has loaded', async ({
@@ -432,29 +432,15 @@ test('phone: the fan chip sits above the map attribution and the sheet', async (
   expect(c.y + c.height).toBeLessThanOrEqual(sheet.y)
 })
 
-test('an empty area offers to zoom out, other filters or creating a game', async ({ page }) => {
+test('no games in view: one line and one way on, above the lower bar', async ({ page }) => {
   await signIn(page, `/vi/games?box=${DA_NANG}`)
-  const empty = list(page)
-  await expect(empty).toContainText(vi('Lead.games.empty'))
-  await expect(empty.getByRole('link', { name: vi('GamesMap.empty.zoomOut') })).toBeVisible()
+  const empty = list(page).locator('.state[data-state="games"]')
+  await expect(empty.getByRole('heading')).toHaveText(vi('States.empty.games'))
+  const create = empty.getByRole('link')
+  await expect(create).toHaveAttribute('href', '/vi/games/new')
   // The header's own (phones) steps back: one main button on a screen.
-  await expect(list(page).locator('.btn-primary:visible')).toHaveCount(1)
-  await expect(async () =>
-    expect(await uncovered(list(page).locator('.btn-primary:visible'))).toBe(true),
-  ).toPass()
-  // A phone's sheet has no room for the drawing, and the last way on stands clear of the lower bar.
-  const phone = page.viewportSize()!.width < 1024
-  await expect(empty.locator('.map-empty .scene')).toBeVisible({ visible: !phone })
-  if (phone)
-    await expect(async () => {
-      const last = (await empty.locator('.map-empty .btn:visible').last().boundingBox())!
-      const bar = (await page.locator('.bottom-nav').boundingBox())!
-      expect(last.y + last.height).toBeLessThanOrEqual(bar.y)
-    }).toPass({ timeout: 5000 })
-  await expect(empty.getByRole('link', { name: vi('GamesMap.create') }).last()).toHaveAttribute(
-    'href',
-    '/vi/games/new',
-  )
+  await expect(list(page).locator('.list-header .btn:visible')).toHaveCount(0)
+  await expect(async () => expect(await uncovered(create)).toBe(true)).toPass()
   await expectNoSeriousA11yViolations(page)
 })
 
