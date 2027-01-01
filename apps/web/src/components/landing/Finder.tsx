@@ -11,7 +11,7 @@ import { Seam } from './Seam'
 import { Shown } from './ShownGame'
 import { useEffects } from './use-effects'
 import { plain, useFinder } from './use-finder'
-import { areaOf, type AreaView, type Copy, type DayView, type GameView } from './view'
+import { areaOf, lacksOne, type AreaView, type Copy, type DayView, type GameView } from './view'
 
 /** How far a list goes, and that day in words. */
 type Until = { at: string; label: string } | null
@@ -57,7 +57,7 @@ export function Finder(props: FinderProps) {
   const [asked, setAsked] = useState<CourtId | null>(null)
   const lit = useMemo(() => lightCourts(finder.fit), [finder.fit])
   const shown = asked && lit.has(asked) ? asked : ([...lit.keys()][0] ?? null)
-  const game = shown && lit.get(shown)
+  const game = lacksOne((shown && lit.get(shown)) || null, finder.fit)
   const main = useRef<HTMLElement>(null)
   useEffects(main, () => import('./effects/journey').then((m) => m.startJourney))
   const toCity = () => {

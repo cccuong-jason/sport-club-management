@@ -8,7 +8,7 @@ import { PITCH, pitchPicture, TEAM, YOU } from './story-art'
 
 /**
  * A team one player short, and then complete (ADR 0081; styles/landing/team.css, motion in effects/journey.ts).
- * Still, it is the whole team. Time and place are those of the game the city shows, never invented.
+ * Still, it is the whole team. Time and place are those of a game with exactly one place left, or are not there.
  */
 export async function Team() {
   const [t, locale] = await Promise.all([getTranslations('Landing'), getLocale()])

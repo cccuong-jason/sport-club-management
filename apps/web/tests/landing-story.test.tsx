@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { along, clock, storyTime } from '@/components/landing/effects/journey'
 import { openAt, restOf } from '@/components/landing/effects/features'
+import { lacksOne } from '@/components/landing/view'
 import { Strengths } from '@/components/landing/Strengths'
 
 vi.mock('@/components/landing/use-effects', async (original) => ({
@@ -26,6 +27,18 @@ describe('the four doors', () => {
     for (const door of [0, 1, 2, 3])
       expect(steps.filter((at) => at === door).length).toBeGreaterThan(1000 / 3.55 / 3)
   })
+})
+
+describe('the game the team scene names', () => {
+  const game = (id: string, left: number) => ({ id, left })
+  test('the shown game when it lacks one player', () => {
+    expect(lacksOne(game('shown', 1), [game('first', 1), game('shown', 1)])?.id).toBe('shown')
+  })
+  test('another one when the shown game has two places, and none when all have more', () => {
+    expect(lacksOne(game('shown', 2), [game('shown', 2), game('other', 1)])?.id).toBe('other')
+    expect(lacksOne(game('shown', 2), [game('shown', 2), game('other', 3)])).toBeNull()
+  })
+  test('none without games', () => expect(lacksOne(null, [])).toBeNull())
 })
 
 describe('the clock of the story', () => {

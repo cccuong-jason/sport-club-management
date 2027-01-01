@@ -95,6 +95,10 @@ export function reasonsOf(j: Judged<Told>, { copy, areas, choices, mine, locale 
   })
 }
 
+/** The game the team scene speaks of: one that really lacks one player, the shown one before the others. */
+export const lacksOne = <G extends { left: number }>(shown: G | null, games: readonly G[]) =>
+  [...(shown ? [shown] : []), ...games].find((g) => g.left === 1) ?? null
+
 /** Where a game is, in words, as far as a visitor may know it. */
 export const areaOf = (g: GameView, areas: readonly AreaView[], copy: Copy): string =>
   areas.find((a) => a.id === g.area)?.label ?? g.district ?? copy.notPlace

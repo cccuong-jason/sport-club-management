@@ -2,10 +2,10 @@
 
 import { createContext, useContext } from 'react'
 
-/** The game whose card the city shows, in words: "19:00 tomorrow, District 1". */
+/** A game that lacks exactly one player, in words: "19:00, District 1". */
 export const Shown = createContext<string | null>(null)
 
-/** That game once more, further down. Nothing without one. */
+/** When and where the team scene plays. Nothing when no game lacks just one player. */
 export function ShownGame() {
   const game = useContext(Shown)
   return game && <p className="lp-where">{game}</p>

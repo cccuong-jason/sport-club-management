@@ -154,7 +154,7 @@ export function startJourney(main: HTMLElement): { stop(): void } {
     complete(y >= there)
 
     if (time) {
-      const game = storyTime(city.querySelector('.lp-card[data-show] > b')?.textContent ?? null)
+      const game = storyTime(team.querySelector('.lp-where')?.textContent?.slice(0, 5) ?? null)
       const after = main.querySelector<HTMLElement>('.lp-after')
       const sports = main.querySelector<HTMLElement>('.lp-sports')
       const points: [number, number][] = [

@@ -68,9 +68,12 @@ test('the shirt leaves its hook, waits by the game and makes the team complete',
     msg('vi', 'Landing.team.short').replace('\n', ' '),
     shown,
   )
-  // Time and place are those of the game the city shows.
-  const time = (await page.locator('.lp-card[data-show] > b').textContent())!
-  await expect(team.locator('.lp-where')).toHaveText(new RegExp(`^${time}, `))
+  // Time and place only of a game that lacks just one player, the shown one first.
+  const card = page.locator('.lp-card[data-show]')
+  const where = team.locator('.lp-where')
+  if ((await card.innerText()).includes(msg('vi', 'Landing.ui.leftOne')))
+    await expect(where).toHaveText(new RegExp(`^${await card.locator('> b').textContent()}, `))
+  else expect(await where.count()).toBeLessThanOrEqual(1)
   await scrollInto(page, '#team', 0.6)
   await expect(team.getByRole('heading')).toHaveText(
     msg('vi', 'Landing.team.full').replace('\n', ' '),
@@ -137,6 +140,70 @@ test('the scroll opens one door after another, a press goes to one, and no words
     await expect(more).toBeFocused()
     await expect(more).toBeInViewport({ ratio: 1 })
   }
+})
+
+test('no words of a door lie over each other or over its phone, in any step of the scroll', async ({
+  page,
+}, { project }) => {
+  test.skip(project.name !== 'desktop-1440', 'sets its own sizes')
+  test.slow()
+  for (const width of [1100, 1280, 1440])
+    for (const locale of ['vi', 'en']) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(`/${locale}`)
+      await scrollInto(page, '#features')
+      await expect(page.locator('[data-door] [aria-expanded=true]')).toHaveCount(1)
+      const met = await page.evaluate(async () => {
+        const section = document.querySelector<HTMLElement>('#features')!
+        const top = section.getBoundingClientRect().top + scrollY
+        const way = section.offsetHeight - innerHeight
+        const frame = () =>
+          new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        const words = (el: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          return [...range.getClientRects()]
+        }
+        const meet = (a: DOMRect[], b: DOMRect[]) =>
+          a.some((x) =>
+            b.some(
+              (y) =>
+                Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 &&
+                Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1,
+            ),
+          )
+        const found = new Set<string>()
+        const down = Array.from({ length: 41 }, (_, i) => i / 40)
+        for (const part of [...down, ...down.reverse()]) {
+          scrollTo({ top: top + way * part, behavior: 'instant' })
+          await frame()
+          for (const door of document.querySelectorAll<HTMLElement>('[data-door]')) {
+            const more = door.querySelector('.lp-more')!
+            const seen = !more.hasAttribute('hidden') && Number(getComputedStyle(more).opacity) > 0
+            const text = seen ? words(more.querySelector('p')!) : []
+            const title = words(door.querySelector('h3 a')!)
+            const phone = door.querySelector('.lp-phone')!
+            const screen =
+              getComputedStyle(phone).visibility === 'visible'
+                ? [phone.getBoundingClientRect()]
+                : []
+            // The edge of a door is where it is cut: nothing else tells how wide it looks.
+            const place = door.querySelector('.lp-place')!
+            const cut = parseFloat(getComputedStyle(place).clipPath.split(' ')[1]!)
+            const edge = place.getBoundingClientRect().right - (cut || 0)
+            if (title.some((r) => r.right > edge)) found.add(`${door.dataset.door}: cut at ${part}`)
+            for (const [name, a, b] of [
+              ['title and text', title, text],
+              ['title and phone', title, screen],
+              ['text and phone', text, screen],
+            ] as const)
+              if (meet(a, b)) found.add(`${door.dataset.door}: ${name} at ${part}`)
+          }
+        }
+        return [...found]
+      })
+      expect(met, `${locale} ${width}`).toEqual([])
+    }
 })
 
 test('nothing shifts in the layout while the page scrolls by', async ({ page }) => {

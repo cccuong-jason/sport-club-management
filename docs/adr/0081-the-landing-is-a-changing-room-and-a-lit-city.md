@@ -39,8 +39,9 @@ the foot end it.
 - **One shirt** with a question mark flies from its hook to the card of the game the city shows, and fills the gap in the team
   (`effects/journey.ts`). It is the only thing that crosses sections; its places are measured, never written down.
 - **The clock** in the top bar is a picture of that evening, hidden from screen readers and absent without the scenes. It
-  goes by the hour of the game shown.
-- **No invented facts.** The team's time and place are those of the game the city shows, or are left out. The strengths are a
+  goes by the hour of the game the team scene names, and by 19:00 without one.
+- **No invented facts.** The team's time and place are those of a game with exactly one
+  place left (the shown one before the others), or are left out. The strengths are a
   demonstration: nothing is saved or sent, and no face belongs to a word.
 - **The features' phone screens are the app itself**, taken from a seeded build by `e2e/landing-screens.ts`.
 - **The scroll is never taken over.** Two sections stay while the page scrolls on (`position: sticky`), and a door that is
