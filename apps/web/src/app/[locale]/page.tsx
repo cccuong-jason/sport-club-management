@@ -9,6 +9,7 @@ import '@/styles/landing/features.css'
 import '@/styles/landing/sports.css'
 import '@/styles/landing/gallery.css'
 import '@/styles/landing/showcase.css'
+import '@/styles/landing/numbers.css'
 import '@/styles/landing/handoff.css'
 import '@/styles/landing/questions.css'
 import '@/styles/landing/last-call.css'
@@ -27,6 +28,7 @@ import { Gallery } from '@/components/landing/Gallery'
 import { Handoff } from '@/components/landing/Handoff'
 import { LandingHeader } from '@/components/landing/LandingHeader'
 import { LastCall } from '@/components/landing/LastCall'
+import { Numbers } from '@/components/landing/Numbers'
 import { Questions } from '@/components/landing/Questions'
 import { Seam } from '@/components/landing/Seam'
 import { Showcase } from '@/components/landing/Showcase'
@@ -154,7 +156,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
           <>
             <Gallery />
             <Showcase />
-            {/* The numbers come here, before the comparison (ADR 0084). */}
+            <Numbers />
             <Handoff />
             <Questions />
             <LastCall />

@@ -88,6 +88,7 @@ supersedes the old one and update the old one's status line.
 | 0082 | [Push to the mobile app](0082-push-to-the-mobile-app.md) | Proposed |
 | 0083 | [Empty states are one picture, one line and one button; the offline page is kept on the device](0083-empty-states-and-the-offline-page.md) | Proposed |
 | 0084 | [The landing hands over five jobs, in a flat picture drawn on a canvas](0084-the-landing-hands-over-five-jobs.md) | Proposed |
+| 0085 | [Three real numbers on the landing, from one public count](0085-three-real-numbers-on-the-landing.md) | Proposed |
 
 Template:
 

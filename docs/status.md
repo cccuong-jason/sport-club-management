@@ -205,6 +205,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Three numbers on the landing** (`cccuong-jason/landing9`, ADR 0085, migration 0082, stacked on landing8 with the empty states merged
+  in). `GET /v1/stats` counts finished games, venues on the map and provinces; the band shows games from 50 on, provinces below.
 - **The landing as a changing room and a lit city** (`cccuong-jason/landing5`, ADR 0081). The approved prototype as the real
   page: three questions in a bar, the number of games and their lit courts, a panel per sport, and motion loaded after the page.
   Saira and the flat colours are tokens for the app pages that follow. Do not merge before the owner looked.
@@ -213,9 +215,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   last call and a foot with links. New sections go between the features and the
   sports, and between the sports and the questions (`story` and `end` in `app/[locale]/page.tsx`).
 - **Venue photographs and the wall of screens** (`cccuong-jason/landing7`, ADR 0081, stacked on landing6), between the sports and the
-  questions. One more section (numbers) is not chosen yet; it has to fit in the landing's 120 KB.
+  questions.
 - **The comparison** (`cccuong-jason/landing8`, ADR 0084, stacked on landing7): five jobs go over to the app, then eight sports are
-  played. Do not merge before the owner looked. The numbers go before it.
+  played. Do not merge before the owner looked.
   questions. Two more sections (numbers, a comparison) are not chosen yet; they have to fit in the landing's 120 KB.
 - **Empty states** (`cccuong-jason/empty-states`, ADR 0083, stacked on landing7). One component in two sizes for every page
   without content, an offline page kept by the service worker, and "create a game here" from an area of the map. Do not merge before the

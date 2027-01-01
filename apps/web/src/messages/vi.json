@@ -83,6 +83,13 @@
       "screens": "Các màn hình của {brand}",
       "stop": "Dừng chuyển động"
     },
+    "numbers": {
+      "label": "Các con số",
+      "games": "kèo đã hoàn thành",
+      "provinces": "tỉnh thành",
+      "sports": "môn để chơi",
+      "venues": "sân trên bản đồ"
+    },
     "handoff": {
       "title": "Bạn đang ôm\nquá nhiều việc",
       "then": "Còn bạn,\nchỉ việc chơi",

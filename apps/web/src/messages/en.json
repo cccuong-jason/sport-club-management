@@ -83,6 +83,13 @@
       "screens": "Screens of {brand}",
       "stop": "Stop the motion"
     },
+    "numbers": {
+      "label": "In numbers",
+      "games": "games finished",
+      "provinces": "provinces and cities",
+      "sports": "sports to play",
+      "venues": "venues on the map"
+    },
     "handoff": {
       "title": "You are carrying\ntoo many jobs",
       "then": "Now you\njust play",

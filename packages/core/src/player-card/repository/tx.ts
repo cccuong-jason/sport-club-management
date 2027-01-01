@@ -4,7 +4,8 @@ import type { Database, Tx } from '../../db/client'
 /**
  * The stats role (ADR 0039): projections, skill updates, export and erasure. It reads
  * confirmed match facts across clubs, so only code that filters by the player it works for,
- * or that writes projections, may run here; never a request a club or user context can serve.
+ * that writes projections, or that only counts (ADR 0085), may run here; never a request a club
+ * or user context can serve.
  */
 export function withPlayerStats<T>(db: Database, fn: (tx: Tx) => PromiseLike<T>): Promise<T> {
   return db.transaction(async (tx) => {
