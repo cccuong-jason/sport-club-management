@@ -36,7 +36,8 @@ export function stageOf(section: HTMLElement, width: () => number): Stage {
 
 /**
  * Runs `frame` only while the section is in view and the tab is shown. `seen` hears it come in by more than a
- * third. Without `frame` (less motion) no frame is ever asked for.
+ * third. Without `frame` (less motion) no frame is ever asked for. What moves has its layers (`data-moves`) from half a
+ * screen before: to make them in the frame that first shows the section would hold that frame up.
  */
 export function whileSeen(
   section: HTMLElement,
@@ -57,7 +58,6 @@ export function whileSeen(
   }
   const wake = () => {
     const run = frame !== null && inView && !held && !document.hidden
-    section.toggleAttribute('data-moves', run)
     if (run && !asked) {
       last = performance.now()
       asked = requestAnimationFrame(tick)
@@ -77,9 +77,15 @@ export function whileSeen(
     { threshold: [0, 0.35] },
   )
   view.observe(section)
+  const near = new IntersectionObserver(
+    ([e]) => void section.toggleAttribute('data-moves', e!.isIntersecting),
+    { rootMargin: '50% 0%' },
+  )
+  if (frame) near.observe(section)
   document.addEventListener('visibilitychange', wake, { signal })
   signal.addEventListener('abort', () => {
     view.disconnect()
+    near.disconnect()
     cancelAnimationFrame(asked)
     section.removeAttribute('data-moves')
   })
