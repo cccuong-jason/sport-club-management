@@ -54,6 +54,7 @@ export const MatcherConfigSchema = z
       requireGeographyOrContact: z
         .boolean()
         .default(DEFAULT_MATCHER_CONFIG.vetoes.requireGeographyOrContact),
+      differentSportsMaxM: metres.default(DEFAULT_MATCHER_CONFIG.vetoes.differentSportsMaxM),
     }),
     blocking: z.strictObject({
       cellPrecision: z.int().min(1).max(12),

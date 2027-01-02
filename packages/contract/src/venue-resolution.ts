@@ -54,6 +54,12 @@ export const VenueMatchFeatures = z.object({
   ward: WardMatch,
   /** Same house number, street and province. Absent on pairs scored before ADR 0089. */
   sameStreetAddress: z.boolean().default(false),
+  /** `nameContained` by a name that is more than words of the address. */
+  nameContainedDistinct: z.boolean().default(false),
+  /** Both names say a sport, and not the same one. */
+  differentSports: z.boolean().default(false),
+  /** `differentSports`, and one source lists the two as separate places. */
+  separateCourts: z.boolean().default(false),
   /** Both are listed separately by one directory (one listing per venue). */
   sameSourceFamily: z.boolean(),
   /**

@@ -19,11 +19,22 @@ function bestNameSimilarity(a: PreparedEntity, b: PreparedEntity): number {
 }
 
 /** Every token of one distinctive name appears in a name of the other. */
-function nameContained(a: PreparedEntity, b: PreparedEntity): boolean {
+function nameContained(
+  a: PreparedEntity,
+  b: PreparedEntity,
+  counts: (name: string) => boolean = () => true,
+): boolean {
   const within = (k: string, other: PreparedEntity) =>
-    k.split(' ').every((t) => other.nameKeys.some((o) => o.split(' ').includes(t)))
+    counts(k) && k.split(' ').every((t) => other.nameKeys.some((o) => o.split(' ').includes(t)))
   return a.nameKeys.some((k) => within(k, b)) || b.nameKeys.some((k) => within(k, a))
 }
+
+/** "41 Phuong Liet" at 41 Phuong Liet names the door, not the venue behind it. */
+const beyondAddress = (a: PreparedEntity, b: PreparedEntity) => (name: string) =>
+  name.split(' ').some((t) => !a.addressTokens.has(t) && !b.addressTokens.has(t))
+
+const differentSports = (a: PreparedEntity, b: PreparedEntity) =>
+  a.namedSports.size > 0 && b.namedSports.size > 0 && !intersects(a.namedSports, b.namedSports)
 
 /**
  * Sibling pitches carry different numbers ("A1"/"A2", "Hoang Long"/"Hoang Long 2"). A conflict
@@ -90,6 +101,9 @@ export function pairFeatures(a: PreparedEntity, b: PreparedEntity): VenueMatchFe
           ? 'same'
           : 'different',
     sameStreetAddress: intersects(a.streets, b.streets),
+    nameContainedDistinct: nameContained(a, b, beyondAddress(a, b)),
+    differentSports: differentSports(a, b),
+    separateCourts: differentSports(a, b) && intersects(a.families, b.families),
     sameSourceFamily: intersects(a.listingFamilies, b.listingFamilies),
     pitchCount: pitchCountMatch(a.pitchCounts, b.pitchCounts),
   }

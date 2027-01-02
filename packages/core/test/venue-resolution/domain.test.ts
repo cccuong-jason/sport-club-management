@@ -689,6 +689,47 @@ describe('the same front door (ADR 0089)', () => {
     expect(scorePair(pins).band).not.toBe('auto_merge')
   })
 
+  test('a name that is only the address joins nothing else at that door', () => {
+    const door = ['41 Phuong Liet, Ha Noi'] as const
+    const score = (x: string, y: string) =>
+      scorePair(feat({ names: [x], ...at(...door) }, { names: [y], ...at(...door) })).band
+    expect(score('San cau long 41 Phuong Liet', 'PUMP Pickleball 41 Phuong Liet')).toBe('review')
+    expect(score('San cau long Pump', 'PUMP Pickleball Phuong Liet')).toBe('auto_merge')
+  })
+
+  test('courts one source lists apart, each for another sport, wait for a person', () => {
+    const court = (name: string, m: number, family: string) => ({
+      names: [name],
+      location: north(m),
+      sourceFamilies: [family],
+      addresses: [],
+    })
+    const tennis = court('S1 Tennis Court 3', 0, 'osm:way/1')
+    const of = (b: ReturnType<typeof court>) => scorePair(feat(tennis, b))
+    expect(of(court('S1 Basketball Court 3', 20, 'osm:way/1'))).toMatchObject({
+      band: 'review',
+      vetoes: ['separate_courts'],
+    })
+    // The same sport twice, or another source's page about the place, is one venue.
+    expect(of(court('S1 Tennis Court 3', 20, 'osm:way/1')).band).toBe('auto_merge')
+    expect(of(court('S1 Pickleball 3', 10, 'directory_site:x.vn')).band).toBe('auto_merge')
+    // A neighbourhood's name under two sports is not one place.
+    expect(of(court('S1 Pickleball 3', 40, 'directory_site:x.vn')).vetoes).toEqual([
+      'separate_courts',
+    ])
+  })
+
+  test('the sports a name says', () => {
+    const named = (name: string) =>
+      [...prepareEntity(entity({ id: 'x', names: [name] })).namedSports].sort()
+    expect(named('San bong Dien Luc')).toEqual(['football'])
+    expect(named('San bong tennis Khong Quan')).toEqual(['tennis'])
+    expect(named('San bong ro va bong chuyen')).toEqual(['basketball', 'volleyball'])
+    expect(named('Table Tennis Club')).toEqual(['table_tennis'])
+    expect(named('San bong da - cau long Hoa Mai')).toEqual(['badminton', 'football'])
+    expect(named('Hoa Mai Sport')).toEqual([])
+  })
+
   test('the address alone brings a pair up for scoring', () => {
     const list = [
       prepareEntity(entity({ id: 'a', names: ['Hoa'], ...at(same[0]) })),

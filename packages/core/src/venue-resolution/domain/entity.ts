@@ -1,5 +1,11 @@
 import { isPreciseLocation, type LocationValue } from '@scm/contract'
-import { normalizeVenueName, normalizeWebsite, toE164 } from '../../venue-truth/domain/normalize'
+import nameMatchingJson from '../../../config/venue-name-matching.vi.json'
+import {
+  normalizeVenueName,
+  normalizeWebsite,
+  simplifyText,
+  toE164,
+} from '../../venue-truth/domain/normalize'
 import { streetKeyOf } from './street'
 import { wardKeyOf } from './ward'
 
@@ -45,6 +51,12 @@ export type PreparedEntity = {
   ownDomains: Set<string>
   /** Families of directories that list it (one page per venue). */
   listingFamilies: Set<string>
+  /** Every source that lists it; the whole of OpenStreetMap is one. */
+  families: Set<string>
+  /** Sports its names say ("... Tennis Court 3"). */
+  namedSports: Set<string>
+  /** Every word of its addresses. */
+  addressTokens: Set<string>
   /** Stated pitch counts of 2 or more. */
   pitchCounts: Set<number>
 }
@@ -88,6 +100,26 @@ function radiusOf(loc: NonNullable<MatchEntity['location']>): number {
   return loc.accuracyM ?? 0
 }
 
+/** Longest phrase first, so "bong ro" is taken out before "san bong" can read as football. */
+const SPORT_PHRASES = Object.entries(nameMatchingJson.sportNamePhrases)
+  .flatMap(([sport, phrases]) => phrases.map((phrase) => ({ sport, phrase: ` ${phrase} ` })))
+  .sort(
+    (a, b) =>
+      Number(a.sport === 'football') - Number(b.sport === 'football') ||
+      b.phrase.length - a.phrase.length,
+  )
+
+function sportsNamed(name: string): string[] {
+  let s = ` ${simplifyText(name)} `
+  const out: string[] = []
+  for (const { sport, phrase } of SPORT_PHRASES) {
+    if (!s.includes(phrase)) continue
+    out.push(sport)
+    s = s.replaceAll(phrase, ' ')
+  }
+  return out
+}
+
 export function prepareEntity(e: MatchEntity): PreparedEntity {
   const nameKeys = [...new Set(e.names.map(normalizeVenueName).filter(Boolean))]
   const nameTokens = new Set(nameKeys.flatMap((k) => k.split(' ')))
@@ -124,6 +156,10 @@ export function prepareEntity(e: MatchEntity): PreparedEntity {
     websites,
     ownDomains,
     listingFamilies: new Set(e.sourceFamilies.filter((f) => LISTING_FAMILY.test(f))),
+    // Each OpenStreetMap object is a family of its own; here the map is one source.
+    families: new Set(e.sourceFamilies.map((f) => f.replace(/^osm:.*/, 'osm'))),
+    namedSports: new Set(e.names.flatMap(sportsNamed)),
+    addressTokens: new Set(e.addresses.flatMap((a) => simplifyText(a).split(' '))),
     pitchCounts: new Set((e.pitchCounts ?? []).filter((n) => Number.isInteger(n) && n >= 2)),
   }
 }

@@ -50,6 +50,11 @@ We have not seen the text of it, so nothing more is claimed here.
   number, street and province under nearly the same name, or one name inside the other, now counts as being at the same place
   (`er-v4`). Ward and district are left out of that comparison, because sources mix the units of
   before and after July 2025.
+- A name inside another counts only when it holds more than words of the address: "41 Phuong Liet" at
+  41 Phuong Liet names the door, not the venue behind it.
+- Two names that say different sports never merge by themselves when one source lists them apart, or
+  when nothing says it is one place: no shared door, no shared contact, pins more than 15 m apart.
+  They go to review. Without this, neighbouring courts of one park became one venue.
 
 ### 3. The sport comes from evidence
 

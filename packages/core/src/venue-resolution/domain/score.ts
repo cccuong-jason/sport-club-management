@@ -26,6 +26,8 @@ export const logistic = (x: number) => 1 / (1 + Math.exp(-x))
  * then three bands. Vetoes keep a pair out of the auto-merge band (it goes to review):
  *
  * - number_conflict: sibling pitches ("A1"/"A2") are never merged without a human;
+ * - separate_courts: their names say different sports, and one source lists them apart or
+ *   nothing says it is one place: no shared door, contact or spot (ADR 0089);
  * - far_apart: two precise pins further apart than `maxAutoMergeDistanceM`;
  * - no_identity: neither a shared number, a shared website nor a strong name (>= 0.6);
  * - generic_name: one name is only generic words and no number or website is shared;
@@ -45,7 +47,7 @@ export function scorePair(
   // "T19" and "T19 Thanh Thai" at one house number: as good as one name (ADR 0089).
   const containedAtDoor =
     f.sameStreetAddress &&
-    f.nameContained &&
+    f.nameContainedDistinct &&
     !f.genericName &&
     !f.numberConflict &&
     (f.distanceM === null || f.distanceM <= cfg.vetoes.maxAutoMergeDistanceM)
@@ -100,6 +102,12 @@ export function scorePair(
 
   const vetoes: string[] = []
   if (f.numberConflict) vetoes.push('number_conflict')
+  // "Ecopark" football and "Ecopark" badminton share a neighbourhood, not a venue.
+  const onePlace =
+    contact ||
+    f.sameStreetAddress ||
+    (f.precisePins && f.distanceM !== null && f.distanceM <= cfg.vetoes.differentSportsMaxM)
+  if (f.separateCourts || (f.differentSports && !onePlace)) vetoes.push('separate_courts')
   if (f.precisePins && f.distanceM !== null && f.distanceM > cfg.vetoes.maxAutoMergeDistanceM) {
     vetoes.push('far_apart')
   }

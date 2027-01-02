@@ -83,6 +83,8 @@ export type MatcherConfig = {
      * on names alone (ADR 0048).
      */
     requireGeographyOrContact: boolean
+    /** Names of different sports need pins this close, a shared door or a contact (ADR 0089). */
+    differentSportsMaxM: number
   }
   blocking: {
     /** Geohash precision of the cell blocks (6: about 1.2 x 0.6 km). */
@@ -135,7 +137,7 @@ export const DEFAULT_MATCHER_CONFIG: MatcherConfig = {
   sameSourceFamily: -2,
   pitchCount: { same: 1, different: -1 },
   bands: { autoMerge: 4, review: -1.5, ingestHold: 1 },
-  vetoes: { maxAutoMergeDistanceM: 400, requireGeographyOrContact: true },
+  vetoes: { maxAutoMergeDistanceM: 400, requireGeographyOrContact: true, differentSportsMaxM: 15 },
   blocking: {
     cellPrecision: 6,
     coarseCellPrecision: 5,
