@@ -55,6 +55,7 @@
 .lp-panel {
   --tall: 27.625rem;
   --door: var(--flat-pitch);
+  --torn: url('/landing/edge-pitch.v1.webp');
   --ground: 7.375rem;
   position: relative;
   display: block;
@@ -67,13 +68,16 @@
 .lp-panel:is([data-sport='badminton'], [data-sport='futsal']) {
   color: hsl(var(--flat-ink));
   --door: var(--flat-tomato);
+  --torn: url('/landing/edge-tomato.v1.webp');
 }
 .lp-panel:is([data-sport='pickleball'], [data-sport='tennis']) {
   --door: var(--flat-blue);
+  --torn: url('/landing/edge-blue.v1.webp');
 }
 .lp-panel:is([data-sport='basketball'], [data-sport='volleyball']) {
   color: hsl(var(--flat-ink));
   --door: var(--flat-sun);
+  --torn: url('/landing/edge-sun.v1.webp');
 }
 .lp-panel > b {
   position: absolute;

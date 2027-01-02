@@ -15,8 +15,10 @@ type Court = {
   spot: HTMLElement
   ground: HTMLElement
   pin: HTMLElement | null
-  /** Radius in pixels. */
+  dim: HTMLElement | null
+  /** Radius in pixels, and how wide the ball is: read once, as reading it in a frame would lay the page out again. */
   r: number
+  size: number
   /** How lit it is, and how lit it will be. */
   on: number
   to: 0 | 1
@@ -43,7 +45,9 @@ export function startCity(city: HTMLElement, calm: boolean): CityEffects {
     spot,
     ground: city.querySelector<HTMLElement>(`[data-court='${spot.dataset.pin}']`)!,
     pin: null,
+    dim: null,
     r: 0,
+    size: 0,
     on: 0,
     to: 0,
     turn: between(0, 6),
@@ -57,6 +61,8 @@ export function startCity(city: HTMLElement, calm: boolean): CityEffects {
     const { w, h, courts: places } = art()
     canvas.width = w
     canvas.height = h
+    // Its memory is taken at the first use: now, and not in the frame that first shows the city.
+    pen?.clearRect(0, 0, w, h)
     windows = Array.from({ length: form.matches ? 70 : 190 }, () => ({
       x: between(0, w),
       y: between(h * 0.14, h),
@@ -73,12 +79,14 @@ export function startCity(city: HTMLElement, calm: boolean): CityEffects {
   function dress(c: Court) {
     const pin = c.spot.querySelector<HTMLElement>('.lp-pin')
     c.pin = pin
+    c.dim = pin?.querySelector<HTMLElement>('.lp-dim') ?? null
+    c.size = pin?.offsetWidth ?? 0
     const { sport, lit } = c.spot.dataset
     if (!pin || !sport || lit === undefined || !c.r || !seenOnce) return
     void sheetOf(sport, true).then(
       (src) => {
         if (signal.aborted || c.pin !== pin) return
-        const size = pin.offsetWidth
+        const size = (c.size = pin.offsetWidth)
         pin.style.backgroundImage = `url(${src})`
         pin.style.backgroundSize = `${size * 4}px ${size * 4}px`
         pin.dataset.turns = ''
@@ -164,11 +172,14 @@ export function startCity(city: HTMLElement, calm: boolean): CityEffects {
       }
       const idle = c.on > 0.5 && c.y === 0 ? Math.sin(now / 700 + i) * c.r * 0.05 : 0
       c.turn += dt * (c === held ? 3.4 : c.on * 0.35)
-      const { position, rest } = turned(c.turn, c.pin.offsetWidth)
-      if (c.pin.dataset.turns !== undefined) c.pin.style.backgroundPosition = position
+      const { position, rest } = turned(c.turn, c.size)
+      if (c.pin.dataset.turns !== undefined) {
+        c.pin.style.backgroundPosition = position
+        c.dim?.style.setProperty('--frame', position)
+      }
       c.spot.style.transform = `translate(${lean.x * 30}px, ${lean.y * 14}px)`
       c.pin.style.transform = `translateY(${c.y + idle}px) rotate(${c.pin.dataset.turns === undefined ? 0 : rest}rad)`
-      c.pin.style.filter = `brightness(${(0.42 + 0.58 * c.on).toFixed(2)})`
+      if (c.dim) c.dim.style.opacity = (0.58 * (1 - c.on)).toFixed(2)
     })
     if (!pen) return
     pen.clearRect(0, 0, canvas.width, canvas.height)

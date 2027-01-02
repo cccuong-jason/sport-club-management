@@ -1,9 +1,12 @@
 import type { CSSProperties } from 'react'
+import { preload } from 'react-dom'
 import {
   DIGITS,
   ROOM,
+  ROOM_SHADE,
   roomPicture,
   shirtPicture,
+  shirtShade,
   SHIRT_NUMBERS,
   TALL,
   WAITING,
@@ -70,22 +73,19 @@ function ShirtNumber({ value }: { value: number }) {
 
 /** `day`: the day of the month that was chosen; it stands on the two other shirts. */
 export function Room({ day }: { day: number | null }) {
+  // The stylesheet names it, and it belongs to the first thing seen.
+  preload(ROOM_SHADE, { as: 'image', fetchPriority: 'high' })
   return (
     <div className="lp-scene" aria-hidden>
       <div className="lp-stage" data-stage>
         <div className="lp-back">
-          <Plate picture={(form) => roomPicture(form, 'dark')} size={ROOM} />
-          <div className="lp-lit">
-            <Plate picture={(form) => roomPicture(form, 'lit')} size={ROOM} />
-          </div>
+          <Plate picture={roomPicture} size={ROOM} />
+          <Plate picture={roomPicture} size={ROOM} className="lp-under" />
           <div className="lp-paint" />
+          {/* The room is lit; the dark over it has a hole where the lamp shines (ADR 0097). */}
+          <div className="lp-dark" />
+          <div className="lp-lamps" />
         </div>
-        <Plate
-          picture={(form) => roomPicture(form, 'dark')}
-          size={ROOM}
-          className="lp-under"
-          lazy
-        />
         {[0, 1, 2].map((place) => {
           const at = (form: Form) => {
             const { x, y, w, h, hook, chest } = ROOM[form].shirts[place]!
@@ -113,6 +113,11 @@ export function Room({ day }: { day: number | null }) {
                 size={{ wide: ROOM.wide.shirts[place]!, tall: ROOM.tall.shirts[place]! }}
               />
               {number != null && <ShirtNumber value={day ?? number} />}
+              <Plate
+                picture={(form) => shirtShade(form, place)}
+                size={{ wide: ROOM.wide.shirts[place]!, tall: ROOM.tall.shirts[place]! }}
+                className="lp-dim"
+              />
             </div>
           )
         })}

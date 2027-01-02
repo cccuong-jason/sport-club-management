@@ -156,8 +156,6 @@ html:has(.landing-page) {
 .lp-stage {
   --pw: 1920;
   --ph: 1080;
-  /* The brushed light's picture is so much larger than the light (design/landing/build.py). */
-  --field: 2.105;
   --full: max(100cqw, 100cqh * var(--pw) / var(--ph));
   --u: calc(var(--full) / var(--pw));
   --stage-x: calc((100cqw - var(--full)) * var(--ax, 0.5));
@@ -175,6 +173,14 @@ html:has(.landing-page) {
   width: 100%;
   max-width: none;
   height: 100%;
+}
+
+/* What a scene moves has a layer of its own, only while the scene is seen (effects/stage.ts). */
+[data-moves] :is(.lp-back, .lp-dark, .lp-shirt, .lp-ball, .lp-plates, .lp-spot, .lp-pin) {
+  will-change: transform;
+}
+[data-moves] > .lp-scene .lp-court {
+  will-change: opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {

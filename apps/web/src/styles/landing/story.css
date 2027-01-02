@@ -35,41 +35,49 @@
   position: absolute;
   right: -4%;
   left: -4%;
-  background: url('/landing/crowd.v2.webp') 50% 0 / auto 25rem repeat-x;
+  background: url('/landing/crowd-far.v1.webp') 50% 0 / auto 25rem repeat-x;
   pointer-events: none;
 }
 .lp-beams {
+  /* What a turn is in a picture that is drawn this much narrower than high. */
+  --swing: 0.8;
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   pointer-events: none;
 }
-.lp-beams > path {
+.lp-beams > svg {
+  position: absolute;
+  top: -5.56%;
+  left: 61.46%;
+  width: 22.92%;
+  height: 114.8%;
   fill: hsl(var(--flat-window));
   opacity: 0.06;
-  transform-box: fill-box;
   transform-origin: 50% 0;
   animation: lp-sweep 9s ease-in-out infinite alternate;
   animation-play-state: paused;
 }
-.lp-beams[data-seen] > path {
+.lp-beams[data-seen] > svg {
   animation-play-state: running;
 }
-.lp-beams > path:nth-child(2) {
+.lp-beams > svg:nth-child(2) {
+  left: 3.13%;
+  width: 26.04%;
   animation-delay: -5s;
   animation-duration: 12s;
 }
-.lp-beams > path:nth-child(3) {
+.lp-beams > svg:nth-child(3) {
+  left: 39.58%;
+  width: 26.04%;
   animation-delay: -9s;
   animation-duration: 15s;
 }
 @keyframes lp-sweep {
   from {
-    transform: rotate(-7deg);
+    transform: skewX(calc(var(--swing) * 7deg));
   }
   to {
-    transform: rotate(8deg);
+    transform: skewX(calc(var(--swing) * -8deg));
   }
 }
 
@@ -96,11 +104,10 @@
   bottom: -1px;
   left: -1px;
   height: var(--ground);
-  background: hsl(var(--door));
-  mask:
-    url('/landing/brush-edge.v1.webp') 30% 0 / auto var(--tear, 3.875rem) repeat-x,
-    linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink))) 0
-      calc(var(--tear, 3.875rem) - 1px) / 100% 100% no-repeat;
+  background:
+    var(--torn) 30% 0 / auto var(--tear, 3.875rem) repeat-x,
+    linear-gradient(hsl(var(--door)), hsl(var(--door))) 0 calc(var(--tear, 3.875rem) - 1px) / 100%
+      100% no-repeat;
 }
 
 /* The shirt on its way from the hook to the team. */
@@ -207,6 +214,9 @@
     width: min(8.75rem, 36vw);
   }
   .lp-crowd {
-    background-image: url('/landing/crowd-small.v2.webp');
+    background-image: url('/landing/crowd-far-small.v1.webp');
+  }
+  .lp-beams {
+    --swing: 0.2;
   }
 }

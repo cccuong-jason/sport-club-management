@@ -97,6 +97,7 @@ supersedes the old one and update the old one's status line.
 | 0093 | [Tabs and choices move like rubber](0093-tabs-and-choices-move-like-rubber.md) | Proposed |
 | 0094 | [The logo stands upright](0094-the-logo-stands-upright.md)                                                                                                | Proposed                                          |
 | 0095 | [Any area of the country in the landing's search](0095-any-area-of-the-country-on-the-landing.md) | Proposed |
+| 0097 | [The landing is light to draw, and looks the same](0097-the-landing-is-light-to-draw.md)          | Proposed |
 
 Template:
 

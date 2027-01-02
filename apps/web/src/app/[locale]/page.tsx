@@ -175,6 +175,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
           <>
             <Seam ball="football" />
             <Team />
+            <Edge to="after" />
             <AfterGame />
             <Features />
             <Edge to="sports" />
@@ -185,6 +186,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
             <Edge to="gallery" />
             <Gallery />
             <Showcase />
+            <Edge to="handoff" />
             <Handoff />
             <Edge to="faq" />
             <Seam ball="basketball" />

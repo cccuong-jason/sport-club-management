@@ -46,7 +46,7 @@ const BARE = 'calc(-2300 * var(--u)) 0'
 const PAINTED = 'calc(-640 * var(--u)) 0'
 
 type Shirt = { el: HTMLElement; angle: number; speed: number; slide: number; slideSpeed: number }
-type Drawn = Ball & { el: HTMLElement; shade: HTMLElement; size: number }
+type Drawn = Ball & { el: HTMLElement; dim: HTMLElement; shade: HTMLElement; size: number }
 
 export type RoomEffects = {
   /** A sport was chosen; null: any. */
@@ -70,7 +70,8 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
   const picture = room.querySelector<HTMLElement>('[data-stage]')!
   const board = room.querySelector<HTMLElement>('.lp-board')
   const back = room.querySelector<HTMLElement>('.lp-back')!
-  const lit = room.querySelector<HTMLElement>('.lp-lit')!
+  const dark = room.querySelector<HTMLElement>('.lp-dark')!
+  const lamps = room.querySelector<HTMLElement>('.lp-lamps')!
   const paint = room.querySelector<HTMLElement>('.lp-paint')!
   const lead = room.querySelector<HTMLElement>('#landing-lead')!
   const shirts: Shirt[] = [...room.querySelectorAll<HTMLElement>('.lp-shirt')].map((el) => ({
@@ -80,6 +81,7 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
     slide: 0,
     slideSpeed: 0,
   }))
+  const dims = shirts.map((s) => s.el.querySelector<HTMLElement>('.lp-dim > img')!)
   const hook = (i: number) => art().shirts[i]!.hook
   /** Which way is out for shirt `i`: away from the one that waits. */
   const away = (i: number) => (hook(i)[0] < hook(WAITING)[0] ? -1 : 1)
@@ -140,12 +142,16 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
     const src = await sheetOf(ball.sport, tall()).catch(() => null)
     if (!src || signal.aborted || mine !== round) return
     const el = document.createElement('i')
+    const dim = document.createElement('i')
     const shade = document.createElement('i')
     el.className = 'lp-ball'
+    dim.className = 'lp-dim'
+    dim.dataset.ball = ball.sport
+    el.append(dim)
     shade.className = 'lp-shade'
     el.style.backgroundImage = `url(${src})`
     picture.append(shade, el)
-    const drawn: Drawn = Object.assign(ball, { el, shade, size: 0 })
+    const drawn: Drawn = Object.assign(ball, { el, dim, shade, size: 0 })
     balls.push(drawn)
     fit(drawn)
     keepOffWords(drawn, space)
@@ -160,7 +166,8 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
     const { position, rest } = turned(b.turn, b.size)
     b.el.style.backgroundPosition = position
     b.el.style.transform = `translate(${b.x * stage.u - b.size / 2}px, ${b.y * stage.u - b.size / 2}px) rotate(${rest}rad)`
-    b.el.style.filter = `brightness(${light.toFixed(3)})`
+    b.dim.style.opacity = (1 - light).toFixed(2)
+    b.dim.style.setProperty('--frame', position)
     const up = clamp((space.floor - b.low - b.y) / (space.unit * 2.2), 0, 1)
     b.shade.style.transform = `translate(${(b.x - b.r * 1.05) * stage.u}px, ${(space.floor - b.r * 0.25) * stage.u}px) scale(${1 - up * 0.75})`
     b.shade.style.opacity = up > 0.94 ? '0' : '1'
@@ -325,8 +332,8 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
   const blink = () =>
     void (
       calm ||
-      lit.animate(
-        [1, 0.55, 1, 0.75, 1].map((opacity) => ({ opacity })),
+      lamps.animate(
+        [0, 0.45, 0, 0.25, 0].map((opacity) => ({ opacity })),
         { duration: 300 },
       )
     )
@@ -342,6 +349,7 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
     under?.remove()
     const old = paint.cloneNode() as HTMLElement
     under = old
+    old.dataset.old = ''
     old.style.backgroundColor = before
     paint.before(old)
     const timing = { duration: 620, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' }
@@ -464,17 +472,16 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
     }
     glow.x += (glow.toX - glow.x) * Math.min(1, dt * 7)
     glow.y += (glow.toY - glow.y) * Math.min(1, dt * 7)
-    lit.style.setProperty('--gx', glow.x.toFixed(1))
-    lit.style.setProperty('--gy', glow.y.toFixed(1))
+    dark.style.transform = `translate(${(glow.x * stage.u).toFixed(1)}px, ${(glow.y * stage.u).toFixed(1)}px)`
     const [mx, my] = [lean.x - 0.5, lean.y - 0.5]
-    back.style.transform = `translate(${-mx * 14}px, ${-my * 6}px) scale(1.015)`
+    back.style.transform = `translate(${(-mx * 14).toFixed(2)}px, ${(-my * 6).toFixed(2)}px) scale(1.015)`
     shirts.forEach((s, i) => {
       const [cx, cy] = art().shirts[i]!.chest
       const near = Math.exp(-(((cx - glow.x) / unit) ** 2 + ((cy - glow.y) / unit) ** 2) / 5)
       const light = i === WAITING ? 0.92 + near * 0.2 : 0.68 + near * 0.5
       const breath = Math.sin(now / 1500 + hook(i)[0]) * 0.006
       s.el.style.transform = `translate(${s.slide * stage.u - mx * 24}px, ${-my * 9}px) rotate(${s.angle + breath}rad) skewX(${clamp(s.speed * -3, -7, 7)}deg)`
-      s.el.style.filter = `brightness(${Math.min(1, light).toFixed(3)})`
+      dims[i]!.style.opacity = (1 - Math.min(1, light)).toFixed(2)
     })
     for (const b of balls) {
       const far = Math.hypot(b.x - glow.x, (b.y - glow.y) * 0.8) / unit

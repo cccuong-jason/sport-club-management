@@ -6,7 +6,7 @@ import type { Choices, CityId } from '@/lib/finder'
 import { CitySection, type CityWords } from './City'
 import { Hero, type HeroWords } from './Hero'
 import { Panels } from './Panels'
-import { Seam } from './Seam'
+import { Edge, Seam } from './Seam'
 import { Shown } from './ShownGame'
 import { useEffects } from './use-effects'
 import { plain, useFinder } from './use-finder'
@@ -109,6 +109,7 @@ export function Finder(props: FinderProps) {
           ui={props.ui}
         />
         <Seam ball="tennis" />
+        <Edge to="city" />
         <CitySection
           games={finder.fit}
           lit={lit}

@@ -16,9 +16,14 @@ export const turnSheet = (sport: string, small: boolean) =>
   file(`turn-${slug(sport)}${small ? '-small' : ''}`)
 /** The ball right before the eye. */
 export const closePicture = (sport: string) => file(`close-${slug(sport)}`)
-export const roomPicture = (form: Form, light: 'lit' | 'dark') => file(`room-${form}-${light}`)
-export const cityPicture = (form: Form, light: 'lit' | 'dark') => file(`city-${form}-${light}`)
+export const roomPicture = (form: Form) => file(`room-${form}-lit`)
+/** The dark around the lamp's light; it is larger than any screen. */
+export const ROOM_SHADE = file('room-shade')
+export const cityPicture = (form: Form) => file(`city-${form}-dark`)
+/** One lit court, cut out of the city with its brushed light. */
+export const courtPicture = (form: Form, court: CourtId) => file(`court-${form}-${court}`)
 export const shirtPicture = (form: Form, place: number) => file(`shirt-${form}-${place + 1}`)
+export const shirtShade = (form: Form, place: number) => file(`shade-shirt-${form}-${place + 1}`)
 
 /** Which picture a screen gets: an upright one that is not wide. In `em`, so large text counts as a small screen;
  * the same condition stands in styles/landing. */
@@ -75,9 +80,8 @@ export type Court = {
   /** The ball over it: its middle and its radius. */
   ball: readonly [number, number]
   r: number
-  /** The court's own middle and how far its light reaches. */
-  at: readonly [number, number]
-  reach: number
+  /** Where the picture of its light lies: left, top, width and height (design/landing/build_light.py). */
+  lit: readonly [number, number, number, number]
 }
 export const CITY: Record<Form, { w: number; h: number; courts: Partial<Record<CourtId, Court>> }> =
   {
@@ -85,25 +89,25 @@ export const CITY: Record<Form, { w: number; h: number; courts: Partial<Record<C
       w: 1920,
       h: 1080,
       courts: {
-        'football-1': { ball: [1265.8, 250.1], r: 63.1, at: [1251.6, 396], reach: 162.1 },
-        badminton: { ball: [1659.1, 387.9], r: 50.9, at: [1633.3, 498.7], reach: 132.2 },
-        basketball: { ball: [895, 484.8], r: 59.2, at: [897.8, 609.1], reach: 152.4 },
-        pickleball: { ball: [1370.1, 521.6], r: 61.1, at: [1352.1, 648.1], reach: 157.2 },
-        tennis: { ball: [1803.8, 610], r: 62.2, at: [1880.9, 734.2], reach: 159.8 },
-        volleyball: { ball: [969.4, 817.7], r: 76.8, at: [968.9, 959], reach: 195.5 },
-        'football-2': { ball: [1703.5, 888.2], r: 99.3, at: [1651, 1065.5], reach: 248.5 },
+        'football-1': { ball: [1265.8, 250.1], r: 63.1, lit: [940, 90, 621, 485] },
+        badminton: { ball: [1659.1, 387.9], r: 50.9, lit: [1378, 250, 507, 394] },
+        basketball: { ball: [895, 484.8], r: 59.2, lit: [604, 321, 584, 456] },
+        pickleball: { ball: [1370.1, 521.6], r: 61.1, lit: [1049, 351, 602, 471] },
+        tennis: { ball: [1803.8, 610], r: 62.2, lit: [1572, 432, 348, 478] },
+        volleyball: { ball: [969.4, 817.7], r: 76.8, lit: [592, 589, 749, 491] },
+        'football-2': { ball: [1703.5, 888.2], r: 99.3, lit: [1192, 595, 728, 485] },
       },
     },
     tall: {
       w: 783.9,
       h: 1474,
       courts: {
-        'football-1': { ball: [272.1, 716], r: 48.7, at: [277, 816.7], reach: 125.7 },
-        badminton: { ball: [563.5, 858.9], r: 41.8, at: [557.5, 939.3], reach: 108.7 },
-        pickleball: { ball: [97.2, 948.6], r: 44.2, at: [108, 1030.1], reach: 114.7 },
-        tennis: { ball: [528.1, 1099.9], r: 48.2, at: [522.6, 1182.6], reach: 124.8 },
-        basketball: { ball: [100.8, 1215.7], r: 54.2, at: [113.8, 1303.3], reach: 139.4 },
-        volleyball: { ball: [581.1, 1416.7], r: 56.7, at: [572.3, 1498.5], reach: 145.7 },
+        'football-1': { ball: [272.1, 716], r: 48.7, lit: [35, 579, 482, 376] },
+        badminton: { ball: [563.5, 858.9], r: 41.8, lit: [349, 733, 416, 327] },
+        pickleball: { ball: [97.2, 948.6], r: 44.2, lit: [0, 814, 327, 343] },
+        tennis: { ball: [528.1, 1099.9], r: 48.2, lit: [282, 948, 478, 373] },
+        basketball: { ball: [100.8, 1215.7], r: 54.2, lit: [0, 1039, 380, 418] },
+        volleyball: { ball: [581.1, 1416.7], r: 56.7, lit: [303, 1224, 480, 250] },
       },
     },
   }
