@@ -5,7 +5,7 @@
   "houseNumberPrefixes": ["so nha", "so"],
   "wardMarkers": ["phuong", "xa", "thi tran", "dac khu", "ward", "commune"],
   "roads": {
-    "$comment": "How roads are written (ADR 0097). markers: words that only say 'road'. routes: numbered routes, each with its spellings. aliases: whole names people shorten.",
+    "$comment": "How roads are written (ADR 0098). markers: words that only say 'road'. routes: numbered routes, each with its spellings. aliases: whole names people shorten.",
     "markers": ["duong pho", "duong", "pho", "dg", "d", "p"],
     "numbered": ["so"],
     "routes": {

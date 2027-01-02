@@ -1,6 +1,6 @@
 {
   "notice": "Answers of Nominatim, recorded once on 2027-01-03 at one request per 15 s. Data (c) OpenStreetMap contributors, ODbL 1.0.",
-  "about": "40 venues with an address; `pin` is where another source has them. `m` in a hit is metres to the outline of each ward the address can mean (ADR 0097).",
+  "about": "40 venues with an address; `pin` is where another source has them. `m` in a hit is metres to the outline of each ward the address can mean (ADR 0098).",
   "venues": [
     {
       "id": "r001",
