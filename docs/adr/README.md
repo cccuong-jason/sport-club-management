@@ -95,6 +95,7 @@ supersedes the old one and update the old one's status line.
 | 0091 | [No section of the landing ends in a straight line](0091-no-section-ends-in-a-straight-line.md)                                                           | Proposed                                          |
 | 0092 | [Strengths as things, depth in layers, answers that open smoothly, and a way back to the top](0092-depth-things-and-a-way-back.md)                        | Proposed                                          |
 | 0094 | [The logo stands upright](0094-the-logo-stands-upright.md)                                                                                                | Proposed                                          |
+| 0095 | [Any area of the country in the landing's search](0095-any-area-of-the-country-on-the-landing.md) | Proposed |
 
 Template:
 

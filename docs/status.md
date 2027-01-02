@@ -205,10 +205,11 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
-- **The owner's review of the running landing** (`cccuong-jason/landing11`, ADR 0090 to 0092 and 0094, stacked on landing10): new words and a sentence under each
+- **The owner's review of the running landing** (`cccuong-jason/landing11`, ADR 0090 to 0092, 0094 and 0095, stacked on landing10): new words and a sentence under each
   title that did not explain itself; the search bar asks four questions with pictures and a calendar; the three numbers moved into the first
   screen (ADR 0085); no section ends in a straight line; strengths as things, depth in layers, smooth answers, a way back to the top. The logo stands
-  upright on the whole web app (ADR 0094), and so does the jersey of the app's icons.
+  upright on the whole web app (ADR 0094), and so does the jersey of the app's icons. The five jobs are carried by the scroll, and the search takes any province or ward
+  of the country, also by the names of before July 2025 (ADR 0095).
 - **The landing stands upright** (`cccuong-jason/landing10`, ADR 0087, stacked on landing9): Saira 800 upright in place of 900 italic,
   straight edges and rounded corners on the landing and the empty states. The approved movements and the tilted wall stay. Waits for the
   owner's look.

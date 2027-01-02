@@ -29,3 +29,11 @@ side and comes back done, that side leaves, and the player plays eight sports in
 - A browser without AVIF (before 2023) keeps the text.
 - The words on the boxes are part of the picture: they grow with the browser's zoom, not with its text size alone.
 - Two things differ from the prototype: the ball of table tennis is a ball, not the bat, and the shuttlecock flies with its cork first.
+
+## Amendment (2 January 2027, landing11)
+
+- **The scroll carries the boxes** (owner). The section is held for one and three quarter screens more, and each of the five boxes is lifted, flies over,
+  lands and is counted as far as the reader has scrolled; scrolling back takes it back. Nothing holds the scroll, and no timer moves a box. The ground,
+  the person and the boxes move at their own pace.
+- **When all five are across** the right column goes and the sports are played by the clock, with the pause button, which stops only them.
+- With less motion, on a very low window or without JavaScript it is the finished state, as before.

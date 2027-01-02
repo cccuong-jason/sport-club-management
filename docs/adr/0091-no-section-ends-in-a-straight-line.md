@@ -19,8 +19,8 @@ One language everywhere, the painted brush edge, and five kinds of link, none ne
 | night pitch -> after the game | the pitch is held still while the grass is painted over it |
 | after the game -> features | dusk falls on the grass until it is the next ground |
 | features -> sports | the doors are held still while the sand is painted over them |
-| sports -> gallery | the court's line goes on over the green |
-| gallery -> wall of screens | a phone of the wall is already in the gallery |
+| sports -> gallery | a painted edge alone (owner, second look: no circle) |
+| gallery -> wall of screens | one clean painted edge, and the wall begins behind it (owner, second look: no loose phone, no strokes before the phones) |
 | wall of screens -> five jobs | the wall sinks more slowly below the next ground |
 | five jobs -> questions | the basketball rolls in |
 | questions -> last call | the floor goes dark in three strokes |
@@ -29,7 +29,10 @@ One language everywhere, the painted brush edge, and five kinds of link, none ne
 - **CSS only** (`styles/landing/edges.css`, `Edge` in `components/landing/Seam.tsx`). A section is held by being one screen longer than its
   story, and the next one is drawn a screen higher. The rest is scroll-driven animation of `translate`, `rotate` and `opacity`.
 - **Nothing is taken from the reader:** the page scrolls as far as the finger does, forwards and back.
-- **Without code, without scroll-driven animation or with less motion** the same edges, balls, line, phone and roofs stand still.
+- **Without code, without scroll-driven animation or with less motion** the same edges, balls and roofs stand still.
+
+- **Inside a section, too:** on a phone the green behind the city's words and the wall of screens end and begin in paint.
+- **The clean edge** (`brush-clean`, `design/landing/clean_edge.py`) is for where things stand close behind it: one contour, no loose strokes.
 
 ## Consequences
 

@@ -13,11 +13,12 @@
   it. Light, crowd, far side, pitch, bench, buttons and card move by `--drift`, which the browser does itself from the scroll
   (`animation-timeline: view()`, `translate` only). The sports' panels do the same: every other panel, and in each the court, the
   coloured ground and the player. The court's lines are part of the court's picture and move with it.
-- **In the scene of the eight sports the name stands at the top right** with its ball or bat; the pause button stays below.
+- **In the scene of the eight sports nothing names the sport** (owner, second look): the play says it.
 - **Answers stay native `details`** and open in CSS (`::details-content`): height, text and sign in 260 ms, both ways. A browser that cannot
   animate to `auto` is told the height by a small file; one that has no `::details-content` opens at once.
-- **A way back to the top** after the first screen: 48 px, a ball under an arrow. The pause buttons stand beside its column or on the other side, and the footer
-  pushes it up, so it never covers what can be pressed there. Focus goes to the headline.
+- **A way back to the top** after the first screen: our jersey with an arrow on it, 52 px, upright, always in the lower right corner, also over the
+  footer (owner, second look). A light edge in a dark one shows it on every ground. Pause buttons stand beside its column or on the other
+  side, and the footer and the last door leave the corner free. Focus goes to the headline.
 - **The language switch's mark stretches** towards the other language while that is pressed and draws together on the next page. CSS only.
 - **Colours and movements of `:hover` only for a mouse** (`hover: hover` and `pointer: fine`): a finger leaves the hover behind, and a day looked
   chosen that was not.

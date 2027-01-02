@@ -6,6 +6,8 @@
 - `build_layers.py` lifts the pitch and the bench off `sideline.webp` (ADR 0092).
 - `build_photos.py` cuts the venue photographs; their licence is in `docs/third-party.md`.
 - The phone screens are the app itself: `apps/web/e2e/landing-screens.ts` takes them from a seeded build.
+- `dark_windows.py` puts out the lit windows behind the words of the night pitch; `clean_edge.py` makes the painted edge without loose strokes
+  (ADR 0091).
 - `blender/` holds the scenes the renders were made with (Blender 4, headless), kept as they were used. They read and write a
   scratch folder (`/tmp/v25`): change that path to run them again.
   - `balls2.py`, `bat1.py`, `bat16.py`: a ball, or the bat, in 16 turns. `big.py`, `big9.py`: one large picture of it.
