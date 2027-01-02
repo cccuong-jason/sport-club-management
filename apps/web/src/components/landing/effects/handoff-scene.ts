@@ -814,8 +814,12 @@ export function drawHandoff(s: Scene, t: number) {
   const bx = W * ((small ? 0.78 : 0.83) - half) + edge
   const pile = small ? 0.78 : 1
 
+  // Words that reach over the right side keep the left one's ground: it begins below them.
+  const under = [title, s.lead].filter((w) => w.right > W * half).map((w) => w.bottom)
+  const brow = under.length ? Math.max(...under) + (small ? 14 : 20) : 0
   if (open) {
     pen.bar(0, 0, W, H, 'sun')
+    pen.bar(0, 0, W, brow, 'teal')
     pen.bar(0, floor, W, H - floor, 'sun-deep')
   }
   side()
@@ -870,11 +874,8 @@ export function drawHandoff(s: Scene, t: number) {
   const jump = since < 0.25 ? 1 + 0.16 * Math.sin((since / 0.25) * 3.14) : 1
   const z = clamp(W * 0.041, 15, 30) * Math.min(1.5, s.text) * jump
   const room = W * (1 - half)
-  // Above its tower, and under the title where that reaches over here.
-  const top = Math.max(
-    H * (small ? 0.25 : 0.17),
-    ...[title, s.lead].map((w) => (w.right > W * half ? w.bottom + z * 1.6 : 0)),
-  )
+  // Above its tower, on the right side's own ground.
+  const top = Math.max(H * (small ? 0.25 : 0.17), brow + z * 1.5)
   c.globalAlpha = shown
   pen.label(
     done < JOBS ? words.tally.replace('{n}', String(done)) : words.all,

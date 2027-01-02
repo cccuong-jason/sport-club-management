@@ -29,11 +29,24 @@ function rank(name: string, q: string): number | null {
   return at ? 2 : 1
 }
 
-/** The closest names first; a name of today before the same former one. */
-export function findAreas(index: readonly Entry[], text: string, limit: number): AreaFound[] {
+/** What somebody is likely to mean: areas with games (codes), and the province they look at. */
+export type Likely = { games: ReadonlySet<string>; province: string | null }
+
+/**
+ * Areas with games first, then those of the province looked at, then the others; in each the closest names first, and a name
+ * of today before the same former one.
+ */
+export function findAreas(
+  index: readonly Entry[],
+  text: string,
+  limit: number,
+  likely?: Likely,
+): AreaFound[] {
   const q = fold(text).replace(/\s+/g, ' ')
   if (!q) return []
-  const found: { at: number; area: AreaFound }[] = []
+  const group = (a: Entry['area']) =>
+    likely?.games.has(a.code) ? 0 : likely && a.provinceId === likely.province ? 1 : 2
+  const found: { at: number; group: number; area: AreaFound }[] = []
   for (const { area, names, former } of index) {
     const now = Math.min(...names.map((n) => rank(n, q) ?? Infinity))
     let [at, was]: [number, string | null] = [now, null]
@@ -41,11 +54,12 @@ export function findAreas(index: readonly Entry[], text: string, limit: number):
       const r = rank(f.key, q)
       if (r !== null && r + 0.5 < at) [at, was] = [r + 0.5, f.name]
     }
-    if (at < Infinity) found.push({ at, area: { ...area, former: was } })
+    if (at < Infinity) found.push({ at, group: group(area), area: { ...area, former: was } })
   }
   return found
     .sort(
       (a, b) =>
+        a.group - b.group ||
         a.at - b.at ||
         Number(b.area.kind === 'province') - Number(a.area.kind === 'province') ||
         (a.area.code < b.area.code ? -1 : 1),

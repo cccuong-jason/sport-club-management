@@ -27,6 +27,18 @@ describe('finding an area by name', () => {
     expect(codes('district 1')).toEqual(['00001', '00004'])
     expect(codes('district')).toEqual(['00001', '00002', '00004'])
   })
+  test('areas with games first, then the province looked at, then the others', () => {
+    const far = (code: string, name: string) => ({
+      ...unit(code, name),
+      area: { ...unit(code, name).area, provinceId: 'thai-nguyen' as const },
+    })
+    const all = indexAreas([far('00001', 'Mill'), unit('00002', 'Mill'), far('00003', 'Mill Hill')])
+    const likely = (games: string[], province: string | null) =>
+      findAreas(all, 'mill', 10, { games: new Set(games), province }).map((a) => a.code)
+    expect(likely([], null)).toEqual(['00001', '00002', '00003'])
+    expect(likely([], 'ho-chi-minh-city')).toEqual(['00002', '00001', '00003'])
+    expect(likely(['00003'], 'ho-chi-minh-city')).toEqual(['00003', '00002', '00001'])
+  })
   test('nothing for nothing', () => {
     expect(codes(' ')).toEqual([])
     expect(codes('xyz')).toEqual([])

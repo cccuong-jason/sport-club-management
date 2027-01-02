@@ -18,7 +18,8 @@
   animate to `auto` is told the height by a small file; one that has no `::details-content` opens at once.
 - **A way back to the top** after the first screen: our jersey with an arrow on it, 52 px, upright, always in the lower right corner, also over the
   footer (owner, second look). A light edge in a dark one shows it on every ground. Pause buttons stand beside its column or on the other
-  side, and the footer and the last door leave the corner free. Focus goes to the headline.
+  side, and the footer and the last door leave the corner free. Focus goes to the headline. Small targets (the signs of the questions, the last buttons, the footer's links, the
+  map's credit) keep out of its column (`--corner`), so it never lies on one while the page is scrolled.
 - **The language switch's mark stretches** towards the other language while that is pressed and draws together on the next page. CSS only.
 - **Colours and movements of `:hover` only for a mouse** (`hover: hover` and `pointer: fine`): a finger leaves the hover behind, and a day looked
   chosen that was not.

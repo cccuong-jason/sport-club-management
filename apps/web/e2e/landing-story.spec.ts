@@ -502,6 +502,32 @@ test('the scroll carries the five jobs over and back, then the sports are played
   const then = page.locator('.lp-then')
   await expect(title).toHaveCSS('opacity', '1')
   await expect(then).toHaveCSS('opacity', '0')
+  // The title and the sentence stand on one ground: beside them the picture has one colour from edge to edge.
+  const grounds = await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('.lp-handoff canvas')!
+    const box = canvas.getBoundingClientRect()
+    const reach = (el: Element) => {
+      const words = document.createRange()
+      words.selectNodeContents(el)
+      return words.getBoundingClientRect()
+    }
+    return ['h2', '.lp-lead'].map((css) => {
+      const words = reach(document.querySelector(`.lp-handoff ${css}`)!)
+      const at = (x: number) =>
+        [
+          ...canvas
+            .getContext('2d')!
+            .getImageData(
+              ((x - box.left) * canvas.width) / box.width,
+              ((words.bottom - 2 - box.top) * canvas.height) / box.height,
+              1,
+              1,
+            ).data,
+        ].join()
+      return at(words.left + 2) === at(words.right - 2)
+    })
+  })
+  expect(grounds).toEqual([true, true])
   // No time moves a box.
   await after(1)
   const first = await ink(page)
@@ -730,6 +756,16 @@ test('the way back to the top stays in its corner, and nothing that rests there 
       expect(under, `${css} ${part}`).toEqual([])
     }
   expect([...places]).toHaveLength(1)
+  // What is small never passes below it, wherever the page is scrolled to.
+  const passes = await page.evaluate(() => {
+    const a = document.querySelector('.lp-top')!.getBoundingClientRect()
+    const small =
+      '.lp-answers summary > i, .lp-last .lp-btn, .lp-credit, .lp-foot :is(nav a, button, .lp-lang a)'
+    return [...document.querySelectorAll(small)]
+      .filter((el) => el.getBoundingClientRect().right > a.left)
+      .map((el) => el.textContent || el.tagName)
+  })
+  expect(passes).toEqual([])
   await top.click()
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   await expect(page.locator('#landing-title')).toBeFocused()

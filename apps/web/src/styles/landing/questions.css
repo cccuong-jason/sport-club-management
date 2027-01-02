@@ -6,7 +6,7 @@
   display: grid;
   gap: 3.5rem;
   grid-template-columns: 1fr 1.25fr;
-  padding: 6.875rem var(--lp-edge) 8.125rem;
+  padding: 6.875rem max(var(--lp-edge), var(--corner)) 8.125rem var(--lp-edge);
   color: hsl(var(--flat-ink));
   background: hsl(var(--flat-cream));
 }
@@ -119,12 +119,16 @@
     font-size: min(2.625rem, 10.8vw);
   }
   .lp-answers summary {
+    /* The sign stands on the left: the jersey passes on the right. */
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 0.875rem;
     min-height: 4rem;
     padding: 0.875rem 1rem;
     font-size: 1.1875rem;
   }
   .lp-answers p {
-    padding: 0 1.25rem 1.125rem 1rem;
+    padding: 0 1.25rem 1.125rem 3.25rem;
     font-size: 1rem;
   }
 }

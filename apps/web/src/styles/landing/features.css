@@ -120,6 +120,10 @@
 }
 
 @media (min-width: 56.26em) and (max-width: 75em) {
+  .lp-features > .lp-hold {
+    /* The last door's words stand above the way back to the top. */
+    padding-bottom: 3.25rem;
+  }
   .lp-features li {
     --side: 1rem;
     height: 33rem;

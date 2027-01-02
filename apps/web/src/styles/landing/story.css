@@ -35,7 +35,7 @@
   position: absolute;
   right: -4%;
   left: -4%;
-  background: url('/landing/crowd.v1.webp') 50% 0 / auto 25rem repeat-x;
+  background: url('/landing/crowd.v2.webp') 50% 0 / auto 25rem repeat-x;
   pointer-events: none;
 }
 .lp-beams {
@@ -207,6 +207,6 @@
     width: min(8.75rem, 36vw);
   }
   .lp-crowd {
-    background-image: url('/landing/crowd-small.v1.webp');
+    background-image: url('/landing/crowd-small.v2.webp');
   }
 }

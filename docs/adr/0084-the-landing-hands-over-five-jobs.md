@@ -37,3 +37,6 @@ side and comes back done, that side leaves, and the player plays eight sports in
   the person and the boxes move at their own pace.
 - **When all five are across** the right column goes and the sports are played by the clock, with the pause button, which stops only them.
 - With less motion, on a very low window or without JavaScript it is the finished state, as before.
+
+After the combined build (2 January 2027): where the title or the sentence reaches over the right side, as on a phone, that side begins below
+them, so that the words stand on one ground.

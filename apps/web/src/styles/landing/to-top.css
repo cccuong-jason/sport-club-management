@@ -1,4 +1,9 @@
-/* Back to the top (components/landing/ToTop, effects/to-top.ts): a jersey, always in the same corner. */
+/* Back to the top (components/landing/ToTop, effects/to-top.ts): a jersey, always in the same corner. What is small keeps out of its way. */
+
+/* From the window's edge to where small things may stand, with a little air. */
+.landing-page {
+  --corner: calc(5.25rem + env(safe-area-inset-right, 0px));
+}
 
 .lp-top {
   position: fixed;
@@ -63,6 +68,9 @@
 }
 
 @media (max-width: 56.25em) {
+  .landing-page {
+    --corner: calc(4.75rem + env(safe-area-inset-right, 0px));
+  }
   .lp-top {
     right: calc(0.75rem + env(safe-area-inset-right, 0px));
     bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));

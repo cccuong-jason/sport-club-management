@@ -59,15 +59,11 @@ const storyFiles = [
     ...(Object.keys(STRIPS) as StripId[]).map(stripFile),
     ...arts.flatMap((a) => [a.src, ...(a.srcSet?.split(', ').map((s) => s.split(' ')[0]!) ?? [])]),
     ...(['wide', 'tall'] as const).flatMap((f) => [story.pitchPicture(f), story.nightPicture(f)]),
-    ...[
-      'brush-edge',
-      'crowd',
-      'crowd-small',
-      'sideline-far',
-      'sideline-pitch',
-      'sideline-bench',
-      'gym',
-    ].map((n) => `/landing/${n}.v1.webp`),
+    ...['brush-edge', 'sideline-far', 'sideline-pitch', 'sideline-bench', 'gym'].map(
+      (n) => `/landing/${n}.v1.webp`,
+    ),
+    '/landing/crowd.v2.webp',
+    '/landing/crowd-small.v2.webp',
   ]),
 ]
 const overWords = (b: { x: number; y: number; r: number }) => {

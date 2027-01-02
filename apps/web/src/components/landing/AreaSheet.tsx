@@ -69,6 +69,8 @@ export default function AreaSheet(props: AreaSheetProps) {
   const [active, setActive] = useState(0)
   const by = useMemo(() => new Intl.Collator(locale, { numeric: true }), [locale])
   const q = text.trim()
+  // Once a search, so that it asks once; the soonest games are enough to sort by.
+  const withGames = useMemo(() => [...counts.keys()].slice(0, 200), [counts])
 
   useEffect(() => {
     let here = true
@@ -85,14 +87,15 @@ export default function AreaSheet(props: AreaSheetProps) {
     if (!q) return
     let here = true
     const timer = setTimeout(
-      () => void searchAreas(q).then((all) => here && setFound(all ?? [])),
+      () =>
+        void searchAreas(q, open.province, withGames).then((all) => here && setFound(all ?? [])),
       PAUSE,
     )
     return () => {
       here = false
       clearTimeout(timer)
     }
-  }, [q])
+  }, [q, open.province, withGames])
 
   // With a mouse the field is ready to type in; on a phone the keyboard would cover the list.
   useEffect(() => {
@@ -195,7 +198,7 @@ export default function AreaSheet(props: AreaSheetProps) {
     : []
   const foundList: Option[] = found
     ? found.flatMap(inFound)
-    : provinces.filter((p) => fold(p.label).includes(fold(q))).map((p) => provinceOption(p))
+    : provinceList.filter((p) => fold(p.label).includes(fold(q)))
   const shown = q ? 'found' : step
   const options = { found: foundList, provinces: provinceList, wards: wardList }[shown]
   const at = Math.min(active, options.length - 1)

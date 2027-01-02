@@ -23,6 +23,8 @@ province, ward and commune. People also still say the districts that ended in Ju
 - **Games are counted only where there are some;** those areas stand first, then the names in order. When the page does not carry every
   game, the number has a plus, as the heading has, and the server is asked again for the chosen area.
 - **An area without a game can be chosen.** The page then says so, offers to open one, and names the nearest ward that has one.
+- **The order of a search:** areas with games, then those of the province looked at, then the others; in each the closest name first. The page
+  sends the province and the codes of its areas with games along, so the answer stays the same for everybody who asks the same.
 - **Search by name** at `/api/map/areas/search`: accents, case and kind aside, also by the former district, ward, commune or
   province. The answer says which former name matched. Public, with the budget of the other map reads; nothing typed is kept.
 - **Former names** are a file of the web server (`lib/server/former-names.json`, 327 KB, never sent), made by

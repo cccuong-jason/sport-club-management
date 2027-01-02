@@ -10,8 +10,8 @@ import { publicCaller } from '@/lib/server/map-api'
 import { problem } from '@/lib/server/push-routes'
 
 /*
- * Provinces, wards and communes by name, also by the names of before July 2025 (ADR 0095). The same answer for
- * everybody; what was typed is not kept.
+ * Provinces, wards and communes by name, also by the names of before July 2025 (ADR 0095). The page says
+ * which areas have games on it and which province is open; the answer depends on nothing else, and what was typed is not kept.
  */
 
 const HOUR = 3_600_000
@@ -46,6 +46,9 @@ async function build() {
 export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get('q') ?? '').trim()
   if (!q || q.length > 60) return problem(400, 'validation_failed')
+  const province = req.nextUrl.searchParams.get('province')
+  const games = req.nextUrl.searchParams.get('games') ?? ''
+  if (games.length > 1500 || !/^[\d,]*$/.test(games)) return problem(400, 'validation_failed')
   const { refused } = await publicCaller(req, 'areas')
   if (refused) return refused
   if (!index || Date.now() - index.at > HOUR) index = { at: Date.now(), list: await build() }
@@ -53,7 +56,7 @@ export async function GET(req: NextRequest) {
   // The worker has not loaded the areas yet: asked again next time.
   if (list.length <= Object.keys(PROVINCE_CODES).length) index = null
   return NextResponse.json(
-    { items: findAreas(list, q, FOUND) },
+    { items: findAreas(list, q, FOUND, { games: new Set(games.split(',')), province }) },
     { headers: { 'cache-control': 'public, max-age=3600' } },
   )
 }

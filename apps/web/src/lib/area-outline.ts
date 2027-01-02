@@ -37,10 +37,11 @@ export const middleOfFrame = (frame: AreaTile['frame']) =>
 export type AreaFound = Pick<AreaOutline, 'code' | 'kind' | 'name' | 'provinceId'> & {
   former: string | null
 }
-export const searchAreas = (q: string) =>
-  get<{ items: AreaFound[] }>(`/api/map/areas/search?q=${encodeURIComponent(q)}`).then(
-    (r) => r?.items ?? null,
-  )
+/** Areas with games first, then those of the province looked at, then the others. */
+export const searchAreas = (q: string, province: string, games: readonly string[]) =>
+  get<{ items: AreaFound[] }>(
+    `/api/map/areas/search?${new URLSearchParams({ q, province, games: [...games].sort().join() })}`,
+  ).then((r) => r?.items ?? null)
 
 /** For matching what somebody types: accents, case and the d with a stroke aside. */
 export const fold = (text: string) =>

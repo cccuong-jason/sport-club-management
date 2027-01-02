@@ -122,10 +122,11 @@
   }
   .lp-last .lp-say > div {
     margin-top: 1rem;
+    padding-right: calc(var(--corner) - 1rem);
   }
   .lp-last .lp-btn {
     min-height: 3.625rem;
-    flex: 1;
+    flex: 1 0 auto;
     padding-inline: 0.75rem;
     font-size: 1.3125rem;
   }
