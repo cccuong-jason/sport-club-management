@@ -72,7 +72,9 @@ Measured on 2 January 2027 (numbers in the survey): onto.vn 83%, alodatlich.com 
 beyond football 50%, sporta.vn 36% confirmed. All stay off, and thegioithethao.vn stays on football.
 
 Open, for the owner: show a new venue only when two independent sources name the same place and
-sport. That would be about 1,040 venues. It needs a change of the probation rule, which today lets
+sport. Two sources agree on 1,035 new venues, but many directories copy one origin: 262 have a
+source with data of its own. Of 40 checked against a third page, 14 were confirmed, 1 was out of
+date and 25 were on no third page. It needs a change of the probation rule, which today lets
 sources on probation neither publish nor confirm.
 
 ## Consequences
