@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { MEET_SPORT, MEET_VENUES, PHU_NHUAN, QUIET } from './areas'
 import { expectNoLines, expectTouchTargets } from './calm'
+import { ARCHIPELAGOS } from '../src/lib/islands'
 import { msg } from './messages'
 
 // "My map" and a fair meeting point (ADR 0077), on the seed's squares. This server has no router, so
@@ -56,6 +57,15 @@ test('my map: the wards really played in, their games, and nobody else can keep 
 
   const res = await page.request.get('/vi/games/mine/map')
   expect(res.headers()['cache-control']).toMatch(/private.*no-store|no-store.*private/)
+})
+
+test('the plain map names Hoang Sa and Truong Sa as Vietnam (ADR 0097)', async ({ page }) => {
+  for (const locale of ['vi', 'en'] as const) {
+    await page.goto(`/api/test-auth?as=e2e_member&next=/${locale}/games/mine/map`)
+    await expect(page.locator('.flat-map-islands')).toHaveText(
+      ARCHIPELAGOS.map((a) => a.name[locale]),
+    )
+  }
 })
 
 test('my map before the first game leads to one', async ({ page }) => {

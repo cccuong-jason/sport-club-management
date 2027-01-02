@@ -4,6 +4,9 @@ import type {
   GeoJSONSourceSpecification,
   StyleSpecification,
 } from 'maplibre-gl'
+import { ARCHIPELAGOS, nameIn, ringOf, SEA } from './islands'
+import type { MapBox } from './map-box'
+import { tokenColor } from './token-color'
 
 /*
  * The Games map's base style (ADR 0055): OpenFreeMap vector tiles (OpenMapTiles schema, no
@@ -37,13 +40,6 @@ export const MAP_COLOR_TOKENS = [
 ] as const
 export type MapColorToken = (typeof MAP_COLOR_TOKENS)[number]
 export type MapColors = Record<MapColorToken, string>
-
-/** "220 20% 95%" (a token's HSL channels) -> "hsl(220, 20%, 95%)", which MapLibre parses. */
-export function tokenColor(channels: string, alpha = 1): string {
-  const [h, s, l] = channels.trim().split(/\s+/)
-  if (!h || !s || !l) return 'transparent'
-  return alpha === 1 ? `hsl(${h}, ${s}, ${l})` : `hsla(${h}, ${s}, ${l}, ${alpha})`
-}
 
 /** Reads the `--map-*` tokens as they apply to `el` (theme included). */
 export function readMapColors(el: Element): MapColors {
@@ -169,11 +165,127 @@ const NUMBERED_QUARTER = 'Khu ph\u1ed1'
 const REGULAR = ['Noto Sans Regular']
 const BOLD = ['Noto Sans Bold']
 
-/** Vietnamese names are the OSM `name`; English readers get `name:en` when it exists. */
+/**
+ * A name in the reader's language, else in Latin letters, else as it is when it has no other script in it. One
+ * that exists in another script only is not shown.
+ */
 function labelField(locale: string): ExpressionSpecification {
-  return locale === 'en'
-    ? ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']]
-    : ['coalesce', ['get', 'name'], ['get', 'name:latin']]
+  return [
+    'coalesce',
+    ['get', locale === 'en' ? 'name:en' : 'name:vi'],
+    ['get', 'name:latin'],
+    ['case', ['has', 'name:nonlatin'], '', ['coalesce', ['get', 'name'], '']],
+  ]
+}
+
+const OVER_ISLANDS = {
+  type: 'MultiPolygon' as const,
+  coordinates: ARCHIPELAGOS.map(({ box }) => [ringOf(box)]),
+}
+/** For every label of the base map: none on Hoang Sa or Truong Sa (lib/islands.ts). */
+const OFF_ISLANDS: ExpressionSpecification = ['!', ['within', OVER_ISLANDS]]
+/** The sea and its ridges, whose names in the data are not ours. */
+const OFF_OUR_SEA: ExpressionSpecification = [
+  '!',
+  ['within', { type: 'Polygon', coordinates: [ringOf(SEA.box)] }],
+]
+
+/** Our own names of the two archipelagos and the sea. Nothing hides them at a low zoom. */
+function islandNames(c: MapColors, locale: string): Pick<StyleSpecification, 'sources' | 'layers'> {
+  const point = (kind: string, at: [number, number], name: string) => ({
+    type: 'Feature' as const,
+    properties: { kind, name },
+    geometry: { type: 'Point' as const, coordinates: at },
+  })
+  const paint = {
+    'text-color': c.label,
+    'text-halo-color': c['label-halo'],
+    'text-halo-width': 1.5,
+  }
+  const layout = { 'text-field': ['get', 'name'] as ExpressionSpecification, 'text-font': BOLD }
+  return {
+    sources: {
+      islands: {
+        type: 'geojson',
+        data: {
+          type: 'FeatureCollection',
+          features: [
+            ...ARCHIPELAGOS.map((a) => point('islands', a.at, nameIn(a.name, locale))),
+            ...ARCHIPELAGOS.flatMap((a) =>
+              gridIn(a.box).map((at) => point('again', at, nameIn(a.name, locale))),
+            ),
+            point('sea', SEA.at, nameIn(SEA.name, locale)),
+          ],
+        },
+      },
+      'islands-area': {
+        type: 'geojson',
+        data: {
+          type: 'FeatureCollection',
+          features: ARCHIPELAGOS.map((a) => ({
+            type: 'Feature',
+            properties: { name: nameIn(a.name, locale) },
+            geometry: { type: 'Polygon', coordinates: [ringOf(a.box)] },
+          })),
+        },
+      },
+    },
+    layers: [
+      {
+        id: 'islands-near',
+        type: 'symbol',
+        source: 'islands-area',
+        // One in each tile of the area.
+        minzoom: ISLANDS_CLOSE,
+        layout: { ...layout, 'text-size': 13, 'text-padding': 60 },
+        paint,
+      },
+      {
+        id: 'islands-again',
+        type: 'symbol',
+        source: 'islands',
+        // The one point would be out of view: as many as have room, so that a phone shows one too.
+        minzoom: ISLANDS_NEAR,
+        maxzoom: ISLANDS_CLOSE,
+        filter: ['==', ['get', 'kind'], 'again'],
+        layout: { ...layout, 'text-size': 13, 'text-padding': 80 },
+        paint,
+      },
+      {
+        id: 'sea-name',
+        type: 'symbol',
+        source: 'islands',
+        filter: ['==', ['get', 'kind'], 'sea'],
+        layout: {
+          ...layout,
+          'text-font': REGULAR,
+          'text-size': 14,
+          'text-letter-spacing': 0.15,
+          'text-allow-overlap': true,
+        },
+        paint,
+      },
+      {
+        id: 'islands-name',
+        type: 'symbol',
+        source: 'islands',
+        maxzoom: ISLANDS_NEAR,
+        filter: ['==', ['get', 'kind'], 'islands'],
+        layout: { ...layout, 'text-size': 12, 'text-allow-overlap': true },
+        paint,
+      },
+    ],
+  }
+}
+/** From this zoom on an archipelago is wider than the screen. */
+const ISLANDS_NEAR = 8
+/** And from here on the points of `gridIn` are further apart than a screen. */
+const ISLANDS_CLOSE = 11
+function gridIn(b: MapBox, step = 0.25) {
+  const points: [number, number][] = []
+  for (let lng = b.minLng + step; lng < b.maxLng; lng += step)
+    for (let lat = b.minLat + step; lat < b.maxLat; lat += step) points.push([lng, lat])
+  return points
 }
 
 const zoomed = (pairs: [number, number][]): ExpressionSpecification =>
@@ -186,6 +298,7 @@ export function buildMapStyle(
   const c = colors
   const over = overlayOf(c, opts)
   const text = labelField(opts.locale)
+  const islands = islandNames(c, opts.locale)
   const minor = ['minor', 'service', 'track']
   const major = ['motorway', 'trunk', 'primary']
   const mid = ['secondary', 'tertiary']
@@ -209,6 +322,7 @@ export function buildMapStyle(
           '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> ' +
           'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
       },
+      ...islands.sources,
       ...over.sources,
     },
     layers: [
@@ -333,7 +447,15 @@ export function buildMapStyle(
         type: 'line',
         source: 'omt',
         'source-layer': 'boundary',
-        filter: ['all', ['<=', ['get', 'admin_level'], 6], ['!=', ['get', 'maritime'], 1]],
+        filter: [
+          'all',
+          ['<=', ['get', 'admin_level'], 6],
+          ['!=', ['get', 'maritime'], 1],
+          // No claim is drawn, and no line at all on our islands.
+          ['!=', ['get', 'disputed'], 1],
+          ['!', ['has', 'claimed_by']],
+          ['>', ['distance', OVER_ISLANDS], 0],
+        ],
         paint: { 'line-color': c.boundary, 'line-dasharray': [2, 2], 'line-width': 0.8 },
       },
       {
@@ -341,6 +463,7 @@ export function buildMapStyle(
         type: 'symbol',
         source: 'omt',
         'source-layer': 'water_name',
+        filter: ['all', OFF_ISLANDS, OFF_OUR_SEA],
         layout: { 'text-field': text, 'text-font': REGULAR, 'text-size': 11 },
         paint: { 'text-color': c.label, 'text-halo-color': c['label-halo'], 'text-halo-width': 1 },
       },
@@ -350,6 +473,7 @@ export function buildMapStyle(
         source: 'omt',
         'source-layer': 'transportation_name',
         minzoom: 14,
+        filter: OFF_ISLANDS,
         layout: {
           'symbol-placement': 'line',
           'text-field': text,
@@ -366,6 +490,7 @@ export function buildMapStyle(
         minzoom: 11,
         filter: [
           'all',
+          OFF_ISLANDS,
           ['match', ['get', 'class'], ['suburb', 'quarter', 'neighbourhood'], true, false],
           ['!', ['in', NUMBERED_QUARTER, ['coalesce', ['get', 'name'], '']]],
         ],
@@ -389,7 +514,7 @@ export function buildMapStyle(
         type: 'symbol',
         source: 'omt',
         'source-layer': 'place',
-        filter: ['match', ['get', 'class'], ['city', 'town'], true, false],
+        filter: ['all', OFF_ISLANDS, ['match', ['get', 'class'], ['city', 'town'], true, false]],
         layout: {
           'text-field': text,
           'text-font': BOLD,
@@ -408,7 +533,10 @@ export function buildMapStyle(
           'text-halo-width': 1.5,
         },
       },
-      ...over.layers,
+      // Over the dim around a chosen area, whose outline may lack them. The markers' room stays last.
+      ...over.layers.filter((l) => l.id !== 'keep'),
+      ...islands.layers,
+      ...over.layers.filter((l) => l.id === 'keep'),
     ],
   }
 }

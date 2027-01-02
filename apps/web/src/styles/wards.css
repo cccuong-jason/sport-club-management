@@ -52,6 +52,15 @@
   color: hsl(var(--on-art));
   background: hsl(var(--board) / 0.7);
 }
+.flat-map-islands {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  white-space: pre;
+  color: hsl(var(--foreground));
+  pointer-events: none;
+}
 .flat-map-zoom {
   position: absolute;
   z-index: 2;

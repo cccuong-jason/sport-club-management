@@ -7,9 +7,9 @@ import {
   keepImage,
   MAP_COLOR_TOKENS,
   MAP_HOSTS,
-  tokenColor,
   type MapColors,
 } from '@/lib/map-style'
+import { tokenColor } from '@/lib/token-color'
 
 const colors = Object.fromEntries(
   MAP_COLOR_TOKENS.map((t, i) => [t, tokenColor(`${i * 10} 20% 50%`)]),
@@ -50,6 +50,9 @@ describe('map style', () => {
     const vi = JSON.stringify(buildMapStyle(colors, { locale: 'vi' }))
     expect(en).toContain('name:en')
     expect(vi).not.toContain('name:en')
+    expect(vi).toContain('name:vi')
+    // A name that exists in another script only is left out, in both.
+    for (const style of [en, vi]) expect(style).toContain('["has","name:nonlatin"],""')
   })
 })
 
