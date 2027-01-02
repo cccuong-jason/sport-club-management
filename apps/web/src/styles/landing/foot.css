@@ -65,6 +65,9 @@
 .lp-foot > div:last-child span {
   display: inline-block;
 }
+.lp-foot > div:last-child p > span:last-child {
+  display: block;
+}
 .lp-foot > div:last-child > button {
   flex: none;
 }
