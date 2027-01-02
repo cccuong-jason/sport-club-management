@@ -571,3 +571,122 @@ test('each title of the night pitch has its sentence, and the button stays where
   const before = await at(0.1, 'short', 'full')
   expect(await at(0.9, 'full', 'short')).toBeCloseTo(before, 0)
 })
+
+test('the strengths and the sports have depth: each layer comes up at its own pace', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  for (const [section, layers] of [
+    [
+      '#after',
+      [
+        '#after > .lp-crowd',
+        '#after > .lp-beams',
+        "#after > [data-layer='pitch']",
+        "#after > [data-layer='bench']",
+        ...(page.viewportSize()!.width > 900 ? ['.lp-skills', '.lp-pc'] : []),
+      ],
+    ],
+    [
+      '.lp-sports',
+      [
+        '.lp-sports li:nth-child(1)',
+        '.lp-sports li:nth-child(2)',
+        '.lp-panel > img[data-first]',
+        '.lp-panel > .lp-place > img',
+      ],
+    ],
+  ] as const) {
+    await page.locator(section).evaluate((el) => {
+      scrollTo({ top: el.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' })
+    })
+    /** How far each has moved on the screen. */
+    const places = () =>
+      page.evaluate(
+        (all) =>
+          new Promise<number[]>((done) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() =>
+                done(all.map((css) => document.querySelector(css)!.getBoundingClientRect().top)),
+              ),
+            ),
+          ),
+        [...layers],
+      )
+    const before = await places()
+    await page.evaluate(() => scrollBy({ top: 300, behavior: 'instant' }))
+    const moved = (await places()).map((y, i) => Math.round(before[i]! - y))
+    const sorted = [...moved].sort((a, b) => a - b)
+    for (let i = 1; i < sorted.length; i++)
+      expect(sorted[i]! - sorted[i - 1]!, `${section}: ${moved.join(', ')}`).toBeGreaterThan(5)
+  }
+})
+
+test('an answer opens and closes smoothly, turns round on the way, and the browser finds its words', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  const all = page.locator('.lp-answers > details')
+  const high = (i: number) => all.nth(i).evaluate((el) => el.getBoundingClientRect().height)
+  await page.locator('#faq').scrollIntoViewIfNeeded()
+  const closed = await high(1)
+  const open = await high(0)
+  await all.nth(1).locator('summary').click()
+  // One closes while the other opens: for a moment both are between.
+  await expect.poll(() => high(1), { intervals: [20] }).toBeGreaterThan(closed + 4)
+  await expect(all.nth(0)).not.toHaveAttribute('open')
+  await expect.poll(() => high(0)).toBeLessThan(open - 10)
+  await expect.poll(() => high(0)).toBeCloseTo(closed, 0)
+  await expect(all.nth(1).locator('summary')).toBeInViewport()
+  const full = await high(1)
+  // Pressed twice within the time of one: it ends where the last press says.
+  const other = all.nth(2).locator('summary')
+  await other.click()
+  await other.click()
+  await expect.poll(() => high(2)).toBeCloseTo(closed, 0)
+  expect(full).toBeGreaterThan(closed + 20)
+  // Hidden until found, as a native answer is: the browser's own search still opens it.
+  expect(
+    await all.nth(3).evaluate((el) => getComputedStyle(el, '::details-content').contentVisibility),
+  ).toBe('hidden')
+})
+
+test('the way back to the top comes after the first screen and never stands on anything to press', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  const top = page.getByRole('link', { name: msg('vi', 'Landing.toTop') })
+  await expect(top).toBeHidden()
+  await scrollInto(page, '#features')
+  await expect(top).toBeVisible()
+  const box = (await top.boundingBox())!
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48)
+  /** Something else to press under it, where it must not be: a pause, the footer's links, the search. */
+  const over = () =>
+    page.evaluate(() => {
+      const el = document.querySelector('.lp-top')!
+      if (!el.hasAttribute('data-shown')) return []
+      const a = el.getBoundingClientRect()
+      return [...document.querySelectorAll('.lp-stop, .lp-foot a, .lp-foot button, .lp-bar')]
+        .filter((other) => {
+          const b = other.getBoundingClientRect()
+          return (
+            b.width > 1 &&
+            Math.min(a.right, b.right) > Math.max(a.left, b.left) &&
+            Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top)
+          )
+        })
+        .map((other) => other.className || other.textContent)
+    })
+  for (const css of ['#showcase', '#handoff', '.lp-last', '.lp-foot'])
+    for (const part of [0, 0.5, 1]) {
+      await scrollInto(page, css, part)
+      await page.waitForTimeout(80)
+      expect(await over(), `${css} ${part}`).toEqual([])
+    }
+  await scrollInto(page, '#features')
+  await top.click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(page.locator('#landing-title')).toBeFocused()
+  await expect(top).toBeHidden()
+})

@@ -6,6 +6,7 @@ import '@/styles/landing/numbers.css'
 import '@/styles/landing/city.css'
 import '@/styles/landing/story.css'
 import '@/styles/landing/edges.css'
+import '@/styles/landing/to-top.css'
 import '@/styles/landing/team.css'
 import '@/styles/landing/after.css'
 import '@/styles/landing/features.css'
@@ -34,6 +35,7 @@ import { Numbers } from '@/components/landing/Numbers'
 import { Questions } from '@/components/landing/Questions'
 import { Picture } from '@/components/landing/Picture'
 import { screenArt } from '@/components/landing/story-art'
+import { ToTop } from '@/components/landing/ToTop'
 import { Edge, Seam } from '@/components/landing/Seam'
 import { Showcase } from '@/components/landing/Showcase'
 import { Team } from '@/components/landing/Team'
@@ -181,6 +183,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
         }
       />
       <Footer />
+      <ToTop />
     </div>
   )
 }

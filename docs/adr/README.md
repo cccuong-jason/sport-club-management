@@ -93,6 +93,7 @@ supersedes the old one and update the old one's status line.
 | 0087 | [The common flat style stands upright](0087-the-common-flat-style-stands-upright.md) | Proposed |
 | 0090 | [The landing's search bar asks four questions, and its days are a calendar](0090-the-search-bar-asks-four-questions.md) | Proposed |
 | 0091 | [No section of the landing ends in a straight line](0091-no-section-ends-in-a-straight-line.md) | Proposed |
+| 0092 | [Strengths as things, depth in layers, answers that open smoothly, and a way back to the top](0092-depth-things-and-a-way-back.md) | Proposed |
 
 Template:
 

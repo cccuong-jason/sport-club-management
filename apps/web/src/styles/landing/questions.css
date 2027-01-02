@@ -34,7 +34,7 @@
 .lp-answers > details {
   background: hsl(var(--flat-paper));
   border-radius: var(--flat-corner-bar);
-  transition: background 0.15s;
+  transition: background 0.26s ease;
 }
 .lp-answers > details[open] {
   background: hsl(var(--flat-sun));
@@ -66,7 +66,27 @@
   width: 1.375rem;
   height: 1.375rem;
   flex: none;
-  transition: transform 0.25s;
+  transition: transform 0.26s ease;
+}
+/*
+ * Height, text and sign go together, also where one answer closes because another opens, and turn round on the way when
+ * it is pressed again. It stays a native `details`. `--high`: effects/questions.ts, where a browser needs it.
+ */
+.lp-answers > details {
+  interpolate-size: allow-keywords;
+}
+.lp-answers > details::details-content {
+  height: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    height 0.26s ease,
+    opacity 0.26s ease,
+    content-visibility 0.26s allow-discrete;
+}
+.lp-answers > details[open]::details-content {
+  height: var(--high, auto);
+  opacity: 1;
 }
 .lp-answers summary > i::before,
 .lp-answers summary > i::after {

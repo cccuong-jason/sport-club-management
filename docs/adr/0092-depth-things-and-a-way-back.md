@@ -1,0 +1,26 @@
+# 0092. Strengths as things, depth in layers, answers that open smoothly, and a way back to the top
+
+- Status: Proposed (asked for by the owner on the running page; the built page waits for the owner's look)
+- Date: 2027-01-02
+- Builds on: ADR 0076 (the card), 0081 and 0084 (the landing), 0065 (the art pack)
+
+## Decision
+
+- **A strength is a thing, not a word alone:** a boot with strokes of air, a ball with a curved trail, a ball in the net, cones with a ball
+  between them, two training dummies, a bottle and a stopwatch. Drawn with the scenes' own materials and light
+  (`design/landing/blender/strengths.py`), 192 px, readable at 44. The same picture flies to the card and stays beside the word.
+- **Depth is layers with their own pace.** The sideline was one picture; `design/landing/build_layers.py` lifts the pitch and the bench off
+  it. Light, crowd, far side, pitch, bench, buttons and card move by `--drift`, which the browser does itself from the scroll
+  (`animation-timeline: view()`, `translate` only). The sports' panels do the same: every other panel, and in each the court, the
+  coloured ground and the player. The court's lines are part of the court's picture and move with it.
+- **In the scene of the eight sports the name stands at the top right** with its ball or bat; the pause button stays below.
+- **Answers stay native `details`** and open in CSS (`::details-content`): height, text and sign in 260 ms, both ways. A browser that cannot
+  animate to `auto` is told the height by a small file; one that has no `::details-content` opens at once.
+- **A way back to the top** after the first screen: 48 px, a ball under an arrow. The pause buttons stand beside its column and the footer
+  pushes it up, so it never covers what can be pressed there. Focus goes to the headline.
+- **The language switch's mark stretches** towards the other language while that is pressed and draws together on the next page. CSS only.
+
+## Consequences
+
+- A browser without scroll-driven animation shows the layers standing still, in their drawn places.
+- Without JavaScript there is no way-back button; the top bar stays in reach.

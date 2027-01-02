@@ -4,6 +4,8 @@ import { useMemo } from 'react'
 import { useEffects } from './use-effects'
 
 const LOAD = {
+  faq: () => import('./effects/questions').then((m) => m.startQuestions),
+  'to-top': () => import('./effects/to-top').then((m) => m.startToTop),
   features: () => import('./effects/features').then((m) => m.startFeatures),
   handoff: () => import('./effects/handoff').then((m) => m.startHandoff),
   showcase: () => import('./effects/showcase').then((m) => m.startShowcase),

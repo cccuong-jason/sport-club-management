@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { Lines } from './Lines'
+import { SceneEffects } from './SceneEffects'
 
 const QUESTIONS = ['cost', 'alone', 'leave', 'names', 'position', 'where'] as const
 
@@ -24,6 +25,7 @@ export async function Questions() {
           </details>
         ))}
       </div>
+      <SceneEffects section="faq" />
     </section>
   )
 }

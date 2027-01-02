@@ -51,6 +51,8 @@
   border-radius: var(--flat-corner);
 }
 .lp-lang a {
+  position: relative;
+  z-index: 1;
   display: grid;
   width: 3.375rem;
   height: 3rem;
@@ -64,7 +66,36 @@
 }
 .lp-lang a[aria-current] {
   color: hsl(var(--flat-ink));
+}
+.lp-lang a[aria-current]:hover {
+  background: none;
+}
+/* Its word stays above the mark. */
+.lp-lang a:not([aria-current]) {
+  z-index: 2;
+}
+/* The mark of the chosen one is a rubber: it stretches to the other while that is pressed, and draws together there. */
+.lp-lang a[aria-current]::before {
+  position: absolute;
+  z-index: -1;
+  content: '';
   background: hsl(var(--flat-sun));
+  border-radius: inherit;
+  inset: 0;
+  transform-origin: 0 50%;
+  transition: transform 0.16s ease-out;
+  animation: lp-rubber 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.lp-lang a[aria-current]:last-child::before {
+  transform-origin: 100% 50%;
+}
+.lp-lang:has(a:not([aria-current]):active) a[aria-current]::before {
+  transform: scale(1.9, 0.9);
+}
+@keyframes lp-rubber {
+  from {
+    transform: scale(1.6, 0.9);
+  }
 }
 .landing-page .lp-lang a:not([aria-current]):focus-visible {
   outline-color: hsl(var(--flat-sun));

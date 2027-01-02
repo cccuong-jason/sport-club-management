@@ -41,8 +41,9 @@
 
 /* The picture's own size too, so that it never covers a box. */
 .lp-handoff > .lp-stop {
-  right: 24px;
-  bottom: 24px;
+  right: auto;
+  bottom: var(--edge);
+  left: max(16px, var(--lp-edge));
   width: 48px;
   height: 48px;
 }
