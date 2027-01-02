@@ -10,35 +10,6 @@
   object-fit: contain;
   max-width: none;
 }
-.sport-court {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 13.875rem;
-  overflow: hidden;
-  background: var(--deep);
-  border-radius: var(--radius-card) var(--radius-card) 50% 50% / var(--radius-card)
-    var(--radius-card) 2.875rem 2.875rem;
-}
-.sport-court img {
-  position: absolute;
-  top: 0;
-  left: -68px;
-  width: max(430px, 100% + 68px);
-  max-width: none;
-  height: auto;
-}
-/* Dark at the top, where the sport and the format are written. */
-.sport-court::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--deep) 88%, hsl(var(--shadow))) 0,
-    color-mix(in srgb, var(--deep) 82%, transparent) 26%,
-    transparent 54%
-  );
-}
 
 /* ---- tiles and thumbnails ---------------------------------------------------------- */
 

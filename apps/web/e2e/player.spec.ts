@@ -342,9 +342,9 @@ test('an address that leads nowhere is a 404 in the same language, with a way ho
 }) => {
   const response = await page.goto('/vi/no-such-page/at-all')
   expect(response!.status()).toBe(404)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(vi('States.notFound.title'))
-  await expect(page.locator('main svg.art')).toBeVisible()
-  await expect(page.getByRole('link', { name: vi('States.notFound.home') })).toHaveAttribute(
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(vi('States.empty.lost'))
+  await expect(page.locator('main .state img')).toBeVisible()
+  await expect(page.getByRole('link', { name: vi('States.empty.home') })).toHaveAttribute(
     'href',
     '/vi',
   )
@@ -455,13 +455,13 @@ test('a player without a team: games to join, no team matches; team pages send t
   await expect(page.locator('main')).not.toContainText('Cau Giay Futsal')
   await expect(page.getByRole('navigation', { name: vi('Games.filters.who') })).toHaveCount(0)
   await page.goto('/vi/profile')
-  await expect(page.getByRole('heading', { name: vi('Profile.create.title') })).toBeVisible()
+  await expect(page.getByRole('heading', { name: vi('States.empty.card') })).toBeVisible()
   await expectSoft(page)
 
   await page.goto('/vi/funds')
   await expect(page).toHaveURL(/\/teams$/)
   await expect(h1(page, viRe('Teams.title'))).toBeVisible()
-  await expect(page.locator('main')).toContainText(vi('Teams.emptyTitle'))
+  await expect(page.locator('main')).toContainText(vi('States.empty.teams'))
 })
 
 test('a player joins a game; the price is said before, not on the card', async ({ page }, info) => {
@@ -493,6 +493,8 @@ test('a player joins a game; the price is said before, not on the card', async (
 
 test('a player creates a player card from the consent screen', async ({ page }, info) => {
   await signIn(page, `e2e_card_${info.project.name}`, '/vi/profile')
+  // What they agree to is on the next step, before anything is made.
+  await page.getByRole('link', { name: vi('States.empty.createCard') }).click()
   await expect(page.locator('main')).toContainText(vi('PlayerCard.consent.legalBasis'))
   await page.getByLabel(vi('Profile.create.displayName')).fill('Kim New Card')
   await page.getByRole('button', { name: vi('Profile.create.accept') }).click()
@@ -682,7 +684,7 @@ test.describe('venues near the player (ADR 0062)', () => {
     // By name: only the name goes in the address, and it still works after a reload.
     await page.getByLabel(vi('Venues.query')).fill('no such venue')
     await page.getByRole('button', { name: vi('Venues.search'), exact: true }).click()
-    await expect(page.locator('main')).toContainText(vi('Venues.emptyBody'))
+    await expect(page.locator('main')).toContainText(vi('States.empty.venues'))
     await expect(page).toHaveURL(/\/vi\/venues\?q=no\+such\+venue$/)
     await page.getByLabel(vi('Venues.query')).fill('forty')
     await page.keyboard.press('Enter')
@@ -943,13 +945,16 @@ test('nobody drawn stands on a game, and one called off has no colour left (ADR 
   await signIn(page, 'e2e_player', '/vi/games/mine')
   for (const venue of ['Phu Tho pitch 7', 'Ky Dong tennis courts']) {
     const stage = await openGame(page, venue)
-    await expect(stage.locator('.date-block')).toBeVisible()
     await expect(page.locator('main :is([data-player], .who)')).toHaveCount(0)
+    if (venue === 'Phu Tho pitch 7') await expect(stage.locator('.date-block')).toBeVisible()
   }
   await expect(page.locator('main .stage[data-off]')).toHaveCount(1)
-  await expect(page.locator('main .stage [data-day="past"]')).toHaveCount(1)
-  await expect(page.locator('main')).toContainText(vi('Lead.game.leadCancelled'))
-  await expect(page.locator('main .btn-primary')).toHaveText(vi('GameDetail.actions.findGame'))
+  // Called off: the low stage has no day, so the panel under the picture says which one it was.
+  await expect(page.locator('main .state[data-state="rain"]')).toBeVisible()
+  await expect(page.locator('main .panel').first()).toContainText(/\d{1,2}:\d{2}.*\d{1,2}\/\d{1,2}/)
+  await expect(page.locator('main')).toContainText(vi('States.empty.cancelled'))
+  await expect(page.locator('main .btn-primary')).toHaveCount(0)
+  await expect(page.locator('main .state-btn')).toHaveText(vi('States.empty.another'))
 })
 
 test('three of the team do three things with one ball at most, clear of the words and the dock', async ({
@@ -992,11 +997,14 @@ test('the same person is never drawn twice on a screen', async ({ page }) => {
       return seen.filter((c, i) => seen.indexOf(c) !== i)
     })
   await page.goto('/vi')
-  await expect(page.locator('.know-line .who').first()).toBeVisible()
+  // The landing's people are pictures: one per sport, each another one.
+  const players = page.locator('.lp-panel img[src*="/player-"]')
+  await expect(players).toHaveCount(8)
+  const pictures = await players.evaluateAll((all) => all.map((e) => e.getAttribute('src')))
+  expect(new Set(pictures).size).toBe(pictures.length)
   expect(await twice()).toEqual([])
   for (const [as, path] of [
     ['e2e_admin', '/vi/team'],
-    ['e2e_player', '/vi/teams'],
     ['e2e_player', '/vi/onboarding'],
     ['e2e_player', '/vi/venues'],
     ['e2e_player', '/vi/profile/figure'],
@@ -1005,6 +1013,10 @@ test('the same person is never drawn twice on a screen', async ({ page }) => {
     await expect(page.locator('main svg.art .who').first()).toBeVisible()
     expect(await twice(), path).toEqual([])
   }
+  // Without a team, one picture of one person and nobody drawn beside it.
+  await signIn(page, 'e2e_player', '/vi/teams')
+  await expect(page.locator('main .state img')).toHaveCount(1)
+  await expect(page.locator('main svg.art .who')).toHaveCount(0)
 })
 
 test('a player picks their figure with the name, sees it on their own pages, takes it back', async ({

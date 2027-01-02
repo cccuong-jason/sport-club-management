@@ -23,11 +23,12 @@ export function SportSwitch({
     <div
       className="sport-switch"
       data-many={sports.length > 3 || undefined}
+      data-sports={sports.length}
       data-add={add ? '' : undefined}
     >
       <Segmented
         label={label}
-        on="attention"
+        grid={sports.length > 3}
         current={current ?? 'add'}
         options={[
           ...sports.map((s) => ({

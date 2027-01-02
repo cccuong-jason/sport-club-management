@@ -1,14 +1,12 @@
 /*
  * The brand's drawn signs (ADR 0061), as plain path data: the question mark on an empty kit, the
- * numbers on a worn one, and the logo's jersey and letters. Paths and not text, so no font is
- * waited for and the icons (scripts/brand-icons.mjs) are the same drawing.
+ * numbers on a worn one. Paths and not text, so no font is waited for. The logo and the app's icons have
+ * their own (logo-markup.ts).
  */
 
 /** Drawn with a stroke of 9.5 on a jersey 100 wide; the dot is filled. */
 export const ASK = 'M37 49V43L44 36H57L63 42V50L51 58V66'
 export const ASK_DOT = 'M46 71.5H56V81.5H46Z'
-export const JERSEY =
-  'M35 14L14 19L-4 46L18 60L27 49L31 90H69L73 49L82 60L104 46L86 19L65 14L50 28Z'
 
 /** Each 20 wide and 28 high, for a stroke of 6.5. */
 const DIGITS = [
@@ -50,26 +48,3 @@ export function shirtName(name: string): { text: string; size: number } | null {
   const size = Math.min(NAME_MAX, CHEST / (CAPITAL * [...text].length))
   return { text, size: Math.round(size * 10) / 10 }
 }
-
-const LETTERS = {
-  S: 'M46 8.5H17L8.5 17V27L17 35H38L46 43V53L38 61.5H6',
-  A: 'M8.5 70V22L22 8.5H33L46.5 22V70M8.5 47H46.5',
-  N: 'M8.5 70V0M46.5 70V0M9 6L46 64',
-  C: 'M48 8.5H22L8.5 22V48L22 61.5H48',
-  H: 'M8.5 0V70M46.5 0V70M8.5 35H46.5',
-  U: 'M8.5 0V48L22 61.5H33L46.5 48V0',
-}
-/** The roof on both A's, and the hook on the last: a question mark again. */
-export const ROOF = 'M11 -9L27.5 -22L44 -9'
-export const HOOK = 'M47 -28V-34L52 -39H61L66 -34V-28L57 -21V-14'
-
-const WORD: (keyof typeof LETTERS | null)[] = ['S', 'A', 'N', null, 'C', 'H', 'U', 'A', 'N']
-let end = 0
-/** The letters of the name with their places, left to right. */
-export const WORDMARK = WORD.flatMap((letter) => {
-  const x = end
-  end += letter ? 63.5 : 26
-  return letter ? [{ x, d: LETTERS[letter], roof: letter === 'A' }] : []
-})
-export const WORDMARK_WIDTH = end
-export const HOOK_X = WORDMARK.filter((l) => l.roof).at(-1)!.x

@@ -8,7 +8,7 @@ import { stubMapTiles } from './map-tiles'
  */
 
 const WIDTHS = [320, 360]
-const PUBLIC = ['', '/sign-in', '/sign-up', '/forgot-password', '/no-such-page/at-all']
+const PUBLIC = ['', '/sign-in', '/sign-up', '/forgot-password', '/no-such-page/at-all', '/offline']
 const SIGNED_IN = [
   '/home',
   '/games',
@@ -31,6 +31,7 @@ const SIGNED_IN = [
   '/profile/account',
   '/profile/account/delete',
 ]
+const EMPTY = ['/teams', '/games/mine', '/events', '/calendar', '/voting', '/funds', '/profile']
 
 /** How far the page can be moved sideways at each width, by address. */
 async function sideways(page: Page, paths: readonly string[]) {
@@ -61,6 +62,9 @@ for (const locale of ['vi', 'en'] as const) {
     const wide = await sideways(page, at(PUBLIC))
     await page.goto(`/api/test-auth?as=e2e_admin&next=/${locale}/home`)
     wide.push(...(await sideways(page, at(SIGNED_IN))))
+    // The same pages with nothing on them (ADR 0083).
+    await page.goto(`/api/test-auth?as=e2e_quiet&next=/${locale}/home`)
+    wide.push(...(await sideways(page, at(EMPTY))))
     expect(wide).toEqual([])
   })
 
@@ -71,12 +75,13 @@ for (const locale of ['vi', 'en'] as const) {
       await page.setViewportSize({ width, height: 640 })
       await page.goto(`/${locale}`)
       const ends = await page
-        .locator('.topbar a')
+        .locator('.lp-head:not(dialog *) > :is(a, button)')
         .evaluateAll((links) => links.map((a) => a.getBoundingClientRect().right))
       expect(Math.max(...ends)).toBeLessThanOrEqual(width)
-      await expect(page.locator('[data-sign-in]').first()).toBeVisible()
-      // The other language stays one tap away.
-      await expect(page.locator(`.topbar a[lang=${locale === 'vi' ? 'en' : 'vi'}]`)).toBeVisible()
+      await expect(page.locator('.lp-head > .lp-btn').first()).toBeVisible()
+      // The other language is in the menu.
+      await page.locator('.lp-head > .lp-burger').first().click()
+      await expect(page.locator(`dialog a[lang=${locale === 'vi' ? 'en' : 'vi'}]`)).toBeVisible()
       await expectNoSeriousA11yViolations(page)
     }
   })

@@ -1,0 +1,268 @@
+/*
+ * The empty states (ADR 0083; components/layout/EmptyState): one colour in two flat tones with a level ground
+ * line, the same in both themes. The room decides the form, not the screen: a list beside the map is as narrow as a phone.
+ */
+
+.state {
+  --field: var(--flat-pitch);
+  --ground: var(--flat-turf);
+  --words: var(--flat-paper);
+  --press: var(--flat-paper);
+  --press-words: var(--flat-ink);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  color: hsl(var(--words));
+  border-radius: var(--flat-corner-panel);
+  container-type: inline-size;
+}
+.state:is([data-state='search'], [data-state='fund']) {
+  --field: var(--flat-teal);
+  --ground: var(--flat-teal-deep);
+}
+.state:is([data-state='place'], [data-state='teams'], [data-state='lost']) {
+  --field: var(--flat-sun);
+  --ground: var(--flat-sun-deep);
+}
+.state:is(
+  [data-state='search'],
+  [data-state='fund'],
+  [data-state='place'],
+  [data-state='teams'],
+  [data-state='lost']
+) {
+  --words: var(--flat-ink);
+  --press: var(--flat-ink);
+  --press-words: var(--flat-paper);
+}
+.state:is([data-state='day'], [data-state='rain']) {
+  --field: var(--flat-blue);
+  --ground: var(--flat-blue-light);
+}
+.state[data-state='card'] {
+  --field: var(--flat-violet);
+  --ground: var(--flat-violet-light);
+}
+/* Paper on this red is for large letters only (3.9:1). */
+.state:is([data-state='votes'], [data-state='offline']) {
+  --field: var(--flat-tomato);
+  --ground: var(--flat-tomato-deep);
+}
+.state[data-state='news'] {
+  --field: var(--flat-sea);
+  --ground: var(--flat-sea-light);
+}
+
+.state-field {
+  display: flex;
+  min-height: 31rem;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.5rem 1.625rem 2rem;
+  /* The ground line is level and crosses no word: above them here, below them where they stand beside the object. */
+  --line: 48%;
+  background: linear-gradient(hsl(var(--field)) 0 var(--line), hsl(var(--ground)) var(--line));
+}
+.state-field > img {
+  width: 100%;
+  max-width: 22rem;
+  height: auto;
+  min-height: 7rem;
+  flex: 1 1 0;
+  margin: auto;
+  object-fit: contain;
+}
+/* As tall as in the picture of the approved set, however tall the page. */
+[data-size='page'] > .state-field > img {
+  max-height: 20rem;
+}
+.state-words {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 1.25rem;
+}
+.state-words > :is(h1, h2, h3, p:not(.state-kick)) {
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: clamp(2rem, 12.3cqw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.12;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.state-kick {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+.state-btn {
+  display: inline-grid;
+  max-width: 100%;
+  min-height: 3.25rem;
+  margin-top: 1.25rem;
+  padding: 0.375rem 2rem;
+  place-items: center;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  color: hsl(var(--press-words));
+  background: hsl(var(--press));
+  border-radius: var(--flat-corner);
+  transition: background-color 0.15s;
+}
+.state-btn:hover {
+  background: color-mix(in srgb, hsl(var(--press)) 86%, hsl(var(--field)));
+}
+/* The ring stands inside, where its colour is sure to be seen on every ground. */
+.state-btn:focus-visible {
+  outline: 3px solid hsl(var(--press-words));
+  outline-offset: -6px;
+}
+.state-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-top: 0.5rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.state-link:focus-visible {
+  outline: 3px solid currentcolor;
+  outline-offset: 2px;
+}
+
+@container (min-width: 40rem) {
+  [data-size='page'] > .state-field {
+    --line: 74%;
+    display: grid;
+    min-height: min(34rem, 62svh);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 2rem;
+    padding: 2.5rem clamp(2rem, 6cqw, 5rem);
+  }
+  [data-size='page'] > .state-field > img {
+    max-width: 26rem;
+    max-height: 26rem;
+    order: 1;
+  }
+  [data-size='page'] .state-words {
+    padding: 0;
+  }
+  [data-size='page'] .state-words > :is(h1, h2, h3, p:not(.state-kick)) {
+    font-size: clamp(2.75rem, 5.6cqw, 4.5rem);
+  }
+}
+
+/* ---- one part of a page ---------------------------------------------------------------------- */
+
+[data-size='small'] > .state-field {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: minmax(0, min(36cqw, 9rem)) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 1.125rem;
+  background: hsl(var(--field));
+}
+[data-size='small'] > .state-field > img {
+  min-height: 0;
+  max-height: 8.5rem;
+}
+[data-size='small'] .state-words {
+  padding: 0;
+}
+[data-size='small'] .state-words > :is(h1, h2, h3, p:not(.state-kick)) {
+  font-size: clamp(1.5rem, 7.4cqw, 2rem);
+  line-height: 1.12;
+}
+[data-size='small'] .state-btn {
+  min-height: 2.875rem;
+  margin-top: 0.75rem;
+  padding-inline: 1.5rem;
+  font-size: 1.125rem;
+}
+/* Very large text: the object would leave no room for the words. */
+@container (max-width: 15rem) {
+  [data-size='small'] > .state-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* In the bell's list it is the whole list. */
+[role='dialog'] .state[data-state='news'] {
+  border-radius: 0;
+}
+
+/* ---- where a whole page is empty --------------------------------------------------------------- */
+
+/* A page outside the app's shell: a wrong address, no network. */
+.state-alone {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+}
+.state-alone > :first-child {
+  height: min(3rem, 16vw);
+  margin: 0.75rem auto;
+}
+.state-alone > .state {
+  flex: 1;
+  border-radius: 0;
+}
+@media (max-width: 1023.98px) {
+  /* Edge to edge, down to the lower bar. */
+  .page:has(> .state[data-size='page'], > :is(.panels, .schedule) .state[data-size='page']) {
+    grid-template-rows: minmax(min-content, 1fr);
+    align-content: stretch;
+    padding-bottom: var(--lower-bar);
+  }
+  .panels:has(.state[data-size='page']),
+  .schedule:has(> .state[data-size='page']) {
+    display: flex;
+    flex-direction: column;
+  }
+  .panels > .panels:has(> .state[data-size='page']) {
+    flex: 1;
+  }
+  .page .state[data-size='page'] {
+    flex: 1 0 auto;
+    margin-inline: calc(-1 * var(--page-x));
+    border-radius: 0;
+  }
+  .page > .state[data-size='page'] {
+    margin-top: calc(-1 * var(--page-y));
+  }
+}
+/* In the list of Find a game: it fills what is seen of the sheet. */
+.deck-scroll:has(> .state) {
+  display: flex;
+  flex-direction: column;
+}
+.deck-scroll > .state {
+  flex: 1 0 auto;
+}
+.deck-scroll > .state > .state-field {
+  min-height: 0;
+  padding: 1rem 1.25rem 1.25rem;
+}
+@media (max-width: 1023.98px) {
+  .deck-scroll > .state .state-words {
+    padding-top: 0.5rem;
+  }
+  .deck-scroll > .state .state-words > h3 {
+    font-size: clamp(1.5rem, 9cqw, 2.5rem);
+  }
+  .deck-scroll > .state .state-btn {
+    margin-top: 0.75rem;
+  }
+}
+/* The header's own way to open a game steps back: one main button on a screen. */
+.games-map:has(.state[data-state='games']) .list-header .btn {
+  display: none;
+}

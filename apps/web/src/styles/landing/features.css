@@ -1,0 +1,441 @@
+/*
+ * What the app does, in four doors (ADR 0081; components/landing/Features, effects/features.ts). `--w` says how far a
+ * door is open. Texts keep their width, so nothing changes its lines while a door moves. Without motion all
+ * four stand open.
+ */
+
+.lp-features {
+  overflow: visible;
+  background: hsl(var(--flat-dusk));
+}
+.lp-features > .lp-hold {
+  display: flex;
+  flex-direction: column;
+  padding: 6.25rem var(--lp-edge) 2.125rem;
+  isolation: isolate;
+}
+.lp-features .lp-crowd {
+  z-index: -1;
+  top: 4.5rem;
+  height: 20.625rem;
+  filter: brightness(0.34);
+}
+.lp-features h2 {
+  font-size: clamp(2.5rem, 4.3vw, 4.75rem);
+}
+.lp-features ul {
+  display: grid;
+  gap: 5rem 0.875rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 5.5rem;
+}
+.lp-features li {
+  --w: 1;
+  /* The words take turns: the text is gone before the title comes down to its place, and the other way round. */
+  --side: 1.625rem;
+  --lift: min(1, var(--w) / 0.84);
+  --ground: calc(11.125rem + var(--w) * 11rem);
+  position: relative;
+  height: 37.5rem;
+  min-width: 0;
+  color: hsl(var(--on-art));
+  background: hsl(var(--door));
+  border-radius: var(--flat-corner-panel);
+  /* The things break out at the top, nothing else does. */
+  clip-path: inset(
+    -7.5rem -3.75rem 0 -3.75rem round 0 0 var(--flat-corner-panel) var(--flat-corner-panel)
+  );
+}
+.lp-features li[data-door='find'] {
+  --door: var(--flat-pitch);
+}
+.lp-features li[data-door='create'] {
+  --door: var(--flat-blue);
+}
+.lp-features li[data-door='calendar'] {
+  --door: var(--flat-sun);
+  color: hsl(var(--flat-ink));
+}
+.lp-features li[data-door='team'] {
+  --door: var(--wall-tennis);
+}
+.lp-kit {
+  position: absolute;
+  z-index: 2;
+  top: -3.5rem;
+  left: calc(50% - var(--w) * 20%);
+  width: auto;
+  max-width: calc(96% + var(--w) * 3.75rem);
+  height: calc(100% - 6.75rem - var(--w) * 11rem);
+  object-fit: contain;
+  object-position: 50% 100%;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.lp-features h3 > a {
+  position: absolute;
+  z-index: 4;
+  bottom: 1.5rem;
+  left: var(--side);
+  width: 13.25rem;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 2.625rem;
+  font-weight: 800;
+  line-height: 1.12;
+  transform: translateY(calc(var(--lift) * -9.5rem)) scale(calc(0.66 + var(--lift) * 0.34));
+  transform-origin: 0 100%;
+}
+.lp-more {
+  position: absolute;
+  z-index: 5;
+  bottom: 1.5rem;
+  left: var(--side);
+  width: 17rem;
+  opacity: calc((var(--w) - 0.86) / 0.14);
+  transform: translateY(calc((1 - var(--w)) * 2.5rem));
+}
+.lp-more > p {
+  min-height: 4.75rem;
+  margin-bottom: 0.875rem;
+}
+.lp-phone {
+  position: absolute;
+  z-index: 3;
+  right: 1.625rem;
+  bottom: -1px;
+  height: 88%;
+  max-height: 37.5rem;
+  padding: 0.5625rem;
+  aspect-ratio: 390 / 800;
+  overflow: hidden;
+  background: hsl(var(--flat-room));
+  border-radius: 2.375rem;
+}
+.lp-phone > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  border-radius: 1.875rem;
+}
+
+@media (min-width: 56.26em) and (max-width: 75em) {
+  .lp-features > .lp-hold {
+    /* The last door's words stand above the way back to the top. */
+    padding-bottom: 3.25rem;
+  }
+  .lp-features li {
+    --side: 1rem;
+    height: 33rem;
+  }
+  .lp-features h3 > a {
+    font-size: min(2.25rem, 3.2vw);
+  }
+  .lp-more {
+    width: min(17rem, 26.5vw);
+  }
+  .lp-more > p {
+    font-size: 1rem;
+  }
+  .lp-features .lp-phone {
+    right: 1rem;
+    max-height: min(27rem, 35vw);
+    border-radius: 1.75rem;
+  }
+  .lp-features .lp-phone > img {
+    border-radius: 1.25rem;
+  }
+}
+
+/*
+ * The scroll moves the doors. Every door has its open size all the time and is only slid (`transform`) and cut
+ * (`clip-path`): a width that grows would move everything in it, and count as a layout shift. `--before` says how
+ * much of the open door stands before this one; `--cut` is what is cut off.
+ */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
+  .lp-features {
+    height: 570svh;
+  }
+  .lp-features ul {
+    --gap: 0.875rem;
+    --more: 2.7;
+    position: relative;
+    display: block;
+    min-height: 0;
+    flex: 1;
+    margin-top: clamp(4rem, 10svh, 6.5rem);
+    container-type: size;
+  }
+  .lp-features li {
+    --i: 0;
+    --before: 0;
+    --unit: calc((100cqw - 3 * var(--gap)) / (4 + var(--more)));
+    --cut: calc((1 - var(--w)) * var(--more) * var(--unit));
+    --at: calc(var(--i) * (var(--unit) + var(--gap)) + var(--before) * var(--more) * var(--unit));
+    --ground: 22.125rem;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc((1 + var(--more)) * var(--unit));
+    height: 100%;
+    background: none;
+    clip-path: inset(
+      -7.5rem calc(var(--cut) - 3.75rem) 0 -3.75rem round 0 0 var(--flat-corner-panel)
+        var(--flat-corner-panel)
+    );
+    transform: translateX(var(--at));
+  }
+  .lp-features li:not(:first-child) {
+    --w: 0;
+    --before: 1;
+  }
+  .lp-features li:nth-child(2) {
+    --i: 1;
+  }
+  .lp-features li:nth-child(3) {
+    --i: 2;
+  }
+  .lp-features li:nth-child(4) {
+    --i: 3;
+  }
+  .lp-features .lp-place {
+    background: hsl(var(--door));
+    clip-path: inset(0 var(--cut) 0 0 round var(--flat-corner-panel));
+  }
+  .lp-features .lp-place > img {
+    transform: translateX(calc(var(--cut) / -2));
+  }
+  .lp-features .lp-place > i {
+    transform: translateY(calc((1 - var(--w)) * 11rem));
+  }
+  /* `--small`: its size in a closed door, as a share of the open one (effects/features.ts). */
+  .lp-kit {
+    --box: calc(100cqh - 17.75rem);
+    left: 0;
+    width: var(--box);
+    max-width: none;
+    height: var(--box);
+    transform: translate(
+        calc((0.5 - var(--w) * 0.2) * (1 + var(--more) * var(--w)) * var(--unit) - var(--box) / 2),
+        calc((1 - var(--w)) * 11rem)
+      )
+      scale(calc(var(--small, 0.62) + (1 - var(--small, 0.62)) * var(--w)));
+    transform-origin: 50% 100%;
+  }
+  /* As wide as a closed door has room for, at the size it has there: its lines never change. */
+  .lp-features h3 > a {
+    width: min(13.25rem, calc((var(--unit) - var(--side) - 0.5rem) / 0.66));
+  }
+  /* The whole closed door is there to press. */
+  .lp-features h3 > a::before {
+    position: absolute;
+    bottom: -2.5rem;
+    left: -2.5rem;
+    width: 24rem;
+    height: 60rem;
+    content: '';
+  }
+  .lp-phone {
+    visibility: hidden;
+    /* It lags behind the closing edge, so that it falls beside the words and not through them. */
+    transform: translate(calc(min(var(--cut), 4rem) - var(--cut)), calc((1 - var(--w)) * 190%))
+      rotate(calc((1 - var(--w)) * 14deg));
+  }
+  .lp-features li:is(:first-child:not([style]), [data-moving]) > .lp-phone {
+    visibility: visible;
+  }
+}
+
+@media (max-width: 56.25em) {
+  .lp-features > .lp-hold {
+    padding: 4.625rem 0.75rem 0.75rem;
+  }
+  .lp-features h2 {
+    font-size: min(2.125rem, 8.8vw);
+  }
+  .lp-features .lp-crowd {
+    top: 3.75rem;
+    height: 12.5rem;
+    background-size: auto 16.25rem;
+  }
+  .lp-features ul {
+    flex-direction: column;
+    gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 0.875rem;
+  }
+  .lp-features li {
+    height: 29.375rem;
+    clip-path: inset(0 round var(--flat-corner-panel));
+  }
+  .lp-features .lp-place > i {
+    top: 0;
+    bottom: 0;
+    height: auto;
+    clip-path: inset(0 0 calc(var(--w) * 64%));
+    mask: none;
+  }
+  .lp-features h3 > a {
+    top: 0.875rem;
+    bottom: auto;
+    left: 1rem;
+    width: calc(100% - 2rem);
+    font-size: min(1.8125rem, 7.2vw);
+    transform: scale(calc(0.8 + var(--w) * 0.2));
+    transform-origin: 0 0;
+  }
+  /* As high as a finger. */
+  .lp-features h3 > a::before {
+    position: absolute;
+    content: '';
+    inset: -0.5rem -2.5rem;
+  }
+  .lp-more {
+    top: 3.375rem;
+    right: 1rem;
+    bottom: 0.875rem;
+    left: 1rem;
+    width: auto;
+    pointer-events: none;
+  }
+  .lp-more > p {
+    min-height: 0;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  .lp-more > .lp-btn {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    pointer-events: auto;
+  }
+  /* The corner below the last one belongs to the way back to the top. */
+  li:last-child .lp-more > .lp-btn {
+    bottom: 3.75rem;
+  }
+  .lp-phone {
+    top: 8rem;
+    right: auto;
+    bottom: auto;
+    left: 0.875rem;
+    height: 26.25rem;
+    max-height: none;
+    padding: 0.4375rem;
+    border-radius: 1.875rem;
+  }
+  .lp-phone > img {
+    border-radius: 1.5rem;
+  }
+  .lp-kit {
+    top: auto;
+    right: -4px;
+    bottom: 2.875rem;
+    left: auto;
+    max-width: 56%;
+    height: 15rem;
+    transform: translateX(calc((1 - var(--w)) * 190%));
+  }
+}
+@media (max-width: 56.25em) and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
+  .lp-features ul {
+    --gap: 0.5rem;
+    --more: 5.6;
+    margin-top: 0.875rem;
+  }
+  .lp-features li {
+    --unit: calc((100cqh - 3 * var(--gap)) / (4 + var(--more)));
+    --open: calc((1 + var(--more) * var(--w)) * var(--unit));
+    width: 100%;
+    height: calc((1 + var(--more)) * var(--unit));
+    clip-path: inset(0 0 var(--cut) 0 round var(--flat-corner-panel));
+    transform: translateY(var(--at));
+  }
+  .lp-features .lp-place {
+    clip-path: none;
+  }
+  .lp-features .lp-place > img {
+    transform: none;
+  }
+  .lp-features .lp-place > i {
+    clip-path: inset(0 0 calc(100% - var(--open) * (1 - var(--w) * 0.64)));
+    transform: none;
+  }
+  .lp-features h3 > a::before {
+    top: -2.5rem;
+    bottom: auto;
+    width: 120%;
+    height: 12rem;
+  }
+  .lp-more > .lp-btn {
+    transform: translateY(calc(var(--cut) * -1));
+  }
+  .lp-phone {
+    transform: translateY(calc((1 - var(--w)) * 130%));
+  }
+  .lp-kit {
+    left: auto;
+    width: auto;
+    max-width: 56%;
+    height: 15rem;
+    transform: translate(calc((1 - var(--w)) * 190%), calc(var(--cut) * -1));
+  }
+}
+@media (min-width: 37.5em) and (max-width: 56.25em) {
+  .lp-kit {
+    right: 6%;
+    bottom: 1.875rem;
+    height: 66%;
+  }
+  .lp-phone {
+    left: 2.125rem;
+  }
+}
+
+/* A low window, or very large text: every door stands open and its words have a place of their own. */
+@media (max-height: 39.99em) and (max-width: 75em) {
+  .lp-features ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-height: 39.99em) and (max-width: 56.25em) {
+  .lp-features li {
+    display: flex;
+    height: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1rem 1rem 0;
+  }
+  .lp-features .lp-place > i {
+    clip-path: none;
+  }
+  .lp-kit {
+    display: none;
+  }
+  .lp-features h3 {
+    order: 1;
+  }
+  .lp-features h3 > a,
+  .lp-more,
+  .lp-more > .lp-btn,
+  .lp-phone {
+    position: relative;
+    inset: auto;
+    width: auto;
+  }
+  .lp-more {
+    order: 2;
+  }
+  .lp-more > p {
+    margin-bottom: 0.75rem;
+  }
+  .lp-phone {
+    width: min(100%, 320px);
+    height: auto;
+    max-height: 420px;
+    order: 3;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}

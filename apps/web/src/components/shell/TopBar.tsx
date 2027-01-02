@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { NotificationCenter } from '@/components/notifications/NotificationCenter'
+import { RubberTrack } from '@/components/rubber/Rubber'
 import { Link, usePathname } from '@/i18n/routing'
 import { AvatarMenu } from './AvatarMenu'
 import { SectionLinks } from './SectionLinks'
@@ -47,9 +48,14 @@ export function TopBar({ player, club, clubs, authMode, logo }: TopBarProps) {
           <Link href="/home" className="topbar-brand">
             {logo}
           </Link>
-          <nav aria-label={t('sectionsLabel')} className="topbar-nav">
+          <RubberTrack
+            as="nav"
+            aria-label={t('sectionsLabel')}
+            touch="x"
+            className="rubber-bar topbar-nav"
+          >
             <SectionLinks className="topbar-link" />
-          </nav>
+          </RubberTrack>
           {pathname !== '/games/new' && (
             <Link href="/games/new" className="btn btn-primary btn-small topbar-create">
               {t('actions.createGame')}

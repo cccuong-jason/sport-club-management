@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 
 export { AsideLink } from './AsideLink'
@@ -63,32 +62,3 @@ export function Section({
 
 /** Small label (stat labels, column heads). */
 export const labelClass = 'info-label text-muted-foreground'
-
-/** What to do next when there is nothing to show: one line, one action. */
-export function EmptyState({
-  title,
-  body,
-  action,
-  picture,
-}: {
-  title: ReactNode
-  body?: ReactNode
-  action?: { href: string; label: string }
-  /** One scene (<Art>): over the words on a phone, beside them on a wide screen. */
-  picture?: ReactNode
-}) {
-  return (
-    <div className="empty-state">
-      {picture}
-      <div>
-        <p className="font-semibold">{title}</p>
-        {body && <p className="max-w-prose text-sm text-muted-foreground">{body}</p>}
-        {action && (
-          <Link href={action.href} className="btn btn-primary mt-1">
-            {action.label}
-          </Link>
-        )}
-      </div>
-    </div>
-  )
-}

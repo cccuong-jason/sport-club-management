@@ -1,0 +1,316 @@
+/* The landing's city at night (ADR 0081; components/landing/City, effects/city.ts). */
+
+.lp-city {
+  min-height: calc(max(100svh, 660px) + var(--edge));
+  background: hsl(var(--flat-night));
+}
+.lp-city .lp-scene {
+  --ax: 1;
+}
+.lp-plates,
+.lp-night > :is(.lp-court, canvas) {
+  position: absolute;
+  inset: 0;
+}
+.lp-night > picture > img {
+  position: absolute;
+  inset: 0;
+}
+/* Its windows are drawn in this colour. */
+.lp-night > canvas {
+  width: 100%;
+  height: 100%;
+  color: hsl(var(--flat-window));
+  pointer-events: none;
+}
+.lp-court,
+.lp-spot {
+  --x: var(--x-wide);
+  --y: var(--y-wide);
+  --reach: var(--reach-wide);
+  --bx: var(--bx-wide);
+  --by: var(--by-wide);
+  --r: var(--r-wide);
+}
+.lp-court {
+  opacity: 0;
+  mask: url('/landing/brush-spot.v1.webp') no-repeat;
+  mask-position: calc((var(--x) - var(--reach) * 1.3 * var(--field)) * var(--u))
+    calc((var(--y) - var(--reach) * 1.1 * var(--field)) * var(--u));
+  mask-size: calc(var(--reach) * 2.6 * var(--field) * var(--u))
+    calc(var(--reach) * 2.2 * var(--field) * var(--u));
+}
+.lp-court[data-lit] {
+  opacity: 1;
+}
+
+/* ---- the balls and the card ------------------------------------------------------------------------------ */
+
+.lp-spot {
+  --px: calc(var(--r) * 2.1 * var(--u));
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--by) * var(--u));
+  left: calc(var(--bx) * var(--u));
+}
+.lp-spot:not([data-lit]) {
+  z-index: 1;
+}
+.lp-spot:has([data-show]) {
+  z-index: 3;
+}
+.lp-pin,
+.lp-pin-hit {
+  position: absolute;
+  top: calc(var(--px) / -2);
+  left: calc(var(--px) / -2);
+  width: var(--px);
+  height: var(--px);
+}
+.lp-pin {
+  filter: brightness(0.42);
+  pointer-events: none;
+}
+.lp-spot[data-lit] > .lp-pin {
+  filter: none;
+}
+.lp-pin > img {
+  width: 100%;
+  height: 100%;
+}
+.lp-pin[data-turns] > img {
+  visibility: hidden;
+}
+.lp-pin-hit {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-radius: 50%;
+}
+.lp-card {
+  /* Half of the widest card, to keep it on the screen and off the words. */
+  --pad: 4rem;
+  --from: 37.5cqw;
+  --half: min(15rem, (100cqw - var(--from)) / 2 - var(--pad));
+  --ball: calc(var(--stage-x) + var(--bx) * var(--u));
+  position: absolute;
+  bottom: calc(var(--r) * var(--u) + 0.75rem);
+  left: calc(
+    clamp(var(--from) + var(--pad) + var(--half), var(--ball), 100cqw - var(--pad) - var(--half)) -
+      var(--ball)
+  );
+  display: flex;
+  width: max-content;
+  max-width: calc(var(--half) * 2);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.875rem;
+  padding: 0.625rem 0.875rem 0.625rem 1.125rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: hsl(var(--flat-ink));
+  background: hsl(var(--flat-paper));
+  border-radius: var(--flat-corner-bar);
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.12s;
+  visibility: hidden;
+}
+/* Too high for a card above it. */
+.lp-spot[data-pin='football-1'] > .lp-card {
+  top: calc(var(--r) * var(--u) + 0.75rem);
+  bottom: auto;
+}
+.lp-card[data-show] {
+  opacity: 1;
+  visibility: visible;
+}
+.lp-city[data-lighting] .lp-card {
+  opacity: 0;
+  visibility: hidden;
+}
+.lp-card > b {
+  flex: none;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.lp-card > p {
+  flex: 1 1 6rem;
+}
+.lp-card > p > span {
+  display: block;
+}
+.lp-card > p > span + span,
+.lp-card small {
+  display: inline;
+  font-size: 1rem;
+  font-weight: 500;
+  color: hsl(var(--flat-slate));
+}
+.lp-card small::before {
+  content: '· ';
+}
+
+/* ---- the number ------------------------------------------------------------------------------------------ */
+
+.lp-veil {
+  position: absolute;
+  z-index: 1;
+  background: hsl(var(--flat-pitch));
+  inset: 0;
+  mask: url('/landing/brush-wipe.v1.webp') 0 0 / 40% 100% no-repeat;
+  pointer-events: none;
+}
+.lp-city .lp-say {
+  width: 36%;
+  padding: max(26svh, 6rem) 0 2rem var(--lp-edge);
+}
+.lp-city h2 {
+  font-size: clamp(3rem, 6.2vw, 6.75rem);
+}
+.lp-city h2:focus-visible {
+  outline: none;
+}
+.lp-city h2 > b {
+  font-size: 1.9em;
+  line-height: 0.9;
+  color: hsl(var(--flat-sun));
+}
+.lp-city h2[data-words] {
+  font-size: clamp(2.5rem, 4.4vw, 4.75rem);
+  text-wrap: balance;
+}
+.lp-city .lp-say > p {
+  margin-top: 1rem;
+}
+.lp-city .lp-say > .lp-btn {
+  margin-top: 1.25rem;
+}
+.lp-list {
+  margin-top: 1rem;
+}
+.lp-list a {
+  display: flow-root;
+  min-height: 2.75rem;
+  text-decoration: underline;
+}
+.lp-credit {
+  position: absolute;
+  z-index: 3;
+  right: var(--corner);
+  bottom: 0.375rem;
+  display: flex;
+  min-height: 2.75rem;
+  align-items: flex-end;
+  font-size: 0.75rem;
+}
+.lp-credit > span {
+  padding: 2px 6px;
+  background: hsl(var(--flat-night));
+}
+
+@media (min-width: 56.26em), (min-aspect-ratio: 1.0001) {
+  .lp-city .lp-say > .lp-btn[data-tall] {
+    display: none;
+  }
+}
+@media (max-width: 46em) and (min-aspect-ratio: 1.0001) {
+  .lp-city .lp-say {
+    padding-top: 6rem;
+  }
+}
+@media (max-width: 56.25em) and (max-aspect-ratio: 1) {
+  /* The words stand on top in the colour; the picture keeps a screen's height under them. */
+  .lp-city {
+    display: flex;
+    flex-direction: column;
+  }
+  .lp-city::after {
+    height: calc(max(100svh, 660px) - 262px);
+    content: '';
+  }
+  .lp-city .lp-scene {
+    --ax: 0.5;
+    --ay: 0.6;
+    top: auto;
+    height: max(100svh, 660px);
+  }
+  .lp-city .lp-stage {
+    --pw: 783.9;
+    --ph: 1474;
+  }
+  .lp-court,
+  .lp-spot {
+    --x: var(--x-tall);
+    --y: var(--y-tall);
+    --reach: var(--reach-tall);
+    --bx: var(--bx-tall);
+    --by: var(--by-tall);
+    --r: var(--r-tall);
+  }
+  .lp-night > .lp-court[data-wide],
+  .lp-spot[data-wide] {
+    display: none;
+  }
+  .lp-card {
+    --pad: 1.375rem;
+    --from: 0px;
+    gap: 0.25rem 0.75rem;
+    padding-left: 0.875rem;
+  }
+  .lp-card > p {
+    flex-basis: 4rem;
+  }
+  .lp-card > p > span + span,
+  .lp-card small {
+    display: block;
+  }
+  .lp-card small::before {
+    content: none;
+  }
+  .lp-card > .lp-btn {
+    padding-inline: 1.25rem;
+  }
+  .lp-veil {
+    display: none;
+  }
+  .lp-city .lp-say {
+    width: 100%;
+    min-height: 262px;
+    padding: calc(3rem + var(--edge)) 1rem 1.75rem;
+  }
+  /* The colour behind them is painted over the picture too. */
+  .lp-city .lp-say::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 calc(-0.6 * var(--edge));
+    content: '';
+    background: hsl(var(--flat-pitch));
+    mask:
+      url('/landing/brush-edge.v1.webp') 30% 0 / auto var(--edge) repeat-x,
+      linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink))) 0 calc(var(--edge) - 1px) / 100%
+        100% no-repeat;
+    transform: scaleY(-1);
+  }
+  .lp-city h2 {
+    font-size: min(3.375rem, 13.8vw);
+  }
+  .lp-city h2[data-words] {
+    font-size: min(2.75rem, 11.5vw);
+  }
+  .lp-city .lp-say > p {
+    margin-top: 0.5rem;
+  }
+  .lp-city .lp-say > .lp-btn {
+    margin-top: 0.75rem;
+  }
+}
+/* Very large text on a small screen: a tall card of an upper court stands under its ball, off the words. */
+@media (max-width: 17em) and (max-aspect-ratio: 1) {
+  .lp-spot:is([data-pin='badminton'], [data-pin='pickleball']) > .lp-card {
+    top: calc(var(--r) * var(--u) + 0.75rem);
+    bottom: auto;
+  }
+}

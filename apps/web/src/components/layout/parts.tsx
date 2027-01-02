@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { sportStyle } from '@/components/sport-art/SportArt'
 import { Icon } from '@/components/icons/Icon'
 import { groundStyle } from '@/components/profile/ground'
+import { RUBBER_SLOT, RubberTrack } from '@/components/rubber/Rubber'
 import { Link } from '@/i18n/routing'
 import { formatFullDate, formatWeekdayName } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -335,40 +336,53 @@ export function DateBlock({
 }
 
 /**
- * One of two to four views. Links by default; in a client part give `onPick` and it is a row of toggle
- * buttons. `on="attention"` is its look on the sun, behind the player card.
+ * One of two to four views, on a rubber track (ADR 0093). Links by default; in a client part give `onPick` and it
+ * is a row of toggle buttons.
  */
 export function Segmented<Id extends string>({
   label,
   options,
   current,
   onPick,
-  on,
+  grid,
 }: {
   label: string
   options: { id: Id; label: ReactNode; href?: string }[]
   current: Id
   onPick?: (id: Id) => void
-  on?: 'attention'
+  /** Its CSS puts it in several rows. */
+  grid?: boolean
 }) {
-  const inner = options.map((o) =>
-    onPick ? (
-      <button key={o.id} type="button" aria-pressed={o.id === current} onClick={() => onPick(o.id)}>
-        {o.label}
-      </button>
-    ) : (
-      <Link key={o.id} href={o.href!} aria-current={o.id === current ? 'page' : undefined}>
-        {o.label}
-      </Link>
-    ),
-  )
-  return onPick ? (
-    <div role="group" aria-label={label} data-on={on} className="segmented">
-      {inner}
-    </div>
-  ) : (
-    <nav aria-label={label} data-on={on} className="segmented">
-      {inner}
-    </nav>
+  return (
+    <RubberTrack
+      as={onPick ? 'div' : 'nav'}
+      role={onPick && 'group'}
+      aria-label={label}
+      touch={grid ? undefined : 'x'}
+      className="rubber-bar segmented"
+    >
+      {options.map((o) =>
+        onPick ? (
+          <button
+            key={o.id}
+            type="button"
+            className={RUBBER_SLOT}
+            aria-pressed={o.id === current}
+            onClick={() => onPick(o.id)}
+          >
+            {o.label}
+          </button>
+        ) : (
+          <Link
+            key={o.id}
+            href={o.href!}
+            className={RUBBER_SLOT}
+            aria-current={o.id === current ? 'page' : undefined}
+          >
+            {o.label}
+          </Link>
+        ),
+      )}
+    </RubberTrack>
   )
 }

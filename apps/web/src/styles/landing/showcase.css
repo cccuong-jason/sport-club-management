@@ -1,0 +1,103 @@
+/*
+ * A wall of the app's screens (ADR 0081; components/landing/Showcase, effects/showcase.ts). One round of every column
+ * is longer than the wall is high, so it is full also when nothing moves, and no photograph is
+ * seen twice at a time.
+ */
+
+.lp-showcase {
+  --tile: max(15rem, 16.6vw);
+  --gap: 1.25rem;
+  display: flex;
+  min-height: clamp(43.75rem, 100svh, 56.25rem);
+  align-items: center;
+  padding: calc(4rem + var(--edge)) var(--lp-edge) 4rem;
+  color: hsl(var(--flat-ink));
+  background: hsl(var(--flat-sun));
+}
+.landing-page .lp-showcase a:focus-visible {
+  outline-color: hsl(var(--on-art));
+}
+.lp-showcase > .lp-say {
+  width: 41%;
+}
+.lp-showcase h2 {
+  font-size: clamp(2.5rem, 4.9vw, 5.5rem);
+}
+.lp-showcase p {
+  max-width: 28ch;
+  margin: 1.125rem 0 1.625rem;
+  font-size: 1.25rem;
+  text-wrap: pretty;
+}
+.lp-wall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.lp-wall > div {
+  position: absolute;
+  top: 50%;
+  left: 47%;
+  display: flex;
+  height: 0;
+  gap: var(--gap);
+  transform: rotate(11deg);
+  transform-origin: 50% 0;
+}
+.lp-column {
+  display: grid;
+  width: var(--tile);
+  height: max-content;
+  flex: none;
+  gap: var(--gap);
+  margin-top: calc(-1 * var(--up));
+  --up: 41rem;
+}
+.lp-column:nth-child(2) {
+  --up: 43rem;
+}
+.lp-column:nth-child(3) {
+  --up: 38rem;
+}
+.lp-column:nth-child(4) {
+  --up: 48rem;
+}
+.lp-column > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1.5rem;
+}
+.lp-column > .lp-print {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+@media (max-width: 56.25em) {
+  .lp-showcase {
+    --tile: max(11.875rem, 29vw);
+    display: block;
+    padding: calc(3rem + var(--edge)) var(--lp-edge) 0;
+  }
+  .lp-showcase > .lp-say {
+    width: auto;
+  }
+  .lp-showcase h2 {
+    font-size: min(2.625rem, 10.6vw);
+  }
+  .lp-wall {
+    position: relative;
+    height: max(37.5rem, 80vw);
+    margin: 3rem calc(-1 * var(--lp-edge)) 0;
+    mask:
+      url('/landing/brush-clean.v1.webp') 30% 0 / auto var(--edge) repeat-x,
+      linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink))) 0 calc(var(--edge) - 1px) / 100%
+        100% no-repeat;
+  }
+  .lp-wall > div {
+    left: -3.125rem;
+  }
+  .lp-column {
+    margin-top: calc(-0.8 * var(--up));
+  }
+}

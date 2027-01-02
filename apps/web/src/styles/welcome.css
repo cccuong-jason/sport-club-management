@@ -3,7 +3,6 @@
  * the question in a panel over its edge. On a desktop the court stands beside the panel.
  */
 
-@import './ball-force.css';
 @import './city-map.css';
 
 .welcome {
@@ -244,9 +243,11 @@
 }
 .welcome :is(.welcome-sports, .welcome-levels) > button {
   min-width: 0;
-  font-weight: 600;
   background: hsl(var(--surface-raised));
   border-radius: var(--radius);
+}
+.welcome-sports > button {
+  font-weight: 600;
   transition:
     background-color 0.15s,
     color 0.15s;
@@ -281,7 +282,6 @@
   gap: 0.5rem;
   padding: 1rem 0.125rem 0.625rem;
   font-size: 0.875rem;
-  line-height: 1.2;
 }
 .welcome-level {
   display: flex;
@@ -302,7 +302,7 @@
   width: 100%;
   height: auto;
 }
-.welcome :is(.welcome-sports, .welcome-levels) > .folded {
+.welcome .welcome-sports > .folded {
   font-weight: 700;
   color: hsl(var(--chosen-foreground));
   background: none;

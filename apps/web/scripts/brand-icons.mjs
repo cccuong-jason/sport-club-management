@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Draws the app's icons from the logo itself (ADR 0061), in the colours of tokens.css. Run it after
+// Draws the app's icons, the logo's jersey without the name (ADR 0094), in the colours of tokens.css. Run it after
 // either changes, and commit the files (a shared link's picture: share-images.mjs):
 //   pnpm --filter @scm/web brand-icons
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { ASK, ASK_DOT, JERSEY } from '../src/components/brand/marks.ts'
+import { ASK, ASK_DOT, SHIRT } from '../src/components/brand/logo-markup.ts'
 
 const root = new URL('..', import.meta.url).pathname
 // sharp comes with Next (its image optimizer); it is not a dependency of our own.
@@ -16,19 +16,19 @@ const token = (name) => {
   const [, h, s, l] = new RegExp(`--${name}: ([\\d.]+) ([\\d.]+%) ([\\d.]+%);`).exec(css)
   return `hsl(${h}, ${s}, ${l})`
 }
-const [tomato, cream, ink] = ['brand-tomato', 'brand-cream', 'brand-ink'].map(token)
+const [shirt, question, ink] = ['logo-shirt', 'logo-ask', 'brand-ink'].map(token)
 const at = (d, extra) => `<path d="${d}" ${extra}/>`
-/** The jersey with its question mark, as in the logo. */
+/** The jersey with its question mark. */
 const jersey = (fill, ask) =>
-  at(JERSEY, `fill="${fill}"`) +
+  at(SHIRT, `fill="${fill}" stroke="${fill}" stroke-width="7" stroke-linejoin="round"`) +
   at(ASK, `fill="none" stroke="${ask}" stroke-width="11.5"`) +
   at(ASK_DOT, `fill="${ask}"`)
 
-/** The tomato jersey on its dark tile. */
+/** The jersey on its dark tile. */
 function icon({ radius, scale }) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
 <rect width="120" height="120" rx="${radius}" fill="${ink}"/>
-<g transform="translate(60 60) scale(${scale}) skewX(-13) translate(-50 -52)">${jersey(tomato, cream)}</g>
+<g transform="translate(60 60) scale(${scale}) translate(-50 -52)">${jersey(shirt, question)}</g>
 </svg>
 `
 }

@@ -1,6 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { Art } from '@/components/art/Art'
-import { EmptyState } from '@/components/layout/page'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { GroundHead, Panel } from '@/components/layout/parts'
 import { ClubLink } from '@/components/shell/ClubLink'
 import { SportBall } from '@/components/sport-art/SportArt'
@@ -26,7 +25,7 @@ export default async function TeamsPage() {
     getTranslations('Sports'),
     loadTeams(session),
   ])
-  const tl = await getTranslations('Lead.team')
+  const [tl, tEmpty] = [await getTranslations('Lead.team'), await getTranslations('States.empty')]
   const activeClubId = session.ctx?.clubId ?? null
   const waiting = session.memberships.filter(
     (m) => m.status === 'pending_approval' || m.status === 'leaving',
@@ -46,14 +45,14 @@ export default async function TeamsPage() {
         )}
       </GroundHead>
       {teams.length === 0 ? (
-        <Panel>
-          <EmptyState
-            picture={<Art scene="teamIdle" />}
-            title={t('emptyTitle')}
-            body={t('emptyBody')}
-            action={{ href: '/onboarding', label: tShell('actions.joinTeam') }}
-          />
-        </Panel>
+        <EmptyState state="teams" title={tEmpty('teams')}>
+          <Link href="/onboarding?way=create" className="state-btn">
+            {tEmpty('createTeam')}
+          </Link>
+          <Link href="/onboarding?way=join" className="state-link">
+            {tEmpty('joinTeam')}
+          </Link>
+        </EmptyState>
       ) : (
         <ul className="teams" aria-label={t('listTitle')}>
           {teams.map((team) => (

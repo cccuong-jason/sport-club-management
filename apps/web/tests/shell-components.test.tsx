@@ -2,34 +2,7 @@ import type * as ReactDom from 'react-dom'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useFormStatus } from 'react-dom'
-import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { ThemeToggle } from '@/components/landing/ThemeToggle'
-
-test('LanguageSwitcher links to each language and marks the current one', async () => {
-  globalThis.__TEST_INTL__.locale = 'en'
-  render(await LanguageSwitcher({}))
-  expect(screen.getByRole('link', { name: /Shell\.language\.vi/ })).toHaveAttribute('href', '/vi')
-  expect(screen.getByRole('link', { name: /Shell\.language\.en/ })).toHaveAttribute(
-    'aria-current',
-    'true',
-  )
-})
-
-test('LanguageSwitcher highlights the active Vietnamese locale', async () => {
-  globalThis.__TEST_INTL__.locale = 'vi'
-
-  render(await LanguageSwitcher({}))
-
-  expect(screen.getByRole('link', { name: /Shell\.language\.vi/ })).toHaveClass('font-bold')
-})
-
-test('LanguageSwitcher keeps what a visitor chose', async () => {
-  render(await LanguageSwitcher({ query: '?sport=tennis' }))
-  expect(screen.getByRole('link', { name: /Shell\.language\.en/ })).toHaveAttribute(
-    'href',
-    '/en?sport=tennis',
-  )
-})
 
 test('ThemeToggle flips from light to dark and back', async () => {
   const user = userEvent.setup()

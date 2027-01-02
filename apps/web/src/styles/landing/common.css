@@ -1,0 +1,189 @@
+/*
+ * What the landing's sections share (ADR 0081): the button, a section with a scene behind its words. Every section has its own file beside this one and can be moved or taken away. Names start
+ * with `lp-`: stylesheets are global.
+ */
+
+html:has(.landing-page) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 4.5rem;
+}
+.landing-page {
+  --lp-edge: clamp(1rem, 3.9vw, 3.5rem);
+  overflow-x: clip;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.landing-page :is(a, button, summary):focus-visible {
+  outline: 3px solid hsl(var(--flat-sun));
+  outline-offset: 3px;
+}
+
+.lp-btn {
+  display: inline-grid;
+  min-height: 3rem;
+  padding: 0.25rem 1.5rem;
+  place-items: center;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  color: hsl(var(--flat-ink));
+  background: hsl(var(--flat-paper));
+  border-radius: var(--flat-corner);
+  transition: background 0.15s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-btn:hover {
+    background: hsl(var(--flat-sun));
+  }
+}
+.lp-btn[data-tone='pitch'] {
+  color: hsl(var(--on-art));
+  background: hsl(var(--flat-pitch));
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-btn[data-tone='pitch']:hover {
+    background: hsl(var(--flat-pitch-deep));
+  }
+}
+/* The ring stands inside, where its colour is sure to be seen: what is around differs from section to section. */
+.landing-page :is(.lp-btn, .lp-go, .lp-lang a, .lp-head nav a, .lp-part > summary):focus-visible {
+  outline-color: hsl(var(--flat-ink));
+  outline-offset: -6px;
+}
+.landing-page :is(.lp-go, .lp-btn[data-tone='pitch'], .lp-head nav a):focus-visible {
+  outline-color: hsl(var(--on-art));
+}
+.lp-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+@media (max-width: 56.25em) {
+  .lp-lead {
+    margin-top: 0.625rem;
+    font-size: 1.0625rem;
+  }
+  html:has(.landing-page) {
+    scroll-padding-top: clamp(60px, 16vw, 3.75rem);
+  }
+}
+
+/* The sentence under a title. */
+.lp-lead {
+  max-width: 32ch;
+  margin-top: 1rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* ---- stops what moves by itself ---- */
+
+.lp-stop {
+  position: absolute;
+  z-index: 4;
+  /* Beside the way back to the top, never under it (to-top.css). */
+  right: 5.25rem;
+  /* Clear of the next section's painted edge. */
+  bottom: calc(var(--edge) + 0.5rem);
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  color: hsl(var(--on-art));
+  background: hsl(var(--flat-ink));
+  border-radius: var(--flat-corner);
+}
+.lp-stop[hidden] {
+  display: none;
+}
+.landing-page .lp-stop:focus-visible {
+  outline-color: hsl(var(--flat-sun));
+  outline-offset: -5px;
+}
+/* Two bars, or a triangle: what a press does. */
+.lp-stop > i {
+  width: 0.875rem;
+  height: 1rem;
+  border: solid currentcolor;
+  border-width: 0 0.25rem;
+}
+.lp-stop[aria-pressed='true'] > i {
+  background: currentcolor;
+  border: 0;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* ---- a section with a scene ------------------------------------------------------------------- */
+
+.lp-section {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  color: hsl(var(--on-art));
+}
+.lp-say {
+  position: relative;
+  z-index: 3;
+}
+.lp-say :is(h1, h2),
+.lp-features h2,
+.lp-sports h2 {
+  text-wrap: balance;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-weight: 800;
+  /* The marks of a line stay clear of the line above it. */
+  line-height: 1.12;
+  letter-spacing: 0;
+}
+/*
+ * The picture covers its section. One unit of it is `--u`; what stands in the picture is placed with that, so no
+ * code has to run. `--ax` and `--ay`: which part stays when it is cut.
+ */
+.lp-scene {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+.lp-stage {
+  --pw: 1920;
+  --ph: 1080;
+  /* The brushed light's picture is so much larger than the light (design/landing/build.py). */
+  --field: 2.105;
+  --full: max(100cqw, 100cqh * var(--pw) / var(--ph));
+  --u: calc(var(--full) / var(--pw));
+  --stage-x: calc((100cqw - var(--full)) * var(--ax, 0.5));
+  position: absolute;
+  top: calc((100cqh - var(--u) * var(--ph)) * var(--ay, 0.5));
+  left: var(--stage-x);
+  width: var(--full);
+  height: calc(var(--u) * var(--ph));
+}
+.lp-stage picture {
+  display: contents;
+}
+.lp-stage picture > img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.landing-page) {
+    scroll-behavior: auto;
+  }
+  .landing-page *,
+  .landing-page ::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}

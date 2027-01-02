@@ -19,6 +19,7 @@ import { hasPlaceToTake } from '@/components/match/data'
 import { MatchFeature, MatchRow } from '@/components/match/MatchCard'
 import { NextField, NextMatchHero, type NextMatch } from '@/components/match/NextMatchHero'
 import { ClubLink } from '@/components/shell/ClubLink'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { Link } from '@/i18n/routing'
 import { agendaGroup, isCancelled } from '@/lib/agenda'
 import { suitGap } from '@/lib/finder'
@@ -445,12 +446,11 @@ export default async function HomePage() {
                   .map((id) => ({ id, label: sportName(id) }))
           }
           empty={
-            <div className="panel home-none">
-              <p>{t('suggested.none')}</p>
-              <Link href="/games/new" className="btn btn-secondary">
+            <EmptyState size="small" heading="h3" state="games" title={t('suggested.none')}>
+              <Link href="/games/new" className="state-btn">
                 {tShell('actions.createGame')}
               </Link>
-            </div>
+            </EmptyState>
           }
           all={
             <Link href="/games" className="home-link">

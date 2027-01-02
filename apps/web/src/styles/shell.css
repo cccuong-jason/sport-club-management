@@ -111,11 +111,7 @@
   align-items: center;
   gap: 7px;
   padding: 0 0.8125rem;
-  font-weight: 500;
-  font-size: 0.9375rem;
   white-space: nowrap;
-  border-radius: 0.875rem;
-  transition: background-color var(--duration-fast) var(--ease-out);
 }
 .topbar-icon {
   display: inline-flex;
@@ -128,19 +124,10 @@
   background: hsl(var(--stadium-raised));
   border-radius: 0.9375rem;
 }
-.topbar-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 6px;
-}
 .topbar-icon:is(:hover, [data-state='open']) {
   background: color-mix(in srgb, hsl(var(--stadium-raised)) 88%, hsl(var(--foreground)));
 }
-.topbar-link[aria-current] {
-  font-weight: 600;
-  color: hsl(var(--current));
-}
 .topbar-brand:focus-visible,
-.topbar-link:focus-visible,
 .topbar-icon:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: -2px;
@@ -161,10 +148,7 @@
   }
   .topbar .topbar-nav {
     display: flex;
-    gap: 0.25rem;
+    gap: 0.125rem;
     margin-right: auto;
-  }
-  .topbar-nav .topbar-link {
-    font-size: 1rem;
   }
 }

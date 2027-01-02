@@ -111,6 +111,7 @@ row in `crawl_sources` and can be switched off without a deploy.
 | Wikidata                                                                                                                                                               | CC0                                                                                                    | Province and district labels and ISO 3166-2 codes in `config/areas.json`                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Resolution 202/2025/QH15 (National Assembly)                                                                                                                           | Public law                                                                                             | The 34 provincial-level units and which former provinces merged                                                                                                                                                                                                                                                                                                                                                                                                             |
 | GSO administrative unit code list (Decision 19/2025/QD-TTg, NASC resolutions up to 388/NQ-UBTVQH16), via the mirror `thanglequoc/vietnamese-provinces-database` v5.2.0 | Official legal documents, not protected by copyright (IP Law Art. 15); the mirror is MIT               | `config/wards.json` (3,321 wards, communes and special zones: code, province, kind, name), rebuilt by hand with `scripts/build-wards.mjs` (ADR 0046). The mirror's GIS layer is not used                                                                                                                                                                                                                                                                                    |
+| GSO administrative unit list of March 2025, with the former districts, via the mirror `thanglequoc/vietnamese-provinces-database` v2.4.0 (commit fac63085) | Official data; the mirror is MIT | `apps/web/src/lib/server/former-names.json`, the former names of today's areas, made by `packages/crawler/scripts/build-former-names.mjs` (ADR 0095) |
 | NASC resolutions 1654/NQ-UBTVQH15 to 1687/NQ-UBTVQH15 on the arrangement of commune-level units (Official Gazette, congbao.chinhphu.vn)                                | Official legal documents, not protected by copyright (IP Law Art. 15)                                  | `config/ward-mapping.json` (10,565 former units and the current unit each became, with the resolution number per row; 580 split units on a review list), parsed by `scripts/build-ward-mapping.mjs` from the gazette PDFs (ADR 0047)                                                                                                                                                                                                                                        |
 | DuckDuckGo HTML (`html.duckduckgo.com/html/`)                                                                                                                          | robots.txt allows `/html/`                                                                             | One query per 20 s; a challenge page is recorded (`search_challenged`), never solved                                                                                                                                                                                                                                                                                                                                                                                        |
 | SearXNG (`SEARXNG_URL`)                                                                                                                                                | Instance run by the owner                                                                              | Preferred keyless search                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -163,7 +164,7 @@ The worker image also contains the Chromium headless shell that `playwright-core
 (BSD-3-Clause with third-party notices, see playwright-core above) and the Debian libraries it
 needs. Bump a base by changing its tag and digest together; CI builds and smoke-tests the result.
 
-## Fonts (Nunito, Be Vietnam Pro, Info Condensed), `apps/web`
+## Fonts (Nunito, Be Vietnam Pro, Info Condensed, Saira), `apps/web`
 
 |         | Nunito                                                                                  | Be Vietnam Pro                                                                                                         |
 | ------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -181,6 +182,10 @@ build time or at runtime.
 font name "Plex". Cut files are a modified version, so ours carry another name inside and out; the licence with IBM's
 copyright is `InfoCondensed-OFL.txt`.
 
+**Saira** (`--font-display`, ADR 0087) is one cut, weight 800 upright at normal width, of
+[`google/fonts`](https://github.com/google/fonts/tree/main/ofl/saira), SIL Open Font License 1.1, no reserved font name. The licence
+is `Saira-OFL.txt`.
+
 ## qrcode-generator (QR encoder), `apps/web` server components only
 
 |              |                                                                                                                                                                                                                                                  |
@@ -191,12 +196,25 @@ copyright is `InfoCondensed-OFL.txt`.
 | Why          | The payment code must be scannable without a third-party image service (the payload names a bank account and amount, so it never leaves our server). The payload itself is built in core (EMVCo VietQR, ADR 0022); this package only encodes it. |
 | Upgrade rule | Keep the exact pin. After a bump, scan a game's code with a banking app in light and dark mode before committing.                                                                                                                                |
 
-## Drawn cities on the landing (OpenStreetMap data), `apps/web`
+## Drawn cities (OpenStreetMap data), `apps/web`
 
 `apps/web/src/lib/city-shapes.ts` is a simplified drawing of Ho Chi Minh City and Hanoi made by
 `design/maps/build.mjs` from OpenStreetMap ward outlines and OpenFreeMap water tiles (ODbL 1.0, schema
-(c) OpenMapTiles). It is a produced work: the landing shows "© OpenMapTiles © OpenStreetMap" next to
-the map, with links (ADR 0063).
+(c) OpenMapTiles). It is a produced work, used by the first questions (`/welcome`). The landing's city
+at night is a render whose river and streets come from the same data, so that page shows
+"© OpenMapTiles © OpenStreetMap" on the picture, with a link (ADR 0081). One of the landing's
+phone screens shows the app's own map, with its credit in the picture; the foot repeats it.
+
+## Venue photographs (Unsplash), `apps/web`
+
+The landing's two bands and its wall of screens show twelve photographs from [Unsplash](https://unsplash.com), under the
+[Unsplash licence](https://unsplash.com/license): free to use and change, also commercially, no credit needed; not to be sold
+unchanged or collected into a rival service. The page shows no credit line (owner decision, 1 Jan 2027).
+
+- Files: `apps/web/public/landing/photo-*.webp`, cut by `design/landing/build_photos.py`, which holds the id of every photo.
+- They are illustrations. The page never says or suggests that one is a venue in our list.
+- Each was looked at in full size. Left out of the first choice: `1434648957308-5e6a859697e8` (sponsor boards, a club's name, faces),
+  `1771909720886-a90afd1b37f5` (a sponsor's banner with portraits), `1553627220-92f0446b6a5f` (a brand on the ball).
 
 ## maplibre-gl (map renderer) and OpenFreeMap (tiles), `apps/web` only
 
@@ -252,3 +270,12 @@ Copyright The MediaPipe Authors / Google. The models are unchanged files from `s
 cards name the licence. Version 0.10.35 is fixed: later ones send usage data to Google.
 
 The ward outlines in `apps/web/public/card/city.svg` are simplified from OpenStreetMap, (c) OpenStreetMap contributors, ODbL 1.0.
+
+## RubberSegment of React Bits (copied source), `apps/web`
+
+|              |                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source       | [`DavidHDev/react-bits`](https://github.com/DavidHDev/react-bits), `src/ts-default/Micro/RubberSegment`, commit `4c1952cc`. Changed for our tracks (ADR 0093); not a package.   |
+| License      | MIT + Commons Clause, Copyright (c) 2026 David Haz. The notice: `apps/web/src/components/rubber/LICENSE-react-bits.md`. Keep it beside the files.                               |
+| Used by      | `slots.ts` and `ride.ts` in `apps/web/src/components/rubber`: the moving thumb of tabs and choices.                                                                             |
+| Risk         | Use and change inside our application are allowed, also commercially. Selling or redistributing the component itself, alone, in a bundle or ported, is not: never publish it.   |

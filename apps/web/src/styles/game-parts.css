@@ -597,46 +597,24 @@
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  padding: 0.25rem;
-  background: hsl(var(--surface-raised));
-  border-radius: 1rem;
 }
 .day-strip > :first-child {
   grid-column: span 2;
 }
-.day-strip > * {
+.day-strip > .rubber-slot {
   display: grid;
-  min-width: 0;
-  min-height: 2.75rem;
   align-content: center;
-  text-align: center;
-  border-radius: 0.8125rem;
 }
 .day-strip small {
+  font-family: var(--font-body), sans-serif;
   font-size: 0.78125rem;
   font-weight: 500;
   line-height: 1.25;
-  color: hsl(var(--muted-foreground));
 }
 .day-strip b {
-  font-family: var(--font-num), var(--font-body), sans-serif;
   font-weight: 800;
   line-height: 1.2;
   white-space: nowrap;
-}
-.day-strip > :hover {
-  background: hsl(var(--foreground) / 0.06);
-}
-.day-strip > :is([aria-current], [aria-pressed='true']) {
-  color: hsl(var(--strong-foreground));
-  background: hsl(var(--strong));
-}
-.day-strip > :is([aria-current], [aria-pressed='true']) small {
-  color: inherit;
-}
-.day-strip > :focus-visible {
-  outline: 3px solid hsl(var(--ring));
-  outline-offset: -3px;
 }
 @container (max-width: 25.99rem) {
   .day-strip > [data-wide]:not([aria-current], [aria-pressed='true']) {

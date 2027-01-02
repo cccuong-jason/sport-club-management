@@ -9,16 +9,7 @@ import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 import { figureMarkup, shadowMarkup } from '../src/components/brand/figure-markup.ts'
 import { kitOf, lookOf, VIEWER_LOOK } from '../src/components/brand/look.ts'
-import {
-  ASK,
-  ASK_DOT,
-  HOOK,
-  HOOK_X,
-  JERSEY,
-  ROOF,
-  WORDMARK,
-  WORDMARK_WIDTH,
-} from '../src/components/brand/marks.ts'
+import { LOGO_MARKUP, LOGO_VIEW } from '../src/components/brand/logo-markup.ts'
 
 const root = new URL('..', import.meta.url).pathname
 // sharp comes with Next (its image optimizer); it is not a dependency of our own.
@@ -40,12 +31,7 @@ const player = (move, worn, look, style) => `<span class="player" style="${style
     },
   )}</svg></span>`
 
-const logo = `<svg class="logo" viewBox="-24 -54 ${WORDMARK_WIDTH + 172} 136">
-<g transform="translate(-14 -30) scale(1.14) translate(12 0) skewX(-13)"><path class="logo-shirt" d="${JERSEY}"/><path class="logo-ask" d="${ASK}"/><path d="${ASK_DOT}"/></g>
-<g transform="skewX(-15) scale(1 1.12) translate(134 -7)"><g class="logo-letters">${WORDMARK.map(
-  (l) =>
-    `<g transform="translate(${l.x})"><path d="${l.d}"/>${l.roof ? `<path class="logo-roof" d="${ROOF}"/>` : ''}</g>`,
-).join('')}</g><path class="logo-hook" transform="translate(${HOOK_X})" d="${HOOK}"/></g></svg>`
+const logo = `<svg class="logo" viewBox="${LOGO_VIEW}">${LOGO_MARKUP}</svg>`
 
 const page = ({ title, line }) => `<!doctype html><meta charset="utf-8"><style>${css}
 * { margin: 0 }

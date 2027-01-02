@@ -1,9 +1,8 @@
-import type { Fact, LevelKind } from '@/components/match/card-text'
 import { formatKm } from '@/lib/distance'
 import type { Choices, CityId, Findable, Judged, Reason } from '@/lib/finder'
 
 /*
- * What the landing's finder shows, in words (ADR 0063). The server writes every sentence that
+ * What the landing and the end of the first questions say about a game (ADR 0063, 0064). The server writes every sentence that
  * belongs to a game (`finder-view.ts`) and hands over the few that depend on a choice as templates,
  * so the page needs no translation code. Pure, for both sides.
  */
@@ -11,53 +10,38 @@ import type { Choices, CityId, Findable, Judged, Reason } from '@/lib/finder'
 export type GameView = Findable & {
   sportName: string
   time: string
-  /** "Tonight". */
+  /** "Tonight", "Sat 26/12". */
   when: string
-  title: string
-  venue: string
   /** The district in the visitor's language. */
   district: string | null
-  taken: number
-  capacity: number
+  /** The ward it is in, in the visitor's language. */
+  place?: string | null
+  /** Places left. */
+  left: number
   /** The host answers every request. */
   asks: boolean
-  level: { kind: LevelKind; label: string; say: string }
-  /** "Casual to strong". */
-  levelWords: string
-  facts: Fact[]
-  /** "Doubles, Sat 26/12 19:30". */
-  label: string
 }
 
-/** `label` is the whole date, `short` what people say ("Today", "Mon 28"), `word` without its number. */
-export type DayView = { key: string; label: string; short: string; word: string }
-/** `key` is yyyy-mm; `name` stands over the calendar, `short` beside a date on the card. */
-export type MonthView = { key: string; name: string; short: string }
+/** `label` is the whole date, `short` what people say ("Today", "Mon 28"), `top` what stands over its number. */
+export type DayView = { key: string; label: string; short: string; top: string }
 
-export type AreaView = { id: string; city: CityId; lat: number; lng: number; label: string }
+export type AreaView = {
+  id: string
+  city: CityId
+  lat: number
+  lng: number
+  label: string
+  /** The province it is in, by the app's own id ("ha-noi"). */
+  province?: string
+}
+export type ProvinceView = AreaView & { province: string }
+
+/** Where a game stands: codes, and the ward's name. */
+export type Placed = { ward: string; province: string; place: string }
 
 export type Copy = Record<
-  | 'fitOne'
-  | 'fitMany'
-  | 'fitSome'
-  | 'soon'
-  | 'soonLead'
-  | 'none'
-  | 'nonePartial'
-  | 'nearly'
-  | 'empty'
-  | 'emptyBody'
-  | 'failed'
-  | 'failedBody'
-  | 'seeAll'
   | 'join'
-  | 'joinLast'
   | 'joinAsk'
-  | 'people'
-  | 'levelTitle'
-  | 'levelFits'
-  | 'levelHarder'
-  | 'levelEasier'
   | 'isSport'
   | 'isNear'
   | 'isArea'
@@ -69,10 +53,7 @@ export type Copy = Record<
   | 'notPlace'
   | 'notHarder'
   | 'notEasier'
-  | 'fromMe'
-  | 'openFirst'
-  | 'sayFit'
-  | 'sayNear',
+  | 'fromMe',
   string
 >
 
@@ -128,19 +109,10 @@ export function reasonsOf(j: Judged<Told>, { copy, areas, choices, mine, locale 
   })
 }
 
-/** The level on a card, next to what the visitor picked. */
-export function levelNow(j: Judged<GameView>, copy: Copy): GameView['level'] {
-  const { level } = j.game
-  if (level.kind === 'any') return level
-  const off = j.no.find((r) => 'not' in r && r.not === 'level')
-  if (off && 'harder' in off) {
-    const label = off.harder ? copy.levelHarder : copy.levelEasier
-    return { kind: off.harder ? 'stronger' : 'easier', label, say: `${label}. ${level.say}` }
-  }
-  return j.yes.some((r) => 'is' in r && r.is === 'level')
-    ? { kind: 'fits', label: copy.levelFits, say: `${copy.levelFits}. ${level.say}` }
-    : level
-}
+/** The game the team scene speaks of: one that really lacks one player, the shown one before the others. */
+export const lacksOne = <G extends { left: number }>(shown: G | null, games: readonly G[]) =>
+  [...(shown ? [shown] : []), ...games].find((g) => g.left === 1) ?? null
 
-export const joinWords = (g: Pick<GameView, 'asks' | 'taken' | 'capacity'>, copy: Copy) =>
-  g.asks ? copy.joinAsk : g.capacity - g.taken === 1 ? copy.joinLast : copy.join
+/** Where a game is, in words, as far as a visitor may know it. */
+export const areaOf = (g: GameView, areas: readonly AreaView[], copy: Copy): string =>
+  g.place ?? areas.find((a) => a.id === g.area)?.label ?? g.district ?? copy.notPlace

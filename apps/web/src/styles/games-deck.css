@@ -114,11 +114,12 @@
   align-content: center;
   justify-items: center;
   padding: 0.375rem 0;
+  font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 0.78125rem;
-  font-weight: 600;
+  font-weight: 800;
   line-height: 1.25;
   text-align: center;
-  border-radius: 0.9375rem;
+  border-radius: 10px;
 }
 .sport-dock .map-ball {
   width: 2rem;
@@ -159,16 +160,12 @@
 .sport-dock :is(a, button):hover {
   background: hsl(var(--foreground) / 0.06);
 }
-.sport-dock a[aria-current] {
-  color: hsl(var(--strong-foreground));
-  background: hsl(var(--strong));
-}
 .sport-dock :is(a, button):focus-visible {
   outline: 3px solid hsl(var(--ring));
   outline-offset: -3px;
 }
 .sport-dock [data-none] a {
-  color: hsl(var(--muted-foreground));
+  --thumb-idle: var(--muted-foreground);
 }
 .sport-dock [data-none] .map-ball {
   opacity: 0.45;
@@ -256,6 +253,10 @@
   flex: none;
   place-items: center;
   border-radius: 0.875rem;
+}
+/* Where the picture speaks, the line has no words: the filters keep their place. */
+.list-header > .sr-only + .filters-button {
+  margin-left: auto;
 }
 .filters-button:hover {
   background: hsl(var(--surface-raised));
@@ -349,31 +350,16 @@
 .filters ul {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 0.25rem;
 }
 .filters [data-options='level'] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .filters li a {
   display: grid;
-  min-height: 2.75rem;
+  height: 100%;
   place-items: center;
   padding: 0.25rem 0.375rem;
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: center;
-  background: hsl(var(--surface-raised));
-  border-radius: 0.875rem;
-}
-.filters li a:hover {
-  background: hsl(var(--surface-strong));
-}
-.filters li a[aria-current] {
-  color: hsl(var(--strong-foreground));
-  background: hsl(var(--strong));
-}
-.filters li a:focus-visible {
-  outline: 3px solid hsl(var(--ring));
 }
 @media (min-width: 1024px) {
   .filters {
@@ -383,37 +369,5 @@
     padding: 1.5rem;
     margin: auto;
     border-radius: 1.625rem;
-  }
-}
-
-/* ---- no games ---------------------------------------------------------------------------------- */
-
-/* One main button on a screen: the header's own steps back. */
-.games-map:has(.map-empty) .list-header .btn {
-  display: none;
-}
-.map-empty {
-  display: grid;
-  justify-items: start;
-  gap: 0.5rem;
-  padding: 0.5rem 0 1rem;
-}
-.map-empty > :last-child {
-  display: flex;
-  width: 100%;
-  flex-wrap: wrap;
-  gap: 0.625rem;
-  margin-top: 0.5rem;
-}
-.map-empty .btn {
-  flex: 1 1 auto;
-}
-.map-empty .btn-primary {
-  flex-basis: 100%;
-}
-/* A phone's half-open sheet has no room for the drawing: the bar below would cut it. */
-@media (max-width: 1023.98px) {
-  .map-empty > :first-child {
-    display: none;
   }
 }

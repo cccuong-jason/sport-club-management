@@ -1,11 +1,10 @@
 import { DISCOVERY_LIMITS } from '@scm/contract'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { Drawn } from '@/components/art/Drawn'
-import { noGames } from '@/components/art/scenes/noGames'
-import { AreaBeside, AreaHead, NoGames } from '@/components/games-map/AreaSheet'
+import { AreaBeside, AreaHead } from '@/components/games-map/AreaSheet'
 import { GamesMapShell } from '@/components/games-map/GamesMapShell'
 import { DayStrip, type StripDay } from '@/components/game/DayStrip'
-import { EmptyArea, FiltersSheet } from '@/components/games-map/MapFilters'
+import { FiltersSheet } from '@/components/games-map/MapFilters'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { weekdayDate } from '@/components/games-map/time'
 import { centreOf } from '@/lib/cities'
 import { boxAround, dateStrip, dayDate, fetchBox, listFacts, type MapBox } from '@/lib/games-map'
@@ -23,14 +22,7 @@ import {
 } from '@/lib/server/games-map'
 import { captainOf, loadGame } from '@/lib/server/games'
 import { toDeck } from '@/lib/server/games-deck'
-import {
-  areaNames,
-  cityOfCode,
-  countPerUnit,
-  loadMapArea,
-  provinceCode,
-  unitKinds,
-} from '@/lib/server/map-area'
+import { areaNames, cityOfCode, countPerUnit, loadMapArea, unitKinds } from '@/lib/server/map-area'
 import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 import { weekdayKey } from '@/lib/week'
@@ -48,13 +40,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const boxParam = (b: MapBox) =>
   [b.minLat, b.minLng, b.maxLat, b.maxLng].map((v) => v.toFixed(4)).join(',')
-
-/** The box twice as wide and tall (a zoom-out by one step on a map that cannot zoom). */
-const zoomedOut = (b: MapBox): MapBox => {
-  const h = (b.maxLat - b.minLat) / 2
-  const w = (b.maxLng - b.minLng) / 2
-  return { minLat: b.minLat - h, minLng: b.minLng - w, maxLat: b.maxLat + h, maxLng: b.maxLng + w }
-}
 
 export async function generateMetadata() {
   const t = await getTranslations('Games')
@@ -100,13 +85,13 @@ export default async function OpenGamesPage({
       }
     : asked
   const now = new Date()
-  const [sports, locale, t, tSports, tGames, tLead, tDay] = await Promise.all([
+  const [sports, locale, t, tSports, tGames, tEmpty, tDay] = await Promise.all([
     loadSportIds(),
     getLocale(),
     getTranslations('GamesMap'),
     getTranslations('Sports'),
     getTranslations('Games'),
-    getTranslations('Lead.games'),
+    getTranslations('States.empty'),
     getTranslations('Calendar.weekdays'),
   ])
   const filters = parseFilters(params, sports, now, captainOf(session) !== null)
@@ -202,13 +187,42 @@ export default async function OpenGamesPage({
   ])
   const last = data.items.at(-1)
   const activeFilters = (filters.level ? 1 : 0) + (filters.for && filters.for !== 'all' ? 1 : 0)
+  // What was chosen leaves nothing: the way on is to let it go. Else nobody plays here yet.
+  const empty =
+    filters.sport || filters.day || activeFilters > 0 ? (
+      <EmptyState key="empty" heading="h3" state="search" title={tEmpty('search')}>
+        <a
+          href={href({ sport: null, day: null, level: null, ...(filters.for && { for: 'all' }) })}
+          data-nav="all"
+          className="state-btn"
+        >
+          {tEmpty('seeAll')}
+        </a>
+      </EmptyState>
+    ) : area ? (
+      <EmptyState
+        key="empty"
+        heading="h3"
+        state="place"
+        title={tEmpty('place', { area: area.title })}
+      >
+        <Link href={`${CREATE_HREF}?area=${area.code}`} className="state-btn">
+          {tEmpty('createHere')}
+        </Link>
+      </EmptyState>
+    ) : (
+      <EmptyState key="empty" heading="h3" state="games" title={tEmpty('games')}>
+        <Link href={CREATE_HREF} className="state-btn">
+          {t('create')}
+        </Link>
+      </EmptyState>
+    )
   const areaSheet = area && (await drawArea())
 
   /** The sheet over a chosen area: its head, and what stands before and after its games. */
   async function drawArea() {
     const a = area!
     const names = await areaNames()
-    const day = filters.day && (days.find((d) => d.key === filters.day)?.label ?? filters.day)
     const city = a.kind === 'province'
     const kinds = new Set(a.neighbours.map((n) => n.kind))
     let summary = a.province
@@ -225,40 +239,6 @@ export default async function OpenGamesPage({
           besideNames={a.neighbours.map(names.label).join(', ')}
           activeFilters={activeFilters}
         />
-      ),
-      none: (
-        <NoGames
-          figure={<Drawn pic={noGames()} />}
-          title={
-            day
-              ? t('area.empty.titleDay', { name: a.title, day })
-              : t('area.empty.title', { name: a.title })
-          }
-          body={tLead('empty')}
-        >
-          {!city && (
-            <a
-              href={href({ area: provinceCode(a.provinceId) })}
-              data-nav="area"
-              className="btn btn-primary"
-            >
-              {t('area.whole', { name: a.province })}
-            </a>
-          )}
-          {filters.day && (
-            <a href={href({ day: null })} data-nav="day" className="btn btn-secondary">
-              {t('empty.allDays')}
-            </a>
-          )}
-          {filters.sport && (
-            <a href={href({ sport: null })} data-nav="sport" className="btn btn-secondary">
-              {t('empty.allSports')}
-            </a>
-          )}
-          <Link href={CREATE_HREF} className="btn btn-secondary">
-            {t('create')}
-          </Link>
-        </NoGames>
       ),
       after: (
         <AreaBeside
@@ -385,31 +365,7 @@ export default async function OpenGamesPage({
           {t('create')}
         </Link>
       }
-      empty={
-        areaSheet ? (
-          areaSheet.none
-        ) : (
-          <EmptyArea
-            // Still: this page has no script to spare.
-            figure={<Drawn pic={noGames()} />}
-            key="empty"
-            title={
-              filters.day
-                ? t('empty.titleDay', {
-                    day: days.find((d) => d.key === filters.day)?.label ?? filters.day,
-                  })
-                : null
-            }
-            body={tLead('empty')}
-            zoomOut={{ href: href({ box: zoomedOut(view) }), label: t('empty.zoomOut') }}
-            allDays={filters.day ? { href: href({ day: null }), label: t('empty.allDays') } : null}
-            allSports={
-              filters.sport ? { href: href({ sport: null }), label: t('empty.allSports') } : null
-            }
-            create={{ href: CREATE_HREF, label: t('create') }}
-          />
-        )
-      }
+      empty={empty}
       plainList={
         // The list needs JavaScript to open its games; without it the games are plain links.
         <noscript key="plain">

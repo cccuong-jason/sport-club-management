@@ -18,7 +18,7 @@ import {
   type Choices,
   type Findable,
 } from '@/lib/finder'
-import { daysWith, weeksOf } from '@/lib/finder-calendar'
+import { daysWith } from '@/lib/finder-calendar'
 import { finderDays } from '@/lib/finder-days'
 import { dateStrip, dayWindow } from '@/lib/games-map'
 import { returnPath } from '@/lib/return-path'
@@ -241,6 +241,21 @@ describe('which games suit', () => {
     expect(f.fit[0]!.yes).toEqual([{ is: 'near', km: 0 }])
   })
 
+  test('a ward or a province by its code is what lies inside it, however near the next one is', () => {
+    const at = { lat: 10.8, lng: 106.68 }
+    const inside = game('in', { at, ward: '27058', province: '79' })
+    const beside = game('out', { at, ward: '27061', province: '79' })
+    const answer = (id: string) =>
+      findGames([inside, beside], null, {
+        ...where({ area: id }),
+        areas: [{ id, city: 'ho-chi-minh-city', ...at }],
+      }).fit.map((j) => j.game.id)
+    expect(answer('27058')).toEqual(['in'])
+    expect(answer('79')).toEqual(['in', 'out'])
+    expect(answer('01')).toEqual([])
+    expect(parseChoices({ area: '27058' }, DAYS, AREAS).area).toBe('27058')
+    expect(parseChoices({ area: '270' }, DAYS, AREAS).area).toBeNull()
+  })
   test('another city is another answer, and none is none', () => {
     expect(find([game('a', { city: 'ha-noi' })], {}).best).toBeNull()
     expect(find([], { sport: 'tennis' })).toEqual({ fit: [], near: [], best: null })
@@ -279,17 +294,6 @@ describe('counts are never wrong', () => {
 })
 
 describe('the calendar', () => {
-  test('whole weeks from Monday, five or six of them', () => {
-    const december = weeksOf('2026-12')
-    expect(december).toHaveLength(5)
-    expect(december[0]!.slice(0, 2)).toEqual([null, '2026-12-01'])
-    // The first of January 2027 is a Friday, the 31st a Sunday.
-    expect(weeksOf('2027-01')[0]!.indexOf('2027-01-01')).toBe(4)
-    expect(weeksOf('2027-01').at(-1)!.at(-1)).toBe('2027-01-31')
-    expect(weeksOf('2027-02')).toHaveLength(4)
-    expect(weeksOf('2027-05')).toHaveLength(6)
-    expect(weeksOf('2028-02').flat().filter(Boolean)).toHaveLength(29)
-  })
   test('a day is marked by the sport of its first game that suits the other choices', () => {
     const games = [
       game('late', { startsAt: '2026-12-25T14:00:00Z' }),

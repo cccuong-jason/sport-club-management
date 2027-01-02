@@ -1,0 +1,609 @@
+/* The landing's changing room with its four questions (ADR 0081; components/landing/Hero, Scene, effects/room.ts). */
+
+.lp-room {
+  display: flex;
+  min-height: calc(max(100svh, 660px) + var(--edge));
+  flex-direction: column;
+  padding: max(15.5svh, 5.5rem) var(--lp-edge) calc(2rem + var(--edge));
+  user-select: none;
+  background: hsl(var(--flat-room));
+  /* A ball is pulled sideways; up and down stays the page's. */
+  touch-action: pan-y;
+}
+.lp-room[data-sport='football'] {
+  --wall: var(--wall-football);
+}
+.lp-room[data-sport='badminton'] {
+  --wall: var(--wall-badminton);
+}
+.lp-room[data-sport='pickleball'] {
+  --wall: var(--wall-pickleball);
+}
+.lp-room[data-sport='basketball'] {
+  --wall: var(--wall-basketball);
+}
+.lp-room[data-sport='tennis'] {
+  --wall: var(--wall-tennis);
+}
+.lp-room[data-sport='volleyball'] {
+  --wall: var(--wall-volleyball);
+}
+.lp-room[data-sport='futsal'] {
+  --wall: var(--wall-futsal);
+}
+.lp-room[data-sport='table_tennis'] {
+  --wall: var(--wall-table-tennis);
+}
+
+/* ---- the words --------------------------------------------------------------------------------------- */
+
+.lp-room .lp-say {
+  width: fit-content;
+  margin-bottom: auto;
+  pointer-events: none;
+}
+.lp-room h1 {
+  width: max-content;
+  max-width: 100%;
+  font-size: clamp(min(4rem, 8vw), 7.1vw, 8rem);
+  transform-origin: 0 100%;
+  animation: lp-slide 0.5s cubic-bezier(0.15, 1.3, 0.4, 1) 0.1s backwards;
+}
+/* Never hidden on the way in: the headline is the first thing painted. */
+@keyframes lp-slide {
+  from {
+    transform: translateX(-2.5rem) skewX(-16deg);
+  }
+}
+.lp-room .lp-say > p {
+  max-width: 25ch;
+  margin-top: 1.375rem;
+  font-size: 1.25rem;
+}
+
+/* ---- the scene -------------------------------------------------------------------------------------- */
+
+.lp-room .lp-stage {
+  --gx: 1483;
+  --gy: 576;
+  --spot: 1900;
+}
+.lp-back,
+.lp-lit,
+.lp-paint {
+  position: absolute;
+  inset: 0;
+}
+.lp-back {
+  transform: scale(1.015);
+}
+/* The lit room shows where the brushed light falls. */
+.lp-lit {
+  mask: url('/landing/brush-spot.v1.webp') no-repeat;
+  mask-position: calc((var(--gx) - var(--spot) * var(--field) / 2) * var(--u))
+    calc((var(--gy) - var(--spot) * var(--field) / 2) * var(--u));
+  mask-size: calc(var(--spot) * var(--field) * var(--u)) calc(var(--spot) * var(--field) * var(--u));
+  animation: lp-lamps 0.33s step-end 0.14s backwards;
+}
+@keyframes lp-lamps {
+  from {
+    opacity: 0.5;
+  }
+  21% {
+    opacity: 0.1;
+  }
+  45% {
+    opacity: 0.8;
+  }
+  64% {
+    opacity: 0.25;
+  }
+}
+.lp-paint {
+  background-color: hsl(var(--wall, 0 0% 0% / 0));
+  mix-blend-mode: color;
+  opacity: 0.84;
+  clip-path: polygon(
+    0 0,
+    calc(815 * var(--u)) 0,
+    calc(815 * var(--u)) calc(848 * var(--u)),
+    0 calc(848 * var(--u))
+  );
+  mask: url('/landing/brush-wipe.v1.webp') calc(-640 * var(--u)) 0 / calc(3200 * var(--u)) 100%
+    no-repeat;
+}
+.lp-shirt {
+  --x: var(--x-wide);
+  --y: var(--y-wide);
+  --w: var(--w-wide);
+  --h: var(--h-wide);
+  --hx: var(--hx-wide);
+  --hy: var(--hy-wide);
+  --cx: var(--cx-wide);
+  --cy: var(--cy-wide);
+  --nw: 288.5;
+  position: absolute;
+  top: calc(var(--y) * var(--u));
+  left: calc(var(--x) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  filter: brightness(0.75);
+  transform-origin: calc(var(--hx) * var(--u)) calc(var(--hy) * var(--u));
+}
+.lp-shirt[data-waiting] {
+  filter: none;
+}
+.lp-number {
+  position: absolute;
+  top: calc((var(--cy) - var(--nw) * 0.27) * var(--u));
+  left: calc((var(--cx) - var(--nw) / 2) * var(--u));
+  width: calc(var(--nw) * var(--u));
+  overflow: visible;
+  mix-blend-mode: multiply;
+}
+.lp-number > path {
+  fill: none;
+  stroke: hsl(var(--flat-number));
+  stroke-width: 6.5;
+}
+.lp-ball,
+.lp-shade {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.lp-ball {
+  cursor: grab;
+}
+.lp-ball:active {
+  cursor: grabbing;
+}
+.lp-shade {
+  background: hsl(var(--flat-shade));
+  border-radius: 50%;
+}
+.lp-close {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* An open question may reach over the next section: a sheet of a phone. */
+.lp-room:has(.lp-part[open]) {
+  z-index: 2;
+}
+
+/* ---- the bar ------------------------------------------------------------------------------------------ */
+
+.lp-bar {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  min-height: 5.5rem;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  margin-top: 2rem;
+  color: hsl(var(--flat-ink));
+  background: hsl(var(--flat-paper));
+  border-radius: var(--flat-corner-bar);
+}
+.lp-part {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+}
+/* The answers are placed by the bar, not by their question. */
+.lp-part:not([open]) > .lp-pop {
+  display: none !important;
+}
+.lp-part > summary {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-wrap: wrap;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.5rem 0.5rem 0.5rem 4.75rem;
+  cursor: pointer;
+  border-radius: var(--flat-corner);
+  list-style: none;
+  transition: background 0.15s;
+}
+.lp-part > summary::-webkit-details-marker {
+  display: none;
+}
+.lp-part > summary > small {
+  font-size: 0.875rem;
+  color: hsl(var(--flat-slate));
+}
+.lp-part > summary > strong {
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+/* Its own small picture, in front of its name. */
+.lp-pic {
+  position: absolute;
+  top: calc(50% - 1.625rem);
+  left: 0.75rem;
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  transition: transform 0.25s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.lp-pic > :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-part > summary:hover > .lp-pic {
+    transform: rotate(-6deg) scale(1.08);
+  }
+}
+/* Three balls for every sport, as a heap. */
+.lp-pic > img:not(:only-child) {
+  position: absolute;
+  width: 54%;
+  height: 54%;
+}
+.lp-pic > img:nth-child(1):not(:only-child) {
+  top: 0;
+  left: 23%;
+}
+.lp-pic > img:nth-child(2) {
+  bottom: 2%;
+  left: 0;
+}
+.lp-pic > img:nth-child(3) {
+  right: 0;
+  bottom: 2%;
+}
+.level-picture {
+  overflow: visible;
+}
+.lp-bar .force-ground {
+  fill: none;
+  stroke: hsl(var(--flat-pitch));
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.lp-bar .force-air {
+  fill: hsl(var(--flat-teal));
+}
+.lp-bar .force-warm {
+  fill: hsl(var(--ball-orange));
+}
+.lp-bar .force-sun {
+  fill: hsl(var(--flat-sun-deep));
+}
+.lp-part[open] > summary {
+  background: hsl(var(--flat-sun));
+}
+.lp-part[open] > summary > small {
+  color: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-part > summary:hover {
+    background: hsl(var(--flat-sun));
+  }
+  .lp-part > summary:hover > small {
+    color: inherit;
+  }
+}
+.lp-go {
+  position: relative;
+  display: grid;
+  flex: 0 0 12.5rem;
+  place-items: center;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.6875rem;
+  font-weight: 800;
+  color: hsl(var(--on-art));
+  background: hsl(var(--main));
+  border-radius: var(--flat-corner);
+  transition: background 0.15s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-go:hover {
+    background: hsl(var(--flat-main-deep));
+  }
+}
+
+.lp-pop {
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  left: 0;
+  display: flex;
+  max-width: 100%;
+  max-height: max(9rem, 100svh - 14rem);
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: hsl(var(--flat-paper));
+  border-radius: var(--flat-corner-panel);
+  animation: lp-up 0.22s cubic-bezier(0.2, 1.2, 0.3, 1);
+}
+@keyframes lp-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.125rem);
+  }
+}
+.lp-pop :is(a, button) {
+  position: relative;
+  display: grid;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.875rem;
+  place-content: center;
+  justify-items: center;
+  font-weight: 600;
+  text-align: center;
+  border-radius: var(--flat-corner);
+}
+.lp-pop [aria-current],
+.lp-pop [aria-pressed='true'] {
+  background: hsl(var(--flat-sun));
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-pop :is(a, button):hover {
+    background: hsl(var(--flat-sun));
+  }
+}
+.landing-page .lp-pop :is(a, button):focus-visible {
+  outline-color: hsl(var(--flat-ink));
+  outline-offset: -3px;
+}
+.lp-pop > a > :is(img, svg) {
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 0.25rem;
+  transition: transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-pop a:hover > :is(img, svg) {
+    transform: translateY(-10px) rotate(24deg) scale(1.22);
+  }
+}
+.lp-part[data-part='day'] .lp-pop > a {
+  min-width: 5rem;
+}
+/* Under its own question, not at the left end of the bar. */
+.lp-part[data-part='level'] .lp-pop {
+  right: 12.5rem;
+  left: auto;
+}
+.lp-part[data-part='level'] .lp-pop > a {
+  min-width: 6.5rem;
+}
+.lp-part[data-part='day'] b {
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+/* A day without a game yet can still be asked for. */
+.lp-pop [data-free]:not([aria-current]) {
+  color: hsl(var(--flat-slate));
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-pop [data-free]:not([aria-current]):hover {
+    color: inherit;
+  }
+}
+.lp-part[data-part='area'] .lp-pop {
+  display: grid;
+  width: min(100%, 54rem);
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+.lp-part[data-part='area'] .lp-pop > :is(p, button, .lp-areas) {
+  grid-column: 1 / -1;
+}
+.lp-part[data-part='area'] .lp-pop > p:empty {
+  display: none;
+}
+.lp-part[data-part='area'] .lp-pop > p {
+  padding: 0.25rem 0.875rem;
+}
+.lp-part[data-part='area'] .lp-pop > :not(.lp-areas) {
+  min-height: 2.75rem;
+}
+/* ---- narrow: the bar becomes a panel -------------------------------------------------------------------- */
+
+@media (max-width: 56.25em) {
+  .lp-room {
+    padding: 4.5rem 0.625rem calc(0.625rem + var(--edge));
+  }
+  .lp-room .lp-say {
+    padding-left: 0.375rem;
+  }
+  .lp-bar {
+    min-height: 0;
+    flex-wrap: wrap;
+  }
+  .lp-part {
+    flex: 1 1 40%;
+  }
+  .lp-part > summary {
+    min-height: 3.25rem;
+    padding: 0.25rem 0.25rem 0.25rem 3.5rem;
+  }
+  .lp-pic {
+    top: calc(50% - 1.25rem);
+    left: 0.375rem;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .lp-part > summary > small {
+    font-size: 0.8125rem;
+  }
+  .lp-part > summary > strong {
+    font-size: 1.125rem;
+  }
+  .lp-go {
+    flex: 1 0 100%;
+    min-height: 3.25rem;
+    font-size: 1.5rem;
+  }
+  .lp-pop,
+  .lp-part[data-part='level'] .lp-pop {
+    right: 0;
+    left: 0;
+    /* Between the top bar and the questions. */
+    max-height: max(7.5rem, 100svh - 19.5rem);
+  }
+  .lp-part:is([data-part='sport'], [data-part='level']) .lp-pop {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  }
+  .lp-part[data-part='day'] .lp-pop {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+  }
+  .lp-part[data-part='area'] .lp-pop {
+    width: auto;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  }
+  .lp-part .lp-pop > a {
+    min-width: 0;
+  }
+  .lp-pop :is(a, button) {
+    padding: 0.375rem 0.25rem;
+    font-size: 0.9375rem;
+  }
+  .lp-pop > a > :is(img, svg) {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+}
+/* Large text on a wide screen: more of the plain wall stays behind it. */
+@media (max-width: 46em) and (min-aspect-ratio: 1.0001) {
+  .lp-room .lp-scene {
+    --ax: 0.2;
+  }
+}
+/* The four questions beside each other on a small computer. */
+@media (min-width: 56.3125em) and (max-width: 75em) {
+  .lp-part > summary {
+    padding-left: 3.75rem;
+  }
+  .lp-pic {
+    left: 0.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    top: calc(50% - 1.375rem);
+  }
+  .lp-part > summary > strong {
+    font-size: 1.125rem;
+  }
+  .lp-go {
+    flex-basis: 10rem;
+    font-size: 1.5rem;
+  }
+}
+/* The longest name of a city has to fit in half of the bar. */
+@media (max-width: 27em) {
+  .lp-part > summary {
+    padding: 0.25rem 0 0.25rem 3rem;
+  }
+  .lp-pic {
+    top: calc(50% - 1.0625rem);
+    left: 0.25rem;
+    width: 2.125rem;
+    height: 2.125rem;
+  }
+  .lp-part > summary > strong {
+    font-size: 1rem;
+  }
+}
+/* Very large text on a small screen: one question per row, its answers under it. */
+@media (max-width: 17em) {
+  .lp-part {
+    flex-basis: 100%;
+    flex-direction: column;
+  }
+  .lp-pop {
+    position: static;
+    max-height: none;
+    padding-inline: 0;
+  }
+}
+@media (max-width: 56.25em) and (max-aspect-ratio: 1) {
+  .lp-room {
+    min-height: calc(max(100svh, 640px) + var(--edge));
+  }
+  .lp-room .lp-scene {
+    --ay: 1;
+  }
+  .lp-room .lp-stage {
+    --pw: 877.5;
+    --ph: 1650;
+    --gx: 438.8;
+    --gy: 1041;
+    --spot: 1500;
+  }
+  .lp-room h1 {
+    font-size: min(3.125rem, 12.8vw);
+  }
+  .lp-room .lp-say > p {
+    display: none;
+  }
+  .lp-paint {
+    clip-path: polygon(0 0, 100% 0, 100% calc(488 * var(--u)), 0 calc(488 * var(--u)));
+  }
+  .lp-shirt {
+    --x: var(--x-tall);
+    --y: var(--y-tall);
+    --w: var(--w-tall);
+    --h: var(--h-tall);
+    --hx: var(--hx-tall);
+    --hy: var(--hy-tall);
+    --cx: var(--cx-tall);
+    --cy: var(--cy-tall);
+    --nw: 271.9;
+  }
+}
+/* Larger than the screen, so that the shirts hang between the headline and the scoreboard. The picture still covers the
+   screen: a smaller one would count as the largest paint, and the headline is that. */
+@media (max-width: 37.5em) and (max-aspect-ratio: 1) {
+  .lp-room .lp-stage {
+    --full: calc(1.25 * max(100cqw, 100cqh * var(--pw) / var(--ph)));
+  }
+}
+/* The lead has its room over the shirts only on a high screen. */
+@media (max-width: 56.25em) and (max-aspect-ratio: 1) and (min-height: 50em) {
+  .lp-room .lp-stage {
+    /* The rail hangs under the lead. */
+    --full: calc(1.16 * max(100cqw, 100cqh * var(--pw) / var(--ph)));
+  }
+  /* The wood is in the shade where the words are. */
+  .lp-room .lp-scene::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: linear-gradient(
+      hsl(var(--flat-shade) / 0.5) 18.5rem,
+      hsl(var(--flat-shade) / 0) 23rem
+    );
+    pointer-events: none;
+  }
+  .lp-room .lp-say > p {
+    display: block;
+    max-width: 34ch;
+    margin-top: 0.625rem;
+    font-size: 1.0625rem;
+  }
+}
+@media (min-width: 37.5em) and (max-width: 56.25em) and (max-aspect-ratio: 1) {
+  .lp-room h1 > br {
+    display: none;
+  }
+}

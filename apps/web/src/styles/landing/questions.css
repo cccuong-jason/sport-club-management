@@ -1,0 +1,134 @@
+/* Questions and answers (ADR 0081; components/landing/Questions). */
+
+.lp-questions {
+  /* The ball that rolls in passes between the gym and the words. */
+  isolation: auto;
+  display: grid;
+  gap: 3.5rem;
+  grid-template-columns: 1fr 1.25fr;
+  padding: 6.875rem max(var(--lp-edge), var(--corner)) 8.125rem var(--lp-edge);
+  color: hsl(var(--flat-ink));
+  background: hsl(var(--flat-cream));
+}
+.lp-gym {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: url('/landing/gym.v1.webp') 50% 100% / cover;
+}
+.lp-questions > :not(.lp-gym) {
+  position: relative;
+  z-index: 3;
+}
+.lp-questions h2 {
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: clamp(2.75rem, 4.6vw, 4.875rem);
+  font-weight: 800;
+  line-height: 1.12;
+}
+.lp-answers {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+}
+.lp-answers > details {
+  background: hsl(var(--flat-paper));
+  border-radius: var(--flat-corner-bar);
+  transition: background 0.26s ease;
+}
+.lp-answers > details[open] {
+  background: hsl(var(--flat-sun));
+}
+.lp-answers summary {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.125rem 1.5rem;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.5625rem;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  border-radius: var(--flat-corner-bar);
+  list-style: none;
+}
+.lp-answers summary::-webkit-details-marker {
+  display: none;
+}
+.landing-page .lp-answers summary:focus-visible {
+  outline-color: hsl(var(--flat-ink));
+  outline-offset: -5px;
+}
+.lp-answers summary > i {
+  position: relative;
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  transition: transform 0.26s ease;
+}
+/*
+ * Height, text and sign go together, also where one answer closes because another opens, and turn round on the way when
+ * it is pressed again. It stays a native `details`. `--high`: effects/questions.ts, where a browser needs it.
+ */
+.lp-answers > details {
+  interpolate-size: allow-keywords;
+}
+.lp-answers > details::details-content {
+  height: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    height 0.26s ease,
+    opacity 0.26s ease,
+    content-visibility 0.26s allow-discrete;
+}
+.lp-answers > details[open]::details-content {
+  height: var(--high, auto);
+  opacity: 1;
+}
+.lp-answers summary > i::before,
+.lp-answers summary > i::after {
+  position: absolute;
+  top: calc(50% - 0.15625rem);
+  left: 0;
+  width: 100%;
+  height: 0.3125rem;
+  content: '';
+  background: currentcolor;
+}
+.lp-answers summary > i::after {
+  transform: rotate(90deg);
+}
+.lp-answers [open] > summary > i {
+  transform: rotate(45deg);
+}
+.lp-answers p {
+  padding: 0 4.375rem 1.5rem 1.5rem;
+  font-size: 1.1875rem;
+}
+
+@media (max-width: 56.25em) {
+  .lp-questions {
+    gap: 1.625rem;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 4rem 1rem 5.625rem;
+  }
+  .lp-questions h2 {
+    font-size: min(2.625rem, 10.8vw);
+  }
+  .lp-answers summary {
+    /* The sign stands on the left: the jersey passes on the right. */
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 0.875rem;
+    min-height: 4rem;
+    padding: 0.875rem 1rem;
+    font-size: 1.1875rem;
+  }
+  .lp-answers p {
+    padding: 0 1.25rem 1.125rem 3.25rem;
+    font-size: 1rem;
+  }
+}

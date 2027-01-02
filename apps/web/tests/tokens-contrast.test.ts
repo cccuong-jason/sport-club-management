@@ -166,7 +166,9 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
       ['attention-foreground', 'card-stage'],
       ['attention-foreground', 'card-light'],
       ['nav-foreground', 'nav'],
-      ['nav-current', 'nav'],
+      ['thumb-foreground', 'thumb'],
+      ['thumb-idle', 'thumb-track'],
+      ['thumb-idle', 'surface'],
       ['current', 'stadium'],
       // The urgent fact and the big numbers stand on a panel or the dock only.
       ['urgent', 'surface'],
@@ -256,10 +258,43 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     expect(contrast(c('brand-sun'), c('board'))).toBeGreaterThanOrEqual(4.5)
   })
 
+  test('the common flat style of the landing (ADR 0081)', () => {
+    for (const [text, on] of [
+      ['on-art', 'flat-ink'],
+      ['on-art', 'flat-bar'],
+      ['on-art', 'flat-bar-hover'],
+      ['on-art', 'flat-pitch'],
+      ['on-art', 'flat-pitch-deep'],
+      ['on-art', 'flat-blue'],
+      ['on-art', 'flat-night'],
+      ['on-art', 'main'],
+      ['on-art', 'flat-main-deep'],
+      ['flat-ink', 'flat-paper'],
+      ['flat-ink', 'flat-sun'],
+      ['flat-ink', 'flat-sand'],
+      ['flat-slate', 'flat-paper'],
+    ] as const)
+      expect(contrast(c(text), c(on)), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5)
+    // The name of a sport on its panel and the number of games are large and bold.
+    expect(contrast(c('flat-ink'), c('flat-tomato'))).toBeGreaterThanOrEqual(3)
+    expect(contrast(c('flat-sun'), c('flat-pitch'))).toBeGreaterThanOrEqual(3)
+  })
+
   test('marks and focus rings', () => {
     expect(contrast(c('faint'), c('surface'))).toBeGreaterThanOrEqual(3)
     for (const on of ['surface', 'field'])
       expect(contrast(c('input'), c(on)), `a field's line on ${on}`).toBeGreaterThanOrEqual(3)
     expect(contrast(c('ring'), c('background'))).toBeGreaterThanOrEqual(3)
+  })
+
+  test('the empty states read on both of their tones (ADR 0083)', () => {
+    const paper = ['flat-pitch', 'flat-turf', 'flat-blue', 'flat-blue-light', 'flat-violet']
+    for (const on of [...paper, 'flat-violet-light', 'flat-sea', 'flat-sea-light'])
+      expect(contrast(c('flat-paper'), c(on)), on).toBeGreaterThanOrEqual(4.5)
+    for (const on of ['flat-teal', 'flat-teal-deep', 'flat-sun', 'flat-sun-deep', 'flat-paper'])
+      expect(contrast(c('flat-ink'), c(on)), on).toBeGreaterThanOrEqual(4.5)
+    // Large letters only.
+    for (const on of ['flat-tomato', 'flat-tomato-deep'])
+      expect(contrast(c('flat-paper'), c(on)), on).toBeGreaterThanOrEqual(3)
   })
 })

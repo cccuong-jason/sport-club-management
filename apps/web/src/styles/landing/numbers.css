@@ -1,0 +1,106 @@
+/*
+ * The three numbers (ADR 0085; components/landing/Numbers): one slim strip, as wide as the search bar and joined to its
+ * top. Its columns are those of the bar: the lead-in over the first question, a number over each of the others.
+ */
+
+.lp-board {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  min-height: 3rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) 12.5rem;
+  align-items: center;
+  gap: 0 0.375rem;
+  padding: 0.25rem 0.375rem;
+  background: hsl(var(--flat-ink));
+  border-radius: var(--flat-corner-bar) var(--flat-corner-bar) 0 0;
+  pointer-events: none;
+}
+.lp-board + .lp-bar {
+  margin-top: 0;
+  border-radius: 0 0 var(--flat-corner-bar) var(--flat-corner-bar);
+}
+.lp-board > p {
+  padding-left: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: hsl(var(--flat-mist));
+}
+.lp-board > ul {
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: subgrid;
+}
+.lp-board li {
+  padding-left: 0.75rem;
+  white-space: nowrap;
+}
+.lp-board b {
+  margin-right: 0.25rem;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: hsl(var(--flat-sun));
+}
+.lp-board li > span {
+  font-size: 1rem;
+}
+
+@media (min-width: 56.3125em) and (max-width: 75em) {
+  .lp-board {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 10rem;
+  }
+  .lp-board > p {
+    padding-left: 0.5rem;
+    font-size: 0.8125rem;
+  }
+  .lp-board li > span {
+    font-size: 0.875rem;
+  }
+  .lp-board b {
+    font-size: 1.5rem;
+  }
+}
+@media (max-width: 56.25em) {
+  .lp-board {
+    display: block;
+    padding: 0.5rem 0.375rem;
+  }
+  .lp-board > p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lp-board > ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+  .lp-board li {
+    display: grid;
+    padding: 0;
+    align-content: start;
+    text-align: center;
+    white-space: normal;
+  }
+  .lp-board b {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.05;
+  }
+  .lp-board li > span {
+    font-size: 0.8125rem;
+    line-height: 1.2;
+  }
+}
+/* Very large text on a small screen: one under the other. */
+@media (max-width: 17em) {
+  .lp-board > ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
