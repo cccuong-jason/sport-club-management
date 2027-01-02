@@ -166,7 +166,9 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
       ['attention-foreground', 'card-stage'],
       ['attention-foreground', 'card-light'],
       ['nav-foreground', 'nav'],
-      ['nav-current', 'nav'],
+      ['thumb-foreground', 'thumb'],
+      ['thumb-idle', 'thumb-track'],
+      ['thumb-idle', 'surface'],
       ['current', 'stadium'],
       // The urgent fact and the big numbers stand on a panel or the dock only.
       ['urgent', 'surface'],

@@ -205,6 +205,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Tabs and choices move like rubber** (`cccuong-jason/rubber-tabs`, ADR 0093, stacked on landing10): one green thumb for every tab
+  bar and choice of one answer in the app and the ops portal, which stretches, can be dragged and is loaded after the page. Waits for the owner's look.
 - **The landing stands upright** (`cccuong-jason/landing10`, ADR 0087, stacked on landing9): Saira 800 upright in place of 900 italic,
   straight edges and rounded corners on the landing and the empty states. The approved movements and the tilted wall stay. Waits for the
   owner's look.

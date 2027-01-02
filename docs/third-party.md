@@ -269,3 +269,12 @@ Copyright The MediaPipe Authors / Google. The models are unchanged files from `s
 cards name the licence. Version 0.10.35 is fixed: later ones send usage data to Google.
 
 The ward outlines in `apps/web/public/card/city.svg` are simplified from OpenStreetMap, (c) OpenStreetMap contributors, ODbL 1.0.
+
+## RubberSegment of React Bits (copied source), `apps/web`
+
+|              |                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source       | [`DavidHDev/react-bits`](https://github.com/DavidHDev/react-bits), `src/ts-default/Micro/RubberSegment`, commit `4c1952cc`. Changed for our tracks (ADR 0093); not a package.   |
+| License      | MIT + Commons Clause, Copyright (c) 2026 David Haz. The notice: `apps/web/src/components/rubber/LICENSE-react-bits.md`. Keep it beside the files.                               |
+| Used by      | `slots.ts` and `ride.ts` in `apps/web/src/components/rubber`: the moving thumb of tabs and choices.                                                                             |
+| Risk         | Use and change inside our application are allowed, also commercially. Selling or redistributing the component itself, alone, in a bundle or ported, is not: never publish it.   |

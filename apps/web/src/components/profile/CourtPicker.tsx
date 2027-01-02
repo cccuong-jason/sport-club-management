@@ -3,6 +3,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import { RUBBER_SLOT, RubberTrack } from '@/components/rubber/Rubber'
 
 export type CourtSport = {
   id: string
@@ -30,20 +31,20 @@ export function CourtPicker({ sports }: { sports: CourtSport[] }) {
   return (
     <div className="court-picker">
       {sports.length > 1 && (
-        <div role="group" aria-label={t('sports')} className="court-sports">
+        <RubberTrack role="group" aria-label={t('sports')} className="rubber-bar court-sports">
           {sports.map((s) => (
             <button
               key={s.id}
               type="button"
+              className={RUBBER_SLOT}
               aria-pressed={s.id === open}
-              style={s.colors}
               onClick={() => setOpen(s.id)}
             >
               {s.ball}
               {s.name}
             </button>
           ))}
-        </div>
+        </RubberTrack>
       )}
       {sports.map((s) => {
         const name = `position.${s.id}`

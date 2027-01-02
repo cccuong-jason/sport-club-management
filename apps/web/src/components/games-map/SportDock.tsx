@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { addCounts, type SportCount } from '@/lib/games-deck'
 import { inBox, type LatLng, type MapBox } from '@/lib/map-box'
+import { RUBBER_SLOT, RubberTrack } from '@/components/rubber/Rubber'
 import { MapBall } from './MapBall'
 
 /*
@@ -46,13 +47,19 @@ export default function SportDock({
       data-every={every || undefined}
       className="sport-dock"
     >
-      <ul>
+      {/* With every sport it may have to scroll: then a finger scrolls it. */}
+      <RubberTrack as="ul" touch={every ? undefined : 'y'}>
         {inOrder.map((s) => {
           const n = s.id === null ? all : countOf(s.id)
           const on = current === s.id
           return (
             <li key={s.id ?? 'all'} data-none={(n === 0 && !on && s.id !== null) || undefined}>
-              <a href={s.href} data-nav="sport" aria-current={on ? 'page' : undefined}>
+              <a
+                href={s.href}
+                data-nav="sport"
+                className={RUBBER_SLOT}
+                aria-current={on ? 'page' : undefined}
+              >
                 {s.id !== null && <MapBall sport={s.id} />}
                 <span>{s.label}</span>
                 {(n > 0 || s.id === null) && (
@@ -76,7 +83,7 @@ export default function SportDock({
             </button>
           </li>
         )}
-      </ul>
+      </RubberTrack>
     </nav>
   )
 }

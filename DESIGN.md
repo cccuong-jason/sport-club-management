@@ -141,6 +141,9 @@ The parts (`components/layout/parts.tsx`, `styles/layout.css`; all on `/gallery/
   every panel with a heading one short sentence, what it is for or what comes next, unless it would repeat the content. Whole sentences with a subject,
   no slang, no exclamation marks. One that would be false or empty is left out (`agendaLead`, `lineUpSay`); a day in a
   sentence is `whenPhrase` (`lib/when.ts`). Facts people compare (time, price, places left) stay large and apart.
+- **Tabs and one choice of a few** stand on a `RubberTrack` (`components/rubber`, `styles/rubber.css`, ADR 0093), also inside `Segmented`, `Choice` and
+  `DayStrip`: a green thumb (`--thumb`) with cream words in Saira 800, which stretches to the new slot and can be dragged. At rest it is CSS. Several answers
+  and calendar days are no track: they keep the folded corner.
 - **A day** is a sheet of a tear-off calendar (`DateBlock`): the week's dots from Monday, the weekday, the number. Today is tomato, a
   folded corner is a yes, a torn sheet is over or called off; the state is always in words too.
 - **Home**: the stage holds the time, the day's sheet and how long it still is as people say it (`untilOf`), beside the player;
@@ -217,6 +220,7 @@ CSS in `styles/schedule.css`.
 - **Dashboard:** CSS transitions for hover/press/expand (`duration-fast` 120ms, `duration-base`
   200ms, `ease-out`). Radix data-state animations for dialogs and sheets. Skeletons match the
   final layout so nothing jumps (CLS).
+- **The thumb of tabs and choices** (ADR 0093) is the one place with framer-motion, loaded after the page and not with reduced motion.
 - **One celebration moment:** the MVP result reveal after a match. It may be expressive (confetti,
   scoreboard flip). Nothing else celebrates.
 - `prefers-reduced-motion: reduce` sets all durations to 0 (done in `tokens.css`); every animation
@@ -425,7 +429,7 @@ with nobody in it.
 - **The first questions** (`/welcome`, `components/welcome`, `styles/welcome.css`, ADR 0064): one question per
   screen in a panel over the court's edge; the figure above it (beside it from 900px) is the progress, never a bar.
   Its court and pose change with every step, and each answer puts something on it. Choices are quiet blocks,
-  the chosen one dark green; how you play is told by the ball (`LevelPicture`), and the figure rests for that question. One main
+  the chosen ones pale green with a folded corner, the one level the rubber thumb; how you play is told by the ball (`LevelPicture`), and the figure rests for that question. One main
   button, "Next"; until there is an answer it is a quiet "Skip this one".
 - **The viewer's own figure** (`OwnFigure`): worn, with their given name on the chest, only on pages nobody else
   sees. The question mark is for a place that waits for somebody, not for somebody who is here.

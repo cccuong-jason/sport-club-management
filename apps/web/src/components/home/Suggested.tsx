@@ -3,7 +3,8 @@
 import { useTranslations } from 'next-intl'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { saveSport } from '@/app/[locale]/welcome/actions'
-import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
+import { RUBBER_SLOT, RubberTrack } from '@/components/rubber/Rubber'
+import { SportBall } from '@/components/sport-art/SportArt'
 import { suggest, type Candidate } from '@/lib/suggest'
 import { useOrigin } from '@/lib/viewer-position'
 
@@ -69,20 +70,20 @@ export function Suggested({
       {pick && (
         <div role="group" aria-label={t('sport')} className="sport-choice">
           <span aria-hidden>{t('sport')}</span>
-          <div>
+          <RubberTrack>
             {pick.map((s) => (
               <button
                 key={s.id}
                 type="button"
+                className={RUBBER_SLOT}
                 aria-pressed={chosen === s.id}
                 onClick={() => choose(s.id)}
-                style={sportStyle(s.id)}
               >
                 <SportBall sport={s.id} size={44} />
                 {s.label}
               </button>
             ))}
-          </div>
+          </RubberTrack>
         </div>
       )}
       {first ? (

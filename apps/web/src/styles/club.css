@@ -533,7 +533,7 @@ a.task-words:focus-visible {
 
 /* The three views of a page stand on the ground: a panel's colour, or they would not be seen. */
 .panels > .segmented {
-  background: hsl(var(--surface));
+  --thumb-track: var(--surface);
 }
 /* The browser's own mark touches the field's edge. */
 select.field,
