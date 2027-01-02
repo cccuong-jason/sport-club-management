@@ -16,6 +16,7 @@ import {
   rootOf,
   scorePair,
   snapshotEntity,
+  streetKeyOf,
   wardKeyOf,
   type MatchEntity,
   type MergeLogEvent,
@@ -633,5 +634,107 @@ describe('matcher config store form', () => {
     expect(MatcherConfigSchema.parse(DEFAULT_MATCHER_CONFIG_JSON)).toEqual(
       DEFAULT_MATCHER_CONFIG_JSON,
     )
+  })
+})
+
+describe('the same front door (ADR 0089)', () => {
+  const at = (...addresses: string[]) => ({ addresses })
+  const same = [
+    '66B Trieu Khuc, Phuong Thanh Liet, Thanh pho Ha Noi (Thanh Xuan cu)',
+    '66b P. Trieu Khuc, Phuong Thanh Xuan Bac, Quan Thanh Xuan, Ha Noi, Viet Nam',
+  ] as const
+
+  test('the key is number, street and province, whatever the ward', () => {
+    expect(same.map(streetKeyOf)).toEqual(['66b|trieu khuc|ha noi', '66b|trieu khuc|ha noi'])
+    expect(streetKeyOf('Hall 2, 12 Duong Le Loi, Q.1, TP.HCM')).toBe('12|le loi|ho chi minh')
+    // A number in an alley is a door of its own, not number 262.
+    expect(streetKeyOf('262/13/2 D. Luy Ban Bich, Ho Chi Minh 70000, Vietnam')).toBe(
+      '262/13/2|luy ban bich|ho chi minh',
+    )
+    for (const a of ['Trieu Khuc, Ha Noi', '12 Le Loi', '']) {
+      expect(streetKeyOf(a)).toBeNull()
+    }
+  })
+
+  test('without pins it joins one name in two wards, and nothing less', () => {
+    const score = (a: Partial<MatchEntity>, b: Partial<MatchEntity>) => scorePair(feat(a, b))
+    expect(score(at(same[0]), at(same[1]))).toMatchObject({ band: 'auto_merge', vetoes: [] })
+    // Same name, another number, street or province.
+    for (const other of [
+      '68 Trieu Khuc, Ha Noi',
+      '66B Le Loi, Ha Noi',
+      '66B Trieu Khuc, Da Nang',
+    ]) {
+      expect(score(at(same[0]), at(other)).band).not.toBe('auto_merge')
+    }
+    // Another name at the same door, and sibling halls.
+    expect(score(at(same[0]), { ...at(same[1]), names: ['Lotus'] }).band).not.toBe('auto_merge')
+    const halls = score(
+      { ...at(same[0]), names: ['Hoa Mai 1'] },
+      { ...at(same[1]), names: ['Hoa Mai 2'] },
+    )
+    expect(halls.band).not.toBe('auto_merge')
+    // One name inside the other, also with pins side by side; never with another number.
+    const long = { ...at(same[1]), names: ['Hoa Mai Thanh Xuan Bac Trieu Khuc'] }
+    expect(score(at(same[0]), long)).toMatchObject({ band: 'auto_merge', vetoes: [] })
+    expect(
+      score({ ...at(same[0]), names: ['Hoa Mai 2'] }, { ...long, names: ['Hoa Mai 3 Trieu Khuc'] })
+        .band,
+    ).not.toBe('auto_merge')
+    // Two pins decide by themselves.
+    const pins = feat(
+      { ...at(same[0]), location: north(0) },
+      { ...at(same[1]), location: north(900) },
+    )
+    expect(scorePair(pins).band).not.toBe('auto_merge')
+  })
+
+  test('a name that is only the address joins nothing else at that door', () => {
+    const door = ['41 Phuong Liet, Ha Noi'] as const
+    const score = (x: string, y: string) =>
+      scorePair(feat({ names: [x], ...at(...door) }, { names: [y], ...at(...door) })).band
+    expect(score('San cau long 41 Phuong Liet', 'PUMP Pickleball 41 Phuong Liet')).toBe('review')
+    expect(score('San cau long Pump', 'PUMP Pickleball Phuong Liet')).toBe('auto_merge')
+  })
+
+  test('courts one source lists apart, each for another sport, wait for a person', () => {
+    const court = (name: string, m: number, family: string) => ({
+      names: [name],
+      location: north(m),
+      sourceFamilies: [family],
+      addresses: [],
+    })
+    const tennis = court('S1 Tennis Court 3', 0, 'osm:way/1')
+    const of = (b: ReturnType<typeof court>) => scorePair(feat(tennis, b))
+    expect(of(court('S1 Basketball Court 3', 20, 'osm:way/1'))).toMatchObject({
+      band: 'review',
+      vetoes: ['separate_courts'],
+    })
+    // The same sport twice, or another source's page about the place, is one venue.
+    expect(of(court('S1 Tennis Court 3', 20, 'osm:way/1')).band).toBe('auto_merge')
+    expect(of(court('S1 Pickleball 3', 10, 'directory_site:x.vn')).band).toBe('auto_merge')
+    // A neighbourhood's name under two sports is not one place.
+    expect(of(court('S1 Pickleball 3', 40, 'directory_site:x.vn')).vetoes).toEqual([
+      'separate_courts',
+    ])
+  })
+
+  test('the sports a name says', () => {
+    const named = (name: string) =>
+      [...prepareEntity(entity({ id: 'x', names: [name] })).namedSports].sort()
+    expect(named('San bong Dien Luc')).toEqual(['football'])
+    expect(named('San bong tennis Khong Quan')).toEqual(['tennis'])
+    expect(named('San bong ro va bong chuyen')).toEqual(['basketball', 'volleyball'])
+    expect(named('Table Tennis Club')).toEqual(['table_tennis'])
+    expect(named('San bong da - cau long Hoa Mai')).toEqual(['badminton', 'football'])
+    expect(named('Hoa Mai Sport')).toEqual([])
+  })
+
+  test('the address alone brings a pair up for scoring', () => {
+    const list = [
+      prepareEntity(entity({ id: 'a', names: ['Hoa'], ...at(same[0]) })),
+      prepareEntity(entity({ id: 'b', names: ['Lan'], ...at(same[1]) })),
+    ]
+    expect(blockPairs(list).stats.byKind).toEqual({ cell: 0, phone: 0, name: 0, street: 1 })
   })
 })

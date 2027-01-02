@@ -57,6 +57,24 @@
     "sbd",
     "sb"
   ],
+  "sportNamePhrases": {
+    "football": [
+      "san bong",
+      "bong da",
+      "co nhan tao",
+      "san co",
+      "san banh",
+      "football",
+      "soccer",
+      "futsal"
+    ],
+    "badminton": ["cau long", "badminton"],
+    "pickleball": ["pickleball", "pickle ball"],
+    "tennis": ["bong tennis", "tennis", "quan vot"],
+    "basketball": ["bong ro", "basketball"],
+    "volleyball": ["bong chuyen", "volleyball"],
+    "table_tennis": ["bong ban", "table tennis", "ping pong"]
+  },
   "placeNamePhrases": [
     "thanh pho ho chi minh",
     "ho chi minh",
@@ -115,5 +133,17 @@
   "wardAbbreviations": ["p", "f", "x", "tt"],
   "districtMarkers": ["quan", "huyen", "thi xa", "district"],
   "districtAbbreviations": ["q", "h", "tx"],
-  "wardStreetPrefixes": ["xa lo"]
+  "wardStreetPrefixes": ["xa lo"],
+  "streetWords": ["duong", "pho", "d", "p", "street"],
+  "provinceWords": ["tinh", "thanh pho", "tp", "t"],
+  "provinceAliases": {
+    "hcm": "ho chi minh",
+    "tphcm": "ho chi minh",
+    "tp hcm": "ho chi minh",
+    "ho chi minh city": "ho chi minh",
+    "sai gon": "ho chi minh",
+    "hn": "ha noi",
+    "hanoi": "ha noi"
+  },
+  "countryWords": ["viet nam", "vietnam", "vn"]
 }

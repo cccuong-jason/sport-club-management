@@ -219,7 +219,7 @@ test('a football venue that also has badminton courts is one venue with both spo
       sourceRef: 'way/77',
     })),
   }
-  const courts = candidate('San cau long Hoa Mai', 3_620, [
+  const courts = candidate('San cau long Hoa Mai', 3_610, [
     { field: 'sport', value: { sport: 'badminton', attr: 'offered', value: true } },
   ])
   const a = await ingestCandidate(t.db, service, pitch, { now: NOW })
@@ -227,4 +227,10 @@ test('a football venue that also has badminton courts is one venue with both spo
   expect(b.venueId).toBe(a.venueId)
   const v = await getVenueBySlug(t.db, a.slug!)
   expect(v.sports.map((x) => x.sport)).toEqual(['football', 'badminton'])
+  // Further off, with no address in common, the same words may be the name of the area (ADR 0089).
+  const tennis = candidate('San tennis Hoa Mai', 3_640, [
+    { field: 'sport', value: { sport: 'tennis', attr: 'offered', value: true } },
+  ])
+  const c = await ingestCandidate(t.db, service, tennis, { now: NOW })
+  expect(c.venueId).not.toBe(a.venueId)
 })

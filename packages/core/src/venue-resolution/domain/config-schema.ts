@@ -43,6 +43,7 @@ export const MatcherConfigSchema = z
     coarseDistance: stepsSchema,
     pitchTypes: z.strictObject({ disjoint: logOdds, equal: logOdds }),
     ward: z.strictObject({ same: logOdds, different: logOdds }),
+    sameStreetAddress: logOdds,
     sameSourceFamily: logOdds,
     pitchCount: z
       .strictObject({ same: logOdds, different: logOdds })
@@ -53,6 +54,7 @@ export const MatcherConfigSchema = z
       requireGeographyOrContact: z
         .boolean()
         .default(DEFAULT_MATCHER_CONFIG.vetoes.requireGeographyOrContact),
+      differentSportsMaxM: metres.default(DEFAULT_MATCHER_CONFIG.vetoes.differentSportsMaxM),
     }),
     blocking: z.strictObject({
       cellPrecision: z.int().min(1).max(12),

@@ -1,5 +1,5 @@
 import { objectRefsOf } from './judge'
-import { and, asc, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import type { Database } from '../../db/client'
 import { llmJudgeVerdicts, venueFieldVerdicts } from '../../db/crawl-verification-schema'
 import { crawlSnapshots } from '../../db/crawler-schema'
@@ -203,7 +203,7 @@ export type VenueEvidence = {
 }
 
 /**
- * Every live venue's observations and the metadata of the snapshots they cite, in venue id
+ * Every live venue's observations, those of the venues merged into it included, and the metadata of the snapshots they cite, in venue id
  * order, for the golden-set dump and offline measurement (ADR 0045). As the venue writer.
  */
 export async function* venueEvidence(
@@ -228,10 +228,11 @@ export async function* venueEvidence(
         .orderBy(asc(venues.id))
         .limit(size)
       if (vs.length === 0) return []
+      const ids = vs.map((v) => v.id)
       const obs = await tx
         .select({
           id: observations.id,
-          venueId: observations.venueId,
+          venueId: sql<string>`coalesce(${venues.mergedIntoId}, ${venues.id})`,
           field: observations.field,
           factKey: observations.factKey,
           value: observations.value,
@@ -244,12 +245,8 @@ export async function* venueEvidence(
           assessment: observations.assessment,
         })
         .from(observations)
-        .where(
-          inArray(
-            observations.venueId,
-            vs.map((v) => v.id),
-          ),
-        )
+        .innerJoin(venues, eq(venues.id, observations.venueId))
+        .where(or(inArray(venues.id, ids), inArray(venues.mergedIntoId, ids)))
         .orderBy(asc(observations.observedAt), asc(observations.id))
       const keys = [...new Set(obs.map((o) => o.evidenceKey).filter((k): k is string => !!k))]
       const snaps = keys.length

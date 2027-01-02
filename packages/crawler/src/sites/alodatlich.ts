@@ -3,6 +3,7 @@ import { findElement, innerText, jsonLd } from '../html'
 import { detectSports, findCourtCounts } from '../normalize/sport'
 import type { MapResult } from '../sources/types'
 import { provinceSlugs, walkLists } from './lists'
+import { pinContradicts } from './place'
 import { onlyStructured, readVenueLd } from './structured'
 import type { SiteParser } from './types'
 import { sportFacts } from './zidosport'
@@ -80,11 +81,13 @@ export const alodatlichParser: SiteParser = {
     }
     const sports = f.sports ?? []
     if (sports.length === 0) return skip('no_supported_sport')
+    const location = f.at ?? v.location
+    if (pinContradicts(v.address ?? '', location)) return skip('pin_contradicts_address')
     const counts = new Map(f.counts ?? [])
     const venue = {
       ...v,
       phones: [],
-      location: f.at ?? v.location,
+      location,
       confidence: 0.6,
       sports: sports.map((s) => ({ ...sportFacts(s), courts: counts.get(s) ?? null })),
     }

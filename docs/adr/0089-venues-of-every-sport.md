@@ -1,6 +1,6 @@
 # 0089. Venues of every sport: sources with permission, one venue per place
 
-- Status: Accepted for the rules; each new source stays off until its accuracy is measured
+- Status: Accepted for the rules; measured on 2 Jan 2027, no new source reached 90%, all stay off
 - Date: 2027-01-02
 - Builds on: [0020](0020-crawl-sources-and-terms.md),
   [0035](0035-crawler-vietnam-scope-and-keyless-sources.md) (which sites we read),
@@ -46,6 +46,16 @@ We have not seen the text of it, so nothing more is claimed here.
   sport, every listing with a name and no sport counts as saying "football", as old and as sure as
   its name. It is computed with the facts, not stored as an observation.
 
+- Most venues of the directories have no map pin, and a name alone never merges. The same house
+  number, street and province under nearly the same name, or one name inside the other, now counts as being at the same place
+  (`er-v4`). Ward and district are left out of that comparison, because sources mix the units of
+  before and after July 2025.
+- A name inside another counts only when it holds more than words of the address: "41 Phuong Liet" at
+  41 Phuong Liet names the door, not the venue behind it.
+- Two names that say different sports never merge by themselves when one source lists them apart, or
+  when nothing says it is one place: no shared door, no shared contact, pins more than 15 m apart.
+  They go to review. Without this, neighbouring courts of one park became one venue.
+
 ### 3. The sport comes from evidence
 
 A sport is what the page states: its sport field, its courts or its booking line. The name counts
@@ -57,6 +67,15 @@ badminton when the text has its marks.
 New sources ship `enabled: false` and on probation, which adds no venue and no fact to the public
 product. Each is measured by hand on a random sample against a second public page. Below 90% right it
 stays off.
+
+Measured on 2 January 2027 (numbers in the survey): onto.vn 83%, alodatlich.com 75%, thegioithethao.vn
+beyond football 50%, sporta.vn 36% confirmed. All stay off, and thegioithethao.vn stays on football.
+
+Open, for the owner: show a new venue only when two independent sources name the same place and
+sport. Two sources agree on 1,035 new venues, but many directories copy one origin: 262 have a
+source with data of its own. Of 40 checked against a third page, 14 were confirmed, 1 was out of
+date and 25 were on no third page. It needs a change of the probation rule, which today lets
+sources on probation neither publish nor confirm.
 
 ## Consequences
 

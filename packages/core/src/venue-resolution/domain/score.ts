@@ -26,11 +26,14 @@ export const logistic = (x: number) => 1 / (1 + Math.exp(-x))
  * then three bands. Vetoes keep a pair out of the auto-merge band (it goes to review):
  *
  * - number_conflict: sibling pitches ("A1"/"A2") are never merged without a human;
+ * - separate_courts: their names say different sports, and one source lists them apart or
+ *   nothing says it is one place: no shared door, contact or spot (ADR 0089);
  * - far_apart: two precise pins further apart than `maxAutoMergeDistanceM`;
  * - no_identity: neither a shared number, a shared website nor a strong name (>= 0.6);
  * - generic_name: one name is only generic words and no number or website is shared;
  * - no_geography: the pair lacks two pins and shares neither a number nor a website: a name
- *   alone never merges (ADR 0048).
+ *   alone never merges (ADR 0048). Under a strong name the same house number and street
+ *   counts as geography (ADR 0089).
  */
 export function scorePair(
   f: VenueMatchFeatures,
@@ -41,12 +44,20 @@ export function scorePair(
 
   const phoneNearby =
     f.sharedPhone && f.precisePins && f.distanceM !== null && f.distanceM <= n.phoneNearbyM
+  // "T19" and "T19 Thanh Thai" at one house number: as good as one name (ADR 0089).
+  const containedAtDoor =
+    f.sameStreetAddress &&
+    f.nameContainedDistinct &&
+    !f.genericName &&
+    !f.numberConflict &&
+    (f.distanceM === null || f.distanceM <= cfg.vetoes.maxAutoMergeDistanceM)
+  const nameSimilarity = containedAtDoor ? 1 : f.nameSimilarity
   if (!f.genericName) {
     c.name = Math.max(
       phoneNearby ? n.floorWithPhoneNearby : n.floor,
-      n.scale * (f.nameSimilarity - n.pivot),
+      n.scale * (nameSimilarity - n.pivot),
     )
-    if (f.nameSimilarity >= 1) c.nameExact = n.exactBonus
+    if (nameSimilarity >= 1) c.nameExact = n.exactBonus
     else if (f.nameContained) c.nameContained = n.containedBonus
   }
   if (f.numberConflict) c.numberConflict = n.numberConflict
@@ -58,7 +69,7 @@ export function scorePair(
   // A coarse pin within reach says "same neighbourhood": evidence only next to a strong
   // distinctive name or a shared contact (ADR 0048).
   const contact = f.sharedPhone || f.sharedWebsite
-  const strongName = !f.genericName && !f.numberConflict && f.nameSimilarity >= n.coarseStrong
+  const strongName = !f.genericName && !f.numberConflict && nameSimilarity >= n.coarseStrong
   if (f.distanceM !== null) {
     const coarse = step(cfg.coarseDistance, f.effectiveDistanceM ?? 0)
     c.distance = f.precisePins
@@ -72,7 +83,9 @@ export function scorePair(
     if (f.pitchTypeOverlap === 0 && !f.pitchTypesAdjacent) c.pitchTypes = cfg.pitchTypes.disjoint
     else if (f.pitchTypeOverlap === 1) c.pitchTypes = cfg.pitchTypes.equal
   }
-  if (f.ward === 'same') c.ward = cfg.ward.same
+  const sameDoor = f.sameStreetAddress && f.distanceM === null && strongName
+  if (sameDoor) c.streetAddress = cfg.sameStreetAddress
+  else if (f.ward === 'same') c.ward = cfg.ward.same
   else if (f.ward === 'different') c.ward = cfg.ward.different
   if (f.sameSourceFamily) c.sameSourceFamily = cfg.sameSourceFamily
   if (f.pitchCount === 'same') c.pitchCount = cfg.pitchCount.same
@@ -89,13 +102,19 @@ export function scorePair(
 
   const vetoes: string[] = []
   if (f.numberConflict) vetoes.push('number_conflict')
+  // "Ecopark" football and "Ecopark" badminton share a neighbourhood, not a venue.
+  const onePlace =
+    contact ||
+    f.sameStreetAddress ||
+    (f.precisePins && f.distanceM !== null && f.distanceM <= cfg.vetoes.differentSportsMaxM)
+  if (f.separateCourts || (f.differentSports && !onePlace)) vetoes.push('separate_courts')
   if (f.precisePins && f.distanceM !== null && f.distanceM > cfg.vetoes.maxAutoMergeDistanceM) {
     vetoes.push('far_apart')
   }
-  const identity = f.sharedPhone || f.sharedWebsite || (!f.genericName && f.nameSimilarity >= 0.6)
+  const identity = f.sharedPhone || f.sharedWebsite || (!f.genericName && nameSimilarity >= 0.6)
   if (!identity) vetoes.push('no_identity')
   if (f.genericName && !f.sharedPhone && !f.sharedWebsite) vetoes.push('generic_name')
-  if (cfg.vetoes.requireGeographyOrContact && f.distanceM === null && !contact) {
+  if (cfg.vetoes.requireGeographyOrContact && f.distanceM === null && !contact && !sameDoor) {
     vetoes.push('no_geography')
   }
 

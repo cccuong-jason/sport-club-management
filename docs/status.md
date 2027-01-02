@@ -207,7 +207,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 - **Venues of every sport** (ADR 0089): survey of sources for eight sports
   (`docs/engineering/venue-sources-survey.md`); a place with football and another sport is one venue
-  that keeps both; sporta.vn, alodatlich.com and onto.vn come as sources that stay off until measured.
+  that keeps both; sporta.vn, alodatlich.com and onto.vn were measured
+  on 2 Jan 2027: none reached 90% confirmed, so all stay off. Next: the owner decides whether two agreeing
+  sources are enough (262 new venues have two independent ones).
 - **One inbox for a person, and a reminder before a game** (`cccuong-jason/my-notifications`, ADR 0086, migrations 0082-0083).
   API, core and worker only. `/v1/me/notifications` with read, read-all and receipt, for people with and without a club;
   each row has `clubId` and `gameId`. The host and confirmed players are reminded 2 hours before a game, or at 20:00 the

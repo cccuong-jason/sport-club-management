@@ -109,6 +109,7 @@ export function readVenueLd(html: string): (ExtractedVenue & VenueExtras) | null
     parking: null,
     statusNotice: null,
     confidence: 0.5,
-    location: lat !== null && lng !== null ? { lat, lng } : null,
+    // 0,0 is an empty form field, not a place.
+    location: lat && lng ? { lat, lng } : null,
   }
 }
