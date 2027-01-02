@@ -100,6 +100,17 @@ describe('areas', () => {
     ])
   })
 
+  test('the names of every unit, and no province', async () => {
+    const all = await listUnitNames(t.db)
+    expect(all).toContainEqual({
+      code: '27000',
+      kind: 'ward',
+      provinceId: 'ho-chi-minh-city',
+      name: 'Ward 27000',
+    })
+    expect(all.some((a) => a.kind === 'province')).toBe(false)
+  })
+
   test('an outline with its neighbours in order; none is null, not a made-up shape', async () => {
     const a = await getAreaOutline(t.db, '27000')
     expect(a).toMatchObject({ kind: 'ward', version: 'osm-a-f1' })
@@ -118,13 +129,6 @@ describe('areas', () => {
     for (const code of ['', '7', '790', "79' or 1=1", '../79', '2700000']) {
       await expect(getAreaOutline(t.db, code)).rejects.toMatchObject({ code: 'validation_failed' })
     }
-    expect(await listUnitNames(t.db)).toContainEqual({
-      code: units[0]!.code,
-      kind: units[0]!.kind,
-      provinceId: 'ho-chi-minh-city',
-      name: units[0]!.name,
-    })
-    expect((await listUnitNames(t.db)).some((a) => a.kind === 'province')).toBe(false)
     expect([...(await areasByCode(t.db, ['27000', '99999', 'x'])).keys()]).toEqual(['27000'])
   })
 

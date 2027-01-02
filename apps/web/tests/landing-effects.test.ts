@@ -145,6 +145,7 @@ describe('the files of the landing', () => {
     ]),
     '/landing/brush-spot.v1.webp',
     '/landing/brush-wipe.v1.webp',
+    '/landing/brush-clean.v1.webp',
     ...storyFiles,
   ]
   test('each one that is named is there, and nothing else is', () => {
