@@ -2,6 +2,7 @@ import '@/styles/landing/common.css'
 import '@/styles/landing/header.css'
 import '@/styles/landing/room.css'
 import '@/styles/landing/days.css'
+import '@/styles/landing/areas.css'
 import '@/styles/landing/numbers.css'
 import '@/styles/landing/city.css'
 import '@/styles/landing/story.css'
@@ -33,18 +34,25 @@ import { LandingHeader } from '@/components/landing/LandingHeader'
 import { LastCall } from '@/components/landing/LastCall'
 import { Numbers } from '@/components/landing/Numbers'
 import { Questions } from '@/components/landing/Questions'
-import { Picture } from '@/components/landing/Picture'
-import { screenArt } from '@/components/landing/story-art'
 import { ToTop } from '@/components/landing/ToTop'
 import { Edge, Seam } from '@/components/landing/Seam'
 import { Showcase } from '@/components/landing/Showcase'
 import { Team } from '@/components/landing/Team'
 import type { AreaView, Copy, DayView } from '@/components/landing/view'
 import { routing } from '@/i18n/locales'
-import { AREAS, DRAWN } from '@/lib/cities'
-import { CITY_SHAPES } from '@/lib/city-shapes'
+import { AREAS } from '@/lib/cities'
 import { isClerkConfigured } from '@/lib/clerk-env'
-import { CITY_IDS, defaultCity, FINDER_SPORTS, isRead, LEVELS, parseChoices } from '@/lib/finder'
+import {
+  CITY_IDS,
+  defaultCity,
+  FINDER_SPORTS,
+  isAreaCode,
+  isRead,
+  LEVELS,
+  parseChoices,
+  type Choices,
+} from '@/lib/finder'
+import { areaViewOf, placeGames, provinceViews } from '@/lib/server/finder-areas'
 import { finderDays } from '@/lib/finder-days'
 import { formatFullDate, formatWeekday } from '@/lib/format'
 import { dayDate } from '@/lib/games-map'
@@ -87,24 +95,39 @@ export default async function LandingPage({ params, searchParams }: Props) {
   ])
   const now = new Date()
   const days = finderDays(now)
-  const choices = parseChoices(query, days, AREAS)
+  const asked = parseChoices(query, days, AREAS)
+  const onMap = await areaViewOf(asked.area)
+  const code = onMap?.id ?? null
+  const choices: Choices = onMap
+    ? { ...asked, city: onMap.city }
+    : isAreaCode(asked.area)
+      ? { ...asked, area: null }
+      : asked
 
   const all = await loadLandingGames(now)
-  // A list that was cut may miss games of the sport they picked: read those alone too.
-  const own = all.until && choices.sport ? await loadLandingGames(now, choices.sport) : all
+  // A list that was cut may miss games of the sport or the area they picked: read those alone too.
+  const own =
+    all.until && (choices.sport || code) ? await loadLandingGames(now, choices.sport, code) : all
   const open = own === all || own.failed ? all : own
   // And of the later days they picked.
   const unread = choices.days.filter((d) => !isRead(d, open.until))
   const later = unread.length
-    ? await loadLandingDays(now, choices.sport, unread)
+    ? await loadLandingDays(now, choices.sport, unread, code)
     : { games: [], read: [] }
   const unique = new Map([...all.games, ...open.games, ...later.games].map((g) => [g.id, g]))
-  const games = [...unique.values()].map((g) => toView(g, { t: tMatch, tSports, locale, now }))
+  const [placed, provinces] = await Promise.all([
+    placeGames([...unique.values()]),
+    provinceViews(locale),
+  ])
+  const games = [...unique.values()].map((g) =>
+    toView(g, { t: tMatch, tSports, locale, now }, placed.get(g.id)),
+  )
 
   const areas: AreaView[] = AREAS.map((a) => ({
     ...a,
     label: t(`areas.${a.id}` as 'areas.quan-1'),
   }))
+  if (onMap) areas.push(onMap)
   // Templates, filled in by the finder.
   const { copy, ui } = (messages as { Landing: { copy: Copy; ui: FinderProps['ui'] } }).Landing
   const dayViews: DayView[] = days.map((key, i) => {
@@ -133,7 +156,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
         choices={choices}
         city={choices.city ?? defaultCity(games)}
         cities={CITY_IDS.map((id) => ({ id, label: t(`cities.${id}`) }))}
-        boxes={DRAWN.map((id) => ({ id, box: CITY_SHAPES[id].box }))}
+        provinces={provinces}
         games={games}
         until={until(open.until) || null}
         cutAt={until(all.until) || null}
@@ -159,16 +182,8 @@ export default async function LandingPage({ params, searchParams }: Props) {
         }
         end={
           <>
-            <Edge to="gallery">
-              <svg viewBox="0 0 560 560">
-                <circle cx="280" cy="280" r="270" />
-                <path d="M200 22L360 538" />
-              </svg>
-            </Edge>
+            <Edge to="gallery" />
             <Gallery />
-            <Edge to="showcase">
-              <Picture art={screenArt('card', locale)} className="lp-first" />
-            </Edge>
             <Showcase />
             <Handoff />
             <Edge to="faq" />

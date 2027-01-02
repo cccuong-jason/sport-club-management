@@ -173,6 +173,7 @@
 @media (max-width: 56.25em) {
   .lp-team .lp-say {
     top: 4.75rem;
+    right: var(--lp-edge);
   }
   .lp-team h2 {
     font-size: min(3.125rem, 12.8vw);

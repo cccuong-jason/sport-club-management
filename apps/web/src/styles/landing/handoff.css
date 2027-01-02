@@ -4,13 +4,34 @@
  */
 
 .lp-handoff {
-  /* Of the picture, not of the text: larger letters do not make the people larger. */
-  min-height: clamp(720px, 100svh, 920px);
-  padding: calc(1rem + var(--edge)) var(--lp-edge) 6rem;
+  overflow: visible;
   color: hsl(var(--flat-ink));
   background: hsl(var(--flat-teal));
 }
-.lp-handoff > canvas {
+/* What is seen: it stands while the section passes, and the scroll carries the boxes over. */
+.lp-reel {
+  position: relative;
+  /* Of the picture, not of the text: larger letters do not make the people larger. */
+  min-height: clamp(720px, 100svh, 920px);
+  padding: calc(1rem + var(--edge)) var(--lp-edge) 6rem;
+  overflow: clip;
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
+  .lp-handoff {
+    height: calc(100lvh + 175svh);
+  }
+  .lp-reel {
+    position: sticky;
+    top: 0;
+    height: 100lvh;
+    min-height: 0;
+  }
+  /* Nothing moves by itself yet. */
+  .lp-handoff[data-scene='jobs'] .lp-stop {
+    visibility: hidden;
+  }
+}
+.lp-reel > canvas {
   position: absolute;
   z-index: 0;
   inset: 0;
@@ -18,7 +39,7 @@
   width: 100%;
   height: 100%;
 }
-.lp-handoff > .lp-say {
+.lp-reel > .lp-say {
   pointer-events: none;
 }
 .lp-handoff :is(h2, .lp-then) {
@@ -40,19 +61,20 @@
 }
 
 /* The picture's own size too, so that it never covers a box. */
-.lp-handoff > .lp-stop {
+.lp-reel > .lp-stop {
   right: auto;
-  bottom: var(--edge);
+  /* Also where a phone's bars cover the lower edge. */
+  bottom: calc(var(--edge) + 100lvh - 100svh);
   left: max(16px, var(--lp-edge));
   width: 48px;
   height: 48px;
 }
-.lp-handoff > .lp-stop > i {
+.lp-reel > .lp-stop > i {
   width: 14px;
   height: 16px;
   border-width: 0 4px;
 }
-.lp-handoff > .lp-stop[aria-pressed='true'] > i {
+.lp-reel > .lp-stop[aria-pressed='true'] > i {
   border: 0;
 }
 
@@ -86,11 +108,15 @@
 }
 
 @media (max-width: 56.25em) {
-  .lp-handoff {
-    min-height: 780px;
-    padding-top: calc(0.5rem + var(--edge));
+  .lp-reel {
+    padding-top: calc(1.25rem + var(--edge));
   }
   .lp-handoff :is(h2, .lp-then) {
     font-size: min(2.625rem, 10.6vw);
+  }
+}
+@media (max-width: 56.25em) and ((prefers-reduced-motion: reduce) or (scripting: none)) {
+  .lp-reel {
+    min-height: 780px;
   }
 }

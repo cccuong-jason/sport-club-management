@@ -62,8 +62,10 @@
   min-height: 2.75rem;
   padding: 0;
 }
-.lp-pop .lp-month-head > button:hover {
-  background: hsl(var(--flat-main-deep));
+@media (hover: hover) and (pointer: fine) {
+  .lp-pop .lp-month-head > button:hover {
+    background: hsl(var(--flat-main-deep));
+  }
 }
 .landing-page .lp-month-head > button:focus-visible {
   outline-color: hsl(var(--on-art));
@@ -149,8 +151,10 @@
   color: hsl(var(--on-art));
   background: hsl(var(--flat-pitch));
 }
-.lp-pop .lp-month-done:hover {
-  background: hsl(var(--flat-pitch-deep));
+@media (hover: hover) and (pointer: fine) {
+  .lp-pop .lp-month-done:hover {
+    background: hsl(var(--flat-pitch-deep));
+  }
 }
 .landing-page .lp-month-done:focus-visible {
   outline-color: hsl(var(--on-art));
@@ -182,6 +186,10 @@
   }
   .lp-quick {
     margin-bottom: 0.5rem;
+  }
+  /* All four in one row. */
+  .lp-quick > a {
+    padding-inline: 0.125rem;
   }
 }
 /* Every day as wide as a finger. */

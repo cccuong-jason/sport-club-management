@@ -12,7 +12,7 @@ import { clamp } from './stage'
 
 const JOBS = 5
 /** The first box leaves, then one each GAP, and is FLY in the air. */
-const FIRST = 1.7
+export const FIRST = 1.7
 const GAP = 1.05
 const FLY = 0.8
 /** All five are done; then a rest. */
@@ -21,7 +21,7 @@ export const DONE = FIRST + GAP * (JOBS - 1) + FLY + 0.55
 export const PLAY = DONE + 1.15
 /** Seconds of one sport, and of the slanted edge that brings its court. */
 export const EACH = 1.7
-const WIPE = 0.42
+export const WIPE = 0.42
 /** The picture for who asked for less motion: five green boxes, nothing in the air. */
 export const STILL = DONE + 0.2
 
@@ -181,8 +181,10 @@ const ease = (k: number) => k * k * (3 - 2 * k)
 const settle = (k: number) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2
 
 const leaves = (job: number) => FIRST + (JOBS - 1 - job) * GAP
+/** The sport of a turn, when `first` was the one to begin with. */
+export const sportAt = (turn: number, first = 0) => (first + turn) % SPORTS.length
 /** What is true at a moment, for the page around the picture. */
-export function momentOf(t: number) {
+export function momentOf(t: number, first = 0) {
   const done = Array.from({ length: JOBS }, (_, i) => i).filter(
     (i) => t - leaves(i) - FLY - 0.12 > 0.15,
   ).length
@@ -190,7 +192,7 @@ export function momentOf(t: number) {
   const n = Math.floor((t - PLAY) / EACH)
   const over = (t - PLAY - n * EACH) / WIPE > 0.5
   const turn = over || n === 0 ? n : n - 1
-  const sport = SPORTS[turn % SPORTS.length]!
+  const sport = SPORTS[sportAt(turn, first)]!
   return { done, turn, sport, light: sport.wall === 'sea' || sport.wall === 'turf' }
 }
 /** The moment a sport's court comes in; its strip has to be there by then. */
@@ -204,7 +206,6 @@ export type Words = {
   /** "{n}" stands for how many are done. */
   tally: string
   all: string
-  sports: Record<FinderSport, string>
 }
 export type Scene = {
   c: CanvasRenderingContext2D
@@ -217,6 +218,10 @@ export type Scene = {
   /** The reader's text size, 1 when it is the usual one. */
   text: number
   calm: boolean
+  /** The sport that is played first. */
+  first: number
+  /** How far the scroll has carried the jobs, 0 to 1: near things pass faster than far ones. 1 is at rest. */
+  way: number
   font: string
   colours: Palette
   words: Words
@@ -717,7 +722,7 @@ function box(
 /* ---- the whole --------------------------------------------------------------------------------- */
 
 export function drawHandoff(s: Scene, t: number) {
-  const { c, W, H, title, words } = s
+  const { c, W, H, title, words, first } = s
   const pen = penOf(s)
   const small = W < 900
   const floor = H * 0.86
@@ -730,7 +735,6 @@ export function drawHandoff(s: Scene, t: number) {
   const edge = W * mix(half, 1.01, wide)
   const open = wide < 1
   const PW = Math.min(W, edge)
-  const label = clamp(W * 0.051, 20, 32) * Math.min(1.5, s.text)
 
   // Boxes and their tower stay clear of the title: below it, or beside it.
   const grow = small ? 1 : 1.14
@@ -748,10 +752,45 @@ export function drawHandoff(s: Scene, t: number) {
       ? Math.min(most, (floor - H * 0.13) / tower)
       : Math.min(most, (floor - Math.max(...over.map((w) => w.bottom)) - 24) / tower),
   )
+  const way = 1 - s.way
+  /** Whoever carries the boxes, and the left side behind them. */
+  const at = px + way * m * 0.32
+  const side = () => {
+    pen.bar(0, 0, PW, H, 'teal')
+    c.save()
+    c.beginPath()
+    c.rect(0, 0, PW, H)
+    c.clip()
+    // Windows of a hall, far away; lines on the floor, near.
+    const [pane, step] = [m * 0.62, m * 0.86]
+    for (let x = -step * 2 + way * m * 0.14; x < W + step; x += step)
+      pen.shape(
+        [
+          [x + pane * 0.18, floor - m * 1.9],
+          [x + pane * 1.18, floor - m * 1.9],
+          [x + pane, floor - m * 0.75],
+          [x, floor - m * 0.75],
+        ],
+        'teal-shade',
+      )
+    pen.bar(0, floor, PW, H - floor, 'sea')
+    for (let x = -m * 2 + way * m * 1.5; x < W + m; x += m * 1.7)
+      pen.shape(
+        [
+          [x + m * 0.34, floor],
+          [x + m * 0.62, floor],
+          [x + m * 0.28, H],
+          [x - m * 0.08, H],
+        ],
+        'sea-shade',
+      )
+    pen.bar(0, floor, PW, line, 'paper')
+    c.restore()
+  }
   const waving = () => {
     const free = t - DONE + 0.55
     const hop = s.calm ? 0 : Math.abs(Math.sin(free * 5)) * Math.exp(-free * 1.3) * m * 0.14
-    pen.person('free', t * 7, px, floor + m * 0.03 - hop, m)
+    pen.person('free', t * 7, at, floor + m * 0.03 - hop, m)
   }
 
   if (turn >= 0) {
@@ -759,26 +798,14 @@ export function drawHandoff(s: Scene, t: number) {
     const u = (t - PLAY) / EACH - n
     const came = share((u * EACH) / WIPE)
     if (came < 1) {
-      if (n > 0) play(pen, s, n - 1, 1, 1, PW, floor)
+      if (n > 0) play(pen, s, first + n - 1, 1, 1, PW, floor)
       else {
-        pen.bar(0, 0, W, H, 'teal')
-        pen.bar(0, floor, W, H - floor, 'sea')
-        pen.bar(0, floor, W, line, 'paper')
+        side()
         // They wave until the first court has passed over them.
         waving()
       }
     }
-    play(pen, s, n, u, came, PW, floor)
-    // At the top right, with its ball or bat: far from the button, and under the title where that reaches over here.
-    const { id } = SPORTS[turn % SPORTS.length]!
-    const name = words.sports[id]
-    const ball = label * 2.4
-    const end = W - (small ? 16 : W * 0.04)
-    const from = end - ball * 1.15 - pen.width(name, label) - label * 1.5
-    const y = Math.max(H * 0.17, title.right > from ? title.bottom + label * 1.5 : 0)
-    pen.label(name, W, y, label, 16, end - ball * 1.15, 'paper', 'ink')
-    const picture = s.balls[id]
-    if (picture) c.drawImage(picture, end - ball, y - ball / 2, ball, ball)
+    play(pen, s, first + n, u, came, PW, floor)
     return
   }
 
@@ -791,18 +818,16 @@ export function drawHandoff(s: Scene, t: number) {
     pen.bar(0, 0, W, H, 'sun')
     pen.bar(0, floor, W, H - floor, 'sun-deep')
   }
-  pen.bar(0, 0, PW, H, 'teal')
-  pen.bar(0, floor, PW, H - floor, 'sea')
-  pen.bar(0, floor, PW, line, 'paper')
+  side()
 
   const gone = (i: number) => share((t - leaves(i)) / FLY)
   const left = words.jobs.filter((_, i) => gone(i) < 0.12).length
   if (t > DONE - 0.55) waving()
-  else pen.person('hug', t * (3 + left * 0.9), px, floor + m * 0.03, m)
+  else pen.person('hug', t * (3 + left * 0.9), at, floor + m * 0.03, m)
   if (!open) return
 
   const sway = (i: number) => Math.sin(t * 2.3 - i * 0.33)
-  const sx = (i: number) => px + sway(i) * m * 0.022 * (i + 1) * (left / 5 + 0.25)
+  const sx = (i: number) => at + sway(i) * m * 0.022 * (i + 1) * (left / 5 + 0.25)
   const sy = (i: number) => floor - m * 0.99 - up * i
   words.jobs.forEach((_, i) => {
     if (gone(i) <= 0) box(pen, words, i, sx(i), sy(i), sway(i) * 0.016 * (i + 1), S, -1, 1)
@@ -848,7 +873,7 @@ export function drawHandoff(s: Scene, t: number) {
   // Above its tower, and under the title where that reaches over here.
   const top = Math.max(
     H * (small ? 0.25 : 0.17),
-    title.right > W * half ? title.bottom + z * 1.6 : 0,
+    ...[title, s.lead].map((w) => (w.right > W * half ? w.bottom + z * 1.6 : 0)),
   )
   c.globalAlpha = shown
   pen.label(

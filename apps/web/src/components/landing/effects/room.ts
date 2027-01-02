@@ -9,14 +9,15 @@ import { between, clamp, stageOf, whileSeen } from './stage'
  * that is painted over (ADR 0081).
  */
 
-/** `f`: where it comes to lie, as a share of what is in view; beside the scoreboard, not behind it. */
+/** `f`: where it comes to lie, as a share of what is in view. */
 type Plan = readonly { sport: FinderSport; f: number }[]
 const OPENING: Record<'wide' | 'tall', Plan> = {
+  // All from the right, the one with the longest way first, so that none runs into another.
   wide: [
-    { sport: 'football', f: 0.53 },
-    { sport: 'tennis', f: 0.72 },
-    { sport: 'pickleball', f: 0.9 },
-    { sport: 'badminton', f: 0.63 },
+    { sport: 'badminton', f: 0.46 },
+    { sport: 'tennis', f: 0.6 },
+    { sport: 'pickleball', f: 0.73 },
+    { sport: 'football', f: 0.88 },
   ],
   tall: [
     { sport: 'football', f: 0.24 },
@@ -27,7 +28,7 @@ const OPENING: Record<'wide' | 'tall', Plan> = {
 /** The chosen sport's balls: where they drop, how large, after how long. */
 const CHOSEN = {
   wide: [
-    { f: 0.53, size: 1.08, wait: 0 },
+    { f: 0.5, size: 1.08, wait: 0 },
     { f: 0.68, size: 0.9, wait: 170 },
     { f: 0.86, size: 1.1, wait: 330 },
   ],
@@ -96,15 +97,16 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
   function measure() {
     stage.measure()
     const { unit } = art()
-    const left = -stage.x / stage.u
     const outer = room.getBoundingClientRect()
     const w = lead.getBoundingClientRect()
     const gap = 8 / stage.u
     const inX = (x: number) => (x - outer.left - stage.x) / stage.u
     const inY = (y: number) => (y - outer.top - stage.y) / stage.u
+    const left = -stage.x / stage.u
+    const sign = board?.getBoundingClientRect()
     space = {
-      // On a phone the scoreboard hides the bench: they lie on top of it.
-      floor: tall() && board ? inY(board.getBoundingClientRect().top) : art().floor,
+      // They lie on the strip with the numbers.
+      floor: sign ? inY(sign.top) : art().floor,
       unit,
       left,
       right: left + room.clientWidth / stage.u,
@@ -184,7 +186,7 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
       after(i * 210 + 100, () => {
         if (mine !== round) return
         const walled = space.words && floor - y + kind.r * unit > floor - space.words.bottom
-        const from = i % 2 || walled ? space.right + unit * 0.4 : space.left - unit * 0.4
+        const from = i % 2 || walled || !tall() ? space.right + unit * 0.4 : space.left - unit * 0.4
         const thrown = kind.flat ? unit * 2 : 0
         void add(
           makeBall(sport, unit, {

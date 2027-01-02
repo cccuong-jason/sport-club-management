@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import type { CityBox } from '@/lib/cities'
 import { lightCourts, type CourtId } from '@/lib/courts'
 import type { Choices, CityId } from '@/lib/finder'
 import { CitySection, type CityWords } from './City'
@@ -11,7 +10,15 @@ import { Seam } from './Seam'
 import { Shown } from './ShownGame'
 import { useEffects } from './use-effects'
 import { plain, useFinder } from './use-finder'
-import { areaOf, lacksOne, type AreaView, type Copy, type DayView, type GameView } from './view'
+import {
+  areaOf,
+  lacksOne,
+  type AreaView,
+  type Copy,
+  type DayView,
+  type GameView,
+  type ProvinceView,
+} from './view'
 
 /** How far a list goes, and that day in words. */
 type Until = { at: string; label: string } | null
@@ -24,8 +31,8 @@ export type FinderProps = {
   choices: Choices
   city: CityId
   cities: { id: CityId; label: string }[]
-  /** Where each drawn city is, to know which one a position is in. */
-  boxes: { id: CityId; box: CityBox['box'] }[]
+  /** All 34 provinces, by name. */
+  provinces: ProvinceView[]
   games: GameView[]
   /** How far the games are complete for the chosen sport, and for every other one. */
   until: Until
@@ -71,7 +78,7 @@ export function Finder(props: FinderProps) {
   const answer = `${hrefOf({})}#city`
 
   return (
-    <Shown.Provider value={game ? `${game.time}, ${areaOf(game, props.areas, props.copy)}` : null}>
+    <Shown.Provider value={game ? `${game.time}, ${areaOf(game, finder.areas, props.copy)}` : null}>
       <main ref={main} className="landing">
         <Hero
           title={props.title}
@@ -82,7 +89,11 @@ export function Finder(props: FinderProps) {
           choices={choices}
           city={city}
           cities={props.cities}
-          areas={props.areas.filter((a) => a.city === city)}
+          areas={finder.areas}
+          provinces={props.provinces}
+          counts={finder.counts}
+          whole={finder.whole}
+          onArea={finder.area}
           sports={props.sports}
           days={props.days}
           week={props.week}
@@ -108,7 +119,10 @@ export function Finder(props: FinderProps) {
           lookedTo={finder.until?.label ?? null}
           failed={props.failed}
           level={choices.level && props.levels[choices.level]!}
-          areas={props.areas}
+          areas={finder.areas}
+          noneHere={finder.noneHere}
+          nearest={finder.nearest}
+          onArea={finder.area}
           gameHref={finder.gameHref}
           again={answer}
           createHref={finder.createHref}

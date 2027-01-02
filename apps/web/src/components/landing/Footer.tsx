@@ -66,6 +66,7 @@ export async function Footer() {
       <div>
         <p>
           {t('foot.about', { brand })} <span>{t('foot.map')}</span>
+          <span>{t('foot.app')}</span>
         </p>
         <ThemeToggle label={tShell('theme.label')}>
           <Icon name="sun" className="hidden size-5 dark:block" />

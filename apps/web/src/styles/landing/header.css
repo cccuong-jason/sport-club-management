@@ -41,9 +41,11 @@
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-weight: 800;
 }
-.lp-head > nav a:hover {
-  color: hsl(var(--flat-ink));
-  background: hsl(var(--flat-sun));
+@media (hover: hover) and (pointer: fine) {
+  .lp-head > nav a:hover {
+    color: hsl(var(--flat-ink));
+    background: hsl(var(--flat-sun));
+  }
 }
 .lp-lang {
   display: flex;
@@ -61,14 +63,18 @@
   font-weight: 600;
   border-radius: inherit;
 }
-.lp-lang a:hover {
-  background: hsl(var(--flat-bar-hover));
+@media (hover: hover) and (pointer: fine) {
+  .lp-lang a:hover {
+    background: hsl(var(--flat-bar-hover));
+  }
 }
 .lp-lang a[aria-current] {
   color: hsl(var(--flat-ink));
 }
-.lp-lang a[aria-current]:hover {
-  background: none;
+@media (hover: hover) and (pointer: fine) {
+  .lp-lang a[aria-current]:hover {
+    background: none;
+  }
 }
 /* Its word stays above the mark. */
 .lp-lang a:not([aria-current]) {
@@ -189,49 +195,10 @@
   }
 }
 
-/* The story's clock (effects/journey.ts): it keeps its place, and shows only while it runs. */
-.lp-clock {
-  display: none;
-  min-width: 2.9em;
-  font-family: var(--font-display), var(--font-body), sans-serif;
-  font-size: 1.875rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  text-align: center;
-  color: hsl(var(--flat-sun));
-}
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) and (min-width: 20em) {
-  .lp-clock {
-    display: block;
-  }
-}
-@media (max-width: 73.75em) {
-  .lp-clock {
-    font-size: 1.3125rem;
-  }
-}
-/* No room for it between the links and the languages. */
+/* The links and the languages beside each other on a small computer. */
 @media (min-width: 56.26em) and (max-width: 64em) {
-  .lp-head > .lp-clock {
-    display: none;
-  }
   .lp-head > nav a {
     padding-inline: 0.4375rem;
-  }
-}
-@media (max-width: 56.25em) {
-  .lp-clock {
-    font-size: min(1.3125rem, 5vw);
-  }
-}
-
-@media (max-width: 56.25em) and (min-width: 20em) and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
-  .lp-head .lp-logo:has(~ .lp-clock) {
-    margin-right: 0.5rem;
-  }
-  .lp-head > .lp-clock {
-    margin-right: auto;
   }
 }
 

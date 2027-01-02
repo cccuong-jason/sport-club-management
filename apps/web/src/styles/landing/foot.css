@@ -46,14 +46,18 @@
   min-height: 2.75rem;
   align-items: center;
 }
-.lp-foot nav > a:hover {
-  color: hsl(var(--flat-sun));
+@media (hover: hover) and (pointer: fine) {
+  .lp-foot nav > a:hover {
+    color: hsl(var(--flat-sun));
+  }
 }
 .lp-foot > div:last-child {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  /* The corner belongs to the way back to the top. */
+  padding-right: max(0px, 5rem - var(--lp-edge));
   margin-top: 2rem;
   font-size: 0.9375rem;
   color: hsl(var(--flat-mist));
@@ -96,6 +100,7 @@
     justify-self: start;
   }
   .lp-foot > div:last-child {
+    padding-right: 3.75rem;
     margin-top: 1.5rem;
     font-size: 0.8125rem;
   }

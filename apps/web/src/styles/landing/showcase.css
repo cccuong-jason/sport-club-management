@@ -88,7 +88,11 @@
   .lp-wall {
     position: relative;
     height: max(37.5rem, 80vw);
-    margin: 4.5rem calc(-1 * var(--lp-edge)) 0;
+    margin: 3rem calc(-1 * var(--lp-edge)) 0;
+    mask:
+      url('/landing/brush-clean.v1.webp') 30% 0 / auto var(--edge) repeat-x,
+      linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink))) 0 calc(var(--edge) - 1px) / 100%
+        100% no-repeat;
   }
   .lp-wall > div {
     left: -3.125rem;

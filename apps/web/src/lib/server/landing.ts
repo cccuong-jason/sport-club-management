@@ -26,6 +26,7 @@ export type OpenGames = {
 async function readOpen(
   sport: FinderSport | null,
   window: { from: string; to: string },
+  area: string | null = null,
 ): Promise<OpenGames> {
   const db = await getDb()
   // One bounded read per format: the mixed feed would spend its page on match posts.
@@ -41,6 +42,7 @@ async function readOpen(
           places: 'available',
           limit: DISCOVERY_LIMITS.pageMax,
           ...(sport && { sport }),
+          ...(area && { area }),
         }),
       ),
     ),
@@ -60,24 +62,29 @@ async function readOpen(
  * no answer outlives its day.
  */
 const openGames = unstable_cache(
-  async (sport: FinderSport | null, days: [first: string, last: string]): Promise<OpenGames> => {
+  async (
+    sport: FinderSport | null,
+    days: [first: string, last: string],
+    area: string | null,
+  ): Promise<OpenGames> => {
     const [first, last] = days.map(dayWindow) as [DayWindow, DayWindow]
     // One read may span 30 days and there are 31 to pick from, so the last is read by itself.
-    const reads = [await readOpen(sport, { from: first.from, to: last.from })]
-    if (reads[0]!.until === null) reads.push(await readOpen(sport, last))
+    const reads = [await readOpen(sport, { from: first.from, to: last.from }, area)]
+    if (reads[0]!.until === null) reads.push(await readOpen(sport, last, area))
     return joinPages(
       reads.map((r) => ({ games: r.games, more: r.until !== null })),
       CARRIED,
     )
   },
-  ['landing-finder-games'],
+  ['landing-finder-games-2'],
   { revalidate: 60 },
 )
 
 /** One day by itself. */
 const openGamesOn = unstable_cache(
-  (sport: FinderSport | null, day: string) => readOpen(sport, dayWindow(day)),
-  ['landing-finder-day'],
+  (sport: FinderSport | null, day: string, area: string | null) =>
+    readOpen(sport, dayWindow(day), area),
+  ['landing-finder-day-2'],
   { revalidate: 60 },
 )
 
@@ -111,10 +118,12 @@ const stillOpen = (games: readonly GamePublic[], now: Date) =>
 export async function loadLandingGames(
   now: Date,
   sport: FinderSport | null = null,
+  /** A GSO code: only what stands inside that outline. */
+  area: string | null = null,
 ): Promise<OpenGames & { failed: boolean }> {
   try {
     const days = finderDays(now)
-    const { games, until } = await openGames(sport, [days[0]!, days.at(-1)!])
+    const { games, until } = await openGames(sport, [days[0]!, days.at(-1)!], area)
     return { games: stillOpen(games, now), until, failed: false }
   } catch (err) {
     console.error('[landing] open games', err)
@@ -130,10 +139,11 @@ export async function loadLandingDays(
   now: Date,
   sport: FinderSport | null,
   days: readonly string[],
+  area: string | null = null,
 ): Promise<{ games: GamePublic[]; read: string[] }> {
   try {
     const each = Math.max(4, Math.floor(CARRIED / days.length))
-    const found = await Promise.all(days.map((day) => openGamesOn(sport, day)))
+    const found = await Promise.all(days.map((day) => openGamesOn(sport, day, area)))
     return {
       games: found.flatMap((f) => stillOpen(f.games.slice(0, each), now)),
       read: days.filter((_, i) => found[i]!.until === null && found[i]!.games.length <= each),

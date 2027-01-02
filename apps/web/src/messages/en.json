@@ -75,20 +75,20 @@
       "body": "Pick a sport to see the games with a place left."
     },
     "gallery": {
-      "title": "Every court is waiting for you",
-      "body": "Find a venue on the map and see the way there."
+      "title": "Places to play across Vietnam",
+      "body": "Open the map to find a venue near you, how far it is and the way there."
     },
     "showcase": {
       "title": "A look around\n{brand}",
-      "body": "Use it right in your browser. Nothing to install.",
-      "cta": "Open {brand}",
+      "body": "Open the map to see the games around you, then make a player card with your name on it.",
+      "cta": "Explore now",
       "screens": "Screens of {brand}",
       "stop": "Stop the motion"
     },
     "numbers": {
       "label": "On {brand} now",
       "games": "games finished",
-      "provinces": "provinces and cities",
+      "provinces": "provinces",
       "sports": "sports",
       "venues": "venues on the map"
     },
@@ -136,7 +136,6 @@
       "asking": "Finding your location...",
       "denied": "Location is off. Please pick an area.",
       "unavailable": "Your location could not be found. Please pick an area.",
-      "inOther": "You seem to be in {city}. See the games there",
       "gamesOne": "game",
       "gamesMany": "games",
       "open": "open",
@@ -153,7 +152,23 @@
       "retry": "Try again",
       "level": "Level: {level}.",
       "allLevels": "Show every level",
-      "credit": "© OpenMapTiles © OpenStreetMap"
+      "credit": "© OpenMapTiles © OpenStreetMap",
+      "areaSearch": "Search provinces and wards",
+      "areaProvinces": "Provinces and cities",
+      "areaWards": "Wards and communes",
+      "areaFound": "Results",
+      "areaBack": "All provinces",
+      "areaFormer": "formerly {name}",
+      "areaNone": "No place has this name.",
+      "areaLoading": "Searching...",
+      "areaFailed": "The wards did not load. Please try again later.",
+      "areaCountOne": "1 game",
+      "areaCount": "{count} games",
+      "noneHere": "No games in this area yet",
+      "nearest": "The nearest place with a game:",
+      "ward": "{name} ward",
+      "commune": "{name} commune",
+      "special_zone": "{name} special zone"
     },
     "copy": {
       "join": "Join",
@@ -231,7 +246,7 @@
       },
       "where": {
         "q": "Where can I find games?",
-        "a": "You can find games in Ho Chi Minh City, Hanoi, Da Nang, Hai Phong, Can Tho and Hue."
+        "a": "Anywhere in Vietnam. Choose a province or a ward, or look around you, to see the games players have opened there. Where there is none yet, you can open the first one."
       }
     },
     "last": {
@@ -249,7 +264,8 @@
       "card": "Player card",
       "faq": "Common questions",
       "about": "© {brand}, a non-profit sports project.",
-      "map": "Map © OpenMapTiles © OpenStreetMap"
+      "map": "Map © OpenMapTiles © OpenStreetMap",
+      "app": "The phone app is coming."
     },
     "toTop": "Back to top"
   },

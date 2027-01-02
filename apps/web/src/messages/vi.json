@@ -75,13 +75,13 @@
       "body": "Chọn một môn để xem các kèo còn chỗ."
     },
     "gallery": {
-      "title": "Sân nào cũng chờ bạn",
-      "body": "Tìm sân trên bản đồ và xem đường đi đến sân."
+      "title": "Sân chơi khắp cả nước",
+      "body": "Mở bản đồ để tìm sân gần bạn, xem khoảng cách và đường đi."
     },
     "showcase": {
       "title": "Một vòng quanh\n{brand}",
-      "body": "Dùng ngay trên trình duyệt, không cần cài ứng dụng.",
-      "cta": "Mở {brand}",
+      "body": "Mở bản đồ xem quanh nhà có kèo nào, rồi làm tấm thẻ người chơi mang tên bạn.",
+      "cta": "Khám phá ngay",
       "screens": "Các màn hình của {brand}",
       "stop": "Dừng chuyển động"
     },
@@ -136,7 +136,6 @@
       "asking": "Đang xác định vị trí...",
       "denied": "Vị trí đang tắt. Bạn hãy chọn khu vực.",
       "unavailable": "Chưa xác định được vị trí. Bạn hãy chọn khu vực.",
-      "inOther": "Có vẻ bạn đang ở {city}. Xem kèo ở đó",
       "gamesOne": "kèo",
       "gamesMany": "kèo",
       "open": "còn chỗ",
@@ -153,7 +152,23 @@
       "retry": "Thử lại",
       "level": "Trình độ: {level}.",
       "allLevels": "Xem mọi trình độ",
-      "credit": "© OpenMapTiles © OpenStreetMap"
+      "credit": "© OpenMapTiles © OpenStreetMap",
+      "areaSearch": "Tìm tỉnh thành, phường xã",
+      "areaProvinces": "Tỉnh, thành phố",
+      "areaWards": "Phường, xã",
+      "areaFound": "Kết quả",
+      "areaBack": "Tất cả tỉnh thành",
+      "areaFormer": "{name} trước đây",
+      "areaNone": "Không có nơi nào tên này.",
+      "areaLoading": "Đang tìm...",
+      "areaFailed": "Chưa tải được danh sách phường, xã. Bạn hãy thử lại sau.",
+      "areaCountOne": "1 kèo",
+      "areaCount": "{count} kèo",
+      "ward": "Phường {name}",
+      "commune": "Xã {name}",
+      "special_zone": "Đặc khu {name}",
+      "noneHere": "Khu này chưa có kèo",
+      "nearest": "Nơi gần nhất có kèo:"
     },
     "copy": {
       "join": "Vào kèo",
@@ -231,7 +246,7 @@
       },
       "where": {
         "q": "Tôi tìm kèo được ở những đâu?",
-        "a": "Bạn có thể tìm kèo ở TP.HCM, Hà Nội, Đà Nẵng, Hải Phòng, Cần Thơ và Huế."
+        "a": "Ở bất cứ đâu trên cả nước. Bạn chọn tỉnh thành, phường xã hoặc tìm quanh mình để xem những kèo người chơi đã tạo ở đó. Nơi nào chưa có kèo, bạn có thể tạo kèo đầu tiên."
       }
     },
     "last": {
@@ -249,7 +264,8 @@
       "card": "Thẻ người chơi",
       "faq": "Câu hỏi thường gặp",
       "about": "© {brand}, dự án thể thao phi lợi nhuận.",
-      "map": "Bản đồ © OpenMapTiles © OpenStreetMap"
+      "map": "Bản đồ © OpenMapTiles © OpenStreetMap",
+      "app": "Ứng dụng cho điện thoại sắp ra mắt."
     },
     "toTop": "Lên đầu trang"
   },

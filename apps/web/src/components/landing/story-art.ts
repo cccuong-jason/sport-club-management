@@ -5,7 +5,9 @@ import type { Form } from './art'
  * the browser keeps their room before they come, and picks the smaller one on a phone.
  */
 
-const file = (name: string) => `/landing/${name}.v1.webp`
+/** Files never change under one name: what was drawn again has the next number. */
+const AGAIN = new Set(['pitch-wide', 'pitch-tall', 'skill-pace'])
+const file = (name: string) => `/landing/${name}.v${AGAIN.has(name) ? 2 : 1}.webp`
 
 export type Art = { src: string; srcSet?: string; width: number; height: number }
 

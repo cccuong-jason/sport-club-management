@@ -26,12 +26,13 @@ def stroke(P, w, m, y=0., th=.012, blunt=.0):
     return plate((0, y, 0), (1, 0, 0), (0, 0, 1), [(p.x, p.z) for p in up + lo[::-1]], th, m)
 AIR = emit('air', '#8fd0cf', 1)   # no shadow falls on it
 SQ = (640, 640)
-if POSE == 'pace':
-    d = nz((1, -.30, .62)); up = nz((-.62, 0, 1)); a = V3((0, 0, .16))
+if POSE == 'pace':   # a running boot from the side, pushing off, and the air it leaves behind
+    d = nz((1, 0, -.42)); up = nz((.42, 0, 1)); a = V3((0, 0, .20)); leg = nz((.50, 0, 1)); side = V3((0, -1, 0))
     shoe(a, d, up, T_('bt', '#e8431b'), T_('sl2', '#f3eedd'), True)
-    cyl(a + up * .018, a + up * .0365, .031, .031, fl('in', '#10231a'), bev=0)
-    for z, x0, x1, w in ((.20, -.24, -.085, .024), (.115, -.27, -.095, .030), (.03, -.19, -.06, .024)): stroke([(x0, z - .10), (x1, z)], w, AIR, .03)
-    shot((-.10, -2.3, .55), (0, 0, .12), 40, *SQ)
+    cyl(a + leg * .0, a + leg * .165, .037, .050, T_('so', '#f3eedd'), 48, .004)
+    cyl(a + leg * .105, a + leg * .135, .0475, .0500, fl('ss', '#1d4f9a'), 48, 0)
+    for z, x0, x1, w in ((.285, -.20, .005, .020), (.205, -.27, -.075, .025), (.125, -.19, -.035, .020)): stroke([(x0, z), (x1, z)], w, AIR, .03, blunt=.15)
+    shot((-.02, -2.3, .30), (0, 0, .15), 40, *SQ)
 if POSE == 'passing':
     ball(football, (.17, 0, .34), .215, (.5, .35, .3))
     stroke([(-.30, -.10), (-.24, .20), (-.08, .42), (.14, .47)], .085, AIR, .22)

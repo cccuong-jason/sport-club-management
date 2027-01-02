@@ -14,11 +14,12 @@ import {
   type CityId,
 } from '@/lib/finder'
 import { ballPicture } from './art'
+import type { AreaSheetProps } from './AreaSheet'
 import type { DaySheetProps } from './DaySheet'
 import { Room } from './Scene'
 import { useChange, useEffects } from './use-effects'
 import { plain, type Link } from './use-finder'
-import { fill, type AreaView, type DayView } from './view'
+import { fill, type AreaView, type DayView, type ProvinceView } from './view'
 
 /*
  * The landing's first section (ADR 0081; styles/landing/room.css, motion in effects/room.ts): the promise in
@@ -44,10 +45,23 @@ export type HeroWords = Record<
   | 'search'
   | 'nearMe'
   | 'everywhere'
+  | 'areaSearch'
+  | 'areaProvinces'
+  | 'areaWards'
+  | 'areaFound'
+  | 'areaBack'
+  | 'areaFormer'
+  | 'areaNone'
+  | 'areaLoading'
+  | 'areaFailed'
+  | 'areaCountOne'
+  | 'areaCount'
+  | 'ward'
+  | 'commune'
+  | 'special_zone'
   | 'asking'
   | 'denied'
-  | 'unavailable'
-  | 'inOther',
+  | 'unavailable',
   string
 >
 
@@ -58,10 +72,15 @@ export type HeroProps = {
   /** The product's numbers, drawn by the server (ADR 0085). */
   board?: ReactNode
   choices: Choices
-  /** The city shown, its areas and every city. */
+  /** The city shown and every city, for an older link; the areas that have a name here; every province. */
   city: CityId
   cities: readonly { id: CityId; label: string }[]
   areas: readonly AreaView[]
+  provinces: readonly ProvinceView[]
+  /** Games by area, for the other choices, and whether that is all of them. */
+  counts: ReadonlyMap<string, number>
+  whole: boolean
+  onArea: (area: AreaView) => void
   sports: Record<string, string>
   levels: Record<string, string>
   /** Every day that can be picked, today first. */
@@ -110,6 +129,14 @@ export function Hero(props: HeroProps) {
       () => {},
     )
 
+  const [Areas, setAreas] = useState<ComponentType<AreaSheetProps> | null>(null)
+  const loadAreas = () =>
+    void import('./AreaSheet').then(
+      (m) => setAreas(() => m.default),
+      () => {},
+    )
+  const load: Record<string, (() => void) | undefined> = { day: loadCalendar, area: loadAreas }
+
   useEffect(() => {
     const press = (e: PointerEvent) => {
       const on = e.target as Element
@@ -133,6 +160,8 @@ export function Hero(props: HeroProps) {
   const mark = (on: boolean) => on && <span className="sr-only"> ({ui.chosen})</span>
   const cityName = props.cities.find((c) => c.id === city)!.label
   const area = areas.find((a) => a.id === choices.area) ?? null
+  // An older link says a city: its province.
+  const here = area?.id ?? props.provinces.find((p) => p.province === city)?.id ?? null
   const first = props.days.find((d) => d.key === choices.days[0])
   const dayText = !first
     ? ui.allDays
@@ -177,10 +206,10 @@ export function Hero(props: HeroProps) {
       name="lp-question"
       className="lp-part"
       data-part={part}
-      {...(part === 'day' && {
-        onPointerEnter: loadCalendar,
-        onFocus: loadCalendar,
-        onToggle: loadCalendar,
+      {...(load[part] && {
+        onPointerEnter: load[part],
+        onFocus: load[part],
+        onToggle: load[part],
       })}
     >
       <summary>
@@ -283,32 +312,43 @@ export function Hero(props: HeroProps) {
           image(PICTURE.area),
           <>
             <p role="status">{note}</p>
-            <div className="lp-cities">
-              {props.cities.map((c) => (
-                <a key={c.id} {...link({ city: c.id, area: null }, c.id === city, { at: null })}>
-                  {c.label}
-                  {mark(c.id === city)}
-                </a>
-              ))}
-            </div>
             {props.onNear && (
               <button type="button" onClick={props.onNear} aria-pressed={props.near}>
                 {ui.nearMe}
               </button>
             )}
-            <a {...link({ area: null, city }, !area && !props.near, { at: null, done })}>
-              {fill(ui.everywhere, { city: cityName })}
-              {mark(!area && !props.near)}
-            </a>
-            {areas.map((a) => (
-              <a
-                key={a.id}
-                {...link({ area: a.id, city: a.city }, a.id === choices.area, { at: null, done })}
-              >
-                {a.label}
-                {mark(a.id === choices.area)}
-              </a>
-            ))}
+            {Areas ? (
+              <Areas
+                locale={props.locale}
+                provinces={props.provinces}
+                chosen={here}
+                home={area?.province ?? area?.id ?? city}
+                near={props.near}
+                counts={props.counts}
+                whole={props.whole}
+                onArea={(a) => {
+                  props.onArea(a)
+                  done()
+                }}
+                ui={ui}
+              />
+            ) : (
+              props.provinces.map((a) => (
+                <a
+                  key={a.id}
+                  {...link({ area: a.id, city: a.city }, a.id === here && !props.near)}
+                  onClick={(e) => {
+                    if (!plain(e)) return
+                    e.preventDefault()
+                    props.onArea(a)
+                    done()
+                  }}
+                >
+                  {a.label}
+                  {mark(a.id === here && !props.near)}
+                </a>
+              ))
+            )}
           </>,
         )}
         {question(

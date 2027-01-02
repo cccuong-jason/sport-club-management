@@ -33,8 +33,8 @@ export async function Showcase() {
           <Lines text={t('title', { brand })} />
         </h2>
         <p>{t('body')}</p>
-        <a href={signInHref(locale, '/home')} className="lp-btn" data-tone="main">
-          {t('cta', { brand })}
+        <a href={signInHref(locale, '/games')} className="lp-btn" data-tone="main">
+          {t('cta')}
         </a>
       </div>
       <div className="lp-wall" role="img" aria-label={t('screens', { brand })}>

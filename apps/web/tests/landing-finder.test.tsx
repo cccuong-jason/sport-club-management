@@ -3,7 +3,6 @@ import type { ComponentProps } from 'react'
 import { Finder } from '@/components/landing/Finder'
 import type { GameView } from '@/components/landing/view'
 import { AREAS } from '@/lib/cities'
-import { CITY_SHAPES } from '@/lib/city-shapes'
 import { FINDER_SPORTS, NO_CHOICES } from '@/lib/finder'
 import en from '@/messages/en.json'
 
@@ -41,7 +40,25 @@ const game = (id: string, over: Partial<GameView> = {}): GameView => ({
 })
 
 type Props = ComponentProps<typeof Finder>
-const { box } = CITY_SHAPES['ho-chi-minh-city']
+const PROVINCES = [
+  {
+    id: '48',
+    province: 'da-nang',
+    city: 'elsewhere' as const,
+    lat: 16,
+    lng: 108,
+    label: 'Da Nang',
+  },
+  { id: '01', province: 'ha-noi', city: 'ha-noi' as const, lat: 21, lng: 105.8, label: 'Ha Noi' },
+  {
+    id: '79',
+    province: 'ho-chi-minh-city',
+    city: 'ho-chi-minh-city' as const,
+    lat: 10.8,
+    lng: 106.7,
+    label: 'Ho Chi Minh City',
+  },
+]
 const props = (over: Partial<Props> = {}): Props => ({
   locale: 'en',
   title: 'One\ntwo',
@@ -53,7 +70,7 @@ const props = (over: Partial<Props> = {}): Props => ({
     { id: 'ha-noi', label: cities['ha-noi'] },
     { id: 'elsewhere', label: cities.elsewhere },
   ],
-  boxes: [{ id: 'ho-chi-minh-city', box }],
+  provinces: PROVINCES,
   games: [
     game('a'),
     game('b', {
@@ -109,10 +126,9 @@ test('every choice is a link that says the whole choice, so it works without Jav
   expect(answerLink('sport', /^Tennis/)).toHaveAttribute('aria-current', 'true')
   // Every answer can be taken back.
   expect(answerLink('sport', ui.allSports)).toHaveAttribute('href', '/en?level=2')
-  expect(answerLink('area', 'District 7')).toHaveAttribute(
-    'href',
-    '/en?sport=tennis&area=quan-7&level=2',
-  )
+  expect(answerLink('area', 'Da Nang')).toHaveAttribute('href', '/en?sport=tennis&area=48&level=2')
+  // The city the page opened on is its province.
+  expect(answerLink('area', /^Ho Chi Minh City/)).toHaveAttribute('aria-current', 'true')
   expect(said('level')).toBe(levels[2])
   expect(answerLink('level', levels[4])).toHaveAttribute('href', '/en?sport=tennis&level=4')
   expect(answerLink('level', ui.allLevel)).toHaveAttribute('href', '/en?sport=tennis')
@@ -332,21 +348,123 @@ test('a list that was cut never says "none", and asks the server for the day or 
   expect(replace).toHaveBeenCalledWith(`/en?sport=tennis&days=${DAYS[1]}`, { scroll: false })
 })
 
-test('another city keeps the question open and brings its own areas', async () => {
-  render(<Finder {...props()} />)
-  await pick('area', cities['ha-noi'])
-  expect(part('area')).toHaveAttribute('open')
+test('a link of before still opens its area or its city', () => {
+  const { unmount } = render(
+    <Finder {...props({ choices: { ...NO_CHOICES, area: 'quan-7', city: 'ho-chi-minh-city' } })} />,
+  )
+  expect(said('area')).toBe(areas['quan-7'])
+  unmount()
+  render(<Finder {...props({ choices: { ...NO_CHOICES, city: 'ha-noi' }, city: 'ha-noi' })} />)
   expect(said('area')).toBe(cities['ha-noi'])
-  expect(location.search).toBe('?city=ha-noi')
   // No game in the whole city: other words, and as large as a number's.
   expect(count()).toBeNull()
   const none = screen.getByRole('heading', { name: ui.none })
   expect(none).not.toHaveAttribute('data-words')
   expect(within(city()).getByRole('link', { name: ui.create })).toBeInTheDocument()
-  await pick('area', areas['ba-dinh'])
-  expect(part('area')).not.toHaveAttribute('open')
-  expect(said('area')).toBe(areas['ba-dinh'])
-  expect(location.search).toBe('?area=ba-dinh')
+})
+
+describe('the areas', () => {
+  const unit = (code: string, name: string, kind = 'ward') => ({
+    code,
+    kind,
+    name,
+    provinceId: 'da-nang',
+    frame: { minLat: 16, minLng: 108, maxLat: 16.1, maxLng: 108.1 },
+    mark: null,
+  })
+  const wards = [unit('20200', 'Alpha'), unit('20300', 'Beta', 'commune'), unit('20400', 'Gamma')]
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string) =>
+        Response.json({
+          items: path.includes('/search')
+            ? [{ ...wards[1], former: 'Old Town' }]
+            : path.includes('da-nang')
+              ? wards
+              : [],
+        }),
+      ),
+    )
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+  const placed = { at: { lat: 16.05, lng: 108.05 }, city: 'elsewhere' as const, area: null }
+  const games = [
+    game('a'),
+    game('b', { ...placed, ward: '20400', province: '48', place: 'Gamma ward', left: 2 }),
+  ]
+  const open = async () => {
+    await act(async () => {
+      part('area').open = true
+      fireEvent.focus(part('area'))
+    })
+    return within(part('area')).findByRole('combobox', { hidden: true })
+  }
+  const list = (name: string) =>
+    [...part('area').querySelectorAll(`[data-list='${name}'] [role=option]`)].map((o) =>
+      o.textContent!.trim(),
+    )
+  const press = (on: HTMLElement, ...keys: string[]) => {
+    for (const key of keys) fireEvent.keyDown(on, { key })
+  }
+
+  test('a province, then its wards, by the keys alone; those with games stand first', async () => {
+    render(<Finder {...props({ games })} />)
+    const field = await open()
+    expect(field).toHaveFocus()
+    // A number only where there is a game.
+    expect(list('provinces')).toEqual(['Da Nang 1 game', 'Ha Noi', 'Ho Chi Minh City'])
+    press(field, 'Enter')
+    await waitFor(() =>
+      expect(list('wards')).toEqual([
+        'All of Da Nang 1 game',
+        'Gamma ward 1 game',
+        'Alpha ward',
+        'Beta commune',
+      ]),
+    )
+    press(field, 'ArrowDown')
+    const now = document.getElementById(field.getAttribute('aria-activedescendant')!)
+    expect(now).toHaveTextContent('Gamma ward')
+    press(field, 'ArrowLeft', 'ArrowRight', 'ArrowDown')
+    await act(async () => press(field, 'Enter'))
+    expect(part('area')).not.toHaveAttribute('open')
+    expect(said('area')).toBe('Gamma ward')
+    expect(location.search).toBe('?area=20400')
+    expect(count()).toBe('1')
+    expect(card()).toHaveTextContent('Gamma ward')
+  })
+
+  test('by a name of before; a place without a game says so, and where the nearest one is', async () => {
+    render(<Finder {...props({ games })} />)
+    const field = await open()
+    fireEvent.change(field, { target: { value: 'old town' } })
+    await waitFor(() => expect(list('found')).toHaveLength(1))
+    expect(list('found')[0]).toContain(ui.areaFormer.replace('{name}', 'Old Town'))
+    await act(async () => press(field, 'Enter'))
+    await waitFor(() => expect(location.search).toBe('?area=20300'))
+    expect(screen.getByRole('heading', { name: ui.noneHere })).toBeInTheDocument()
+    expect(within(city()).getByRole('link', { name: ui.create }).getAttribute('href')).toContain(
+      encodeURIComponent('area=20300'),
+    )
+    const near = within(city()).getByRole('link', { name: 'Gamma ward' })
+    expect(near).toHaveAttribute('href', '/en?area=20400')
+    await act(async () => void fireEvent.click(near))
+    expect(count()).toBe('1')
+  })
+
+  test('a list that was cut asks the server for the area', async () => {
+    const until = { at: '2026-12-26T00:00:00.000Z', label: 'Friday' }
+    render(<Finder {...props({ games, cutAt: until, until })} />)
+    await pick('area', /^Ha Noi/)
+    expect(replace).toHaveBeenCalledWith('/en?area=01', { scroll: false })
+    expect(screen.queryByRole('heading', { name: ui.noneHere })).toBeNull()
+  })
 })
 
 test('Escape and a press outside close a question; Escape gives the focus back', () => {
@@ -406,19 +524,23 @@ test('the position is asked for on a press, and never goes into the address', as
   expect(document.body.innerHTML).not.toContain('10.801')
 })
 
-test('a position in another place: that city is offered, and only a press puts it in the address', async () => {
+test('a position anywhere in the country looks around it, and stays out of the address', async () => {
   position(16.05, 108.2)
-  render(<Finder {...props()} />)
+  render(
+    <Finder
+      {...props({
+        games: [
+          game('a'),
+          game('b', { at: { lat: 16.06, lng: 108.21 }, city: 'elsewhere', area: null }),
+        ],
+      })}
+    />,
+  )
   part('area').open = true
   await act(async () => void fireEvent.click(nearMe()))
-  const offer = await within(part('area')).findByRole('link', {
-    name: ui.inOther.replace('{city}', cities.elsewhere),
-    hidden: true,
-  })
-  expect(part('area')).toHaveAttribute('open')
+  await waitFor(() => expect(part('area')).not.toHaveAttribute('open'))
+  expect(count()).toBe('1')
   expect(location.search).toBe('')
-  await act(async () => void fireEvent.click(offer))
-  expect(location.search).toBe('?city=elsewhere')
 })
 
 test('no position: it says what to do instead', async () => {

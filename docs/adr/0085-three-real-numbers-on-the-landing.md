@@ -29,6 +29,8 @@ be real, and a small number of games does not speak for the product yet.
   scoreboard, joined to the top of the search bar: a strip under the lead covered the balls and, at 1024 px, the second
   shirt. On a phone they are one row of three and the shirts hang between the headline and the board. The heading over them
   says where they come from ("On {brand} now").
+- **Nothing lies behind the board.** On a computer it is the left wall of the bench for the balls; where no bench is left beside it, as on a
+  phone, they lie on top of it. Its words are never under 13 px.
 - **No counting.** The numbers are text in the HTML and only the board rises a little with the page.
 
 ## Consequences

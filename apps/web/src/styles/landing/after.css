@@ -92,7 +92,7 @@
 }
 .lp-skills > button {
   display: flex;
-  min-height: 3.875rem;
+  min-height: 4.25rem;
   align-items: center;
   gap: 0.625rem;
   padding: 0.25rem 1.125rem 0.25rem 0.625rem;
@@ -101,8 +101,10 @@
   border-radius: var(--flat-corner);
   transition: background 0.15s;
 }
-.lp-skills > button:enabled:hover {
-  background: hsl(var(--flat-pitch-deep));
+@media (hover: hover) and (pointer: fine) {
+  .lp-skills > button:enabled:hover {
+    background: hsl(var(--flat-pitch-deep));
+  }
 }
 .lp-skills > button[aria-pressed='true'] {
   color: hsl(var(--flat-ink));
@@ -112,11 +114,12 @@
   outline: 3px solid currentcolor;
   outline-offset: -6px;
 }
-/* A strength's picture, as high as a finger. */
+/* A strength's picture is to be looked at: as high as the button. */
 .lp-skills img,
 .lp-fly img {
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: none;
 }
 .lp-fly {
   position: fixed;
@@ -172,7 +175,8 @@
 }
 .lp-pc b {
   position: absolute;
-  bottom: 8.375rem;
+  /* Clear of the list, with the dot under the word. */
+  bottom: 8.625rem;
   left: 1.625rem;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 3.875rem;
@@ -182,7 +186,7 @@
 .lp-pc ol {
   position: absolute;
   right: 1.625rem;
-  bottom: 1.5rem;
+  bottom: 1.25rem;
   left: 1.625rem;
   display: grid;
   gap: 2px;
@@ -192,20 +196,21 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  height: 2.125rem;
+  height: 2.25rem;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 1.5625rem;
   font-weight: 800;
-  line-height: 2.125rem;
+  line-height: 2.25rem;
   white-space: nowrap;
 }
 .lp-pc li > img {
-  width: 2.125rem;
-  height: 2.125rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
 }
 .lp-pc li:empty::before {
   position: absolute;
-  top: 0.875rem;
+  top: 1rem;
   left: 0;
   width: 9.375rem;
   height: 0.5rem;
@@ -269,15 +274,19 @@
     height: 28.125rem;
   }
   .lp-pc b {
-    bottom: 7.125rem;
+    bottom: 8.25rem;
     font-size: 2.875rem;
   }
   .lp-pc ol {
     bottom: 1.25rem;
   }
   .lp-pc li {
-    height: 1.9375rem;
+    height: 2.125rem;
     font-size: 1.375rem;
-    line-height: 1.9375rem;
+    line-height: 2.125rem;
+  }
+  .lp-pc li > img {
+    width: 2.125rem;
+    height: 2.125rem;
   }
 }

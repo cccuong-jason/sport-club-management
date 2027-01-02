@@ -308,6 +308,7 @@
   stroke-width: 11.5;
 }
 .logo-hook {
+  stroke: hsl(var(--logo-shirt));
   stroke-width: 10;
 }
 @media (min-width: 761px) {

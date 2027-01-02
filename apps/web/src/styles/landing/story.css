@@ -200,7 +200,7 @@
 
 @media (max-width: 56.25em) {
   .lp-seam[data-ball='basketball'] > img {
-    --from: 0vw;
+    --roll-in: lp-drop-in;
     top: 1.5rem;
     right: -2.75rem;
     left: auto;

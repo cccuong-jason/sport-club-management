@@ -34,15 +34,19 @@ html:has(.landing-page) {
   border-radius: var(--flat-corner);
   transition: background 0.15s;
 }
-.lp-btn:hover {
-  background: hsl(var(--flat-sun));
+@media (hover: hover) and (pointer: fine) {
+  .lp-btn:hover {
+    background: hsl(var(--flat-sun));
+  }
 }
 .lp-btn[data-tone='pitch'] {
   color: hsl(var(--on-art));
   background: hsl(var(--flat-pitch));
 }
-.lp-btn[data-tone='pitch']:hover {
-  background: hsl(var(--flat-pitch-deep));
+@media (hover: hover) and (pointer: fine) {
+  .lp-btn[data-tone='pitch']:hover {
+    background: hsl(var(--flat-pitch-deep));
+  }
 }
 /* The ring stands inside, where its colour is sure to be seen: what is around differs from section to section. */
 .landing-page :is(.lp-btn, .lp-go, .lp-lang a, .lp-head nav a, .lp-part > summary):focus-visible {

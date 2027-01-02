@@ -58,7 +58,8 @@ export type WelcomeProps = {
   /** Where "Later" leads. */
   later: string
   answers: Omit<Draft, 'placed'>
-  area: string | null
+  /** Chosen on the landing. */
+  area: AreaView | null
   city: CityId | null
   sports: Option<string>[]
   levels: Option<LevelId>[]
@@ -111,7 +112,7 @@ export function Welcome(props: WelcomeProps) {
     if (before) setDraft(before)
     else {
       // The area said on the landing, once: later changes on this page count more.
-      const area = areas.find((a) => a.id === props.area)
+      const { area } = props
       if (area) pickArea({ ...area, name: area.label })
     }
     kept.current = true

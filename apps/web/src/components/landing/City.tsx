@@ -6,7 +6,7 @@ import { COURTS, WIDE_ONLY, type CourtId } from '@/lib/courts'
 import { ballPicture, CITY, cityPicture, type Form } from './art'
 import { both, Plate } from './Scene'
 import { useChange, useEffects } from './use-effects'
-import type { Link } from './use-finder'
+import { plain, type Link } from './use-finder'
 import { areaOf, fill, type AreaView, type Copy, type GameView } from './view'
 
 /*
@@ -138,6 +138,8 @@ export type CityWords = PinWords &
     | 'seeAll'
     | 'none'
     | 'noneYet'
+    | 'noneHere'
+    | 'nearest'
     | 'lookedTo'
     | 'failed'
     | 'failedBody'
@@ -166,6 +168,10 @@ export function CitySection(props: {
   /** How far the games were looked at, in words, when it was cut. */
   lookedTo: string | null
   failed: boolean
+  /** The chosen area has no game at all, and the nearest one that has. */
+  noneHere: boolean
+  nearest: AreaView | null
+  onArea: (area: AreaView) => void
   /** The level the address asks for, in words. */
   level: string | null
   areas: readonly AreaView[]
@@ -198,7 +204,15 @@ export function CitySection(props: {
   const noun = games.length === 1 && whole ? ui.gamesOne : ui.gamesMany
   const none = games.length === 0
   // A number is never 0: words say it.
-  const words = failed ? ui.failed : none ? (props.empty ? ui.none : ui.noneYet) : null
+  const words = failed
+    ? ui.failed
+    : none
+      ? props.noneHere
+        ? ui.noneHere
+        : props.empty
+          ? ui.none
+          : ui.noneYet
+      : null
   const state = failed ? 'failed' : none ? 'none' : 'some'
   const unlit = games.length - lit.size
 
@@ -221,7 +235,11 @@ export function CitySection(props: {
       />
       <div className="lp-veil" aria-hidden />
       <div className="lp-say">
-        <h2 id="city-title" tabIndex={-1} data-words={(words && !props.empty) || undefined}>
+        <h2
+          id="city-title"
+          tabIndex={-1}
+          data-words={(words && (props.noneHere || !props.empty)) || undefined}
+        >
           {words ?? (
             <>
               <b data-count>{count}</b> {noun} <br />
@@ -257,6 +275,22 @@ export function CitySection(props: {
           <a className="lp-btn" href={props.createHref}>
             {ui.create}
           </a>
+        )}
+        {!failed && none && props.nearest && (
+          <p>
+            {ui.nearest}{' '}
+            <a
+              {...link({ area: props.nearest.id, city: props.nearest.city }, false)}
+              onClick={(e) => {
+                if (!plain(e)) return
+                e.preventDefault()
+                props.onArea(props.nearest!)
+              }}
+              className="lp-link"
+            >
+              {props.nearest.label}
+            </a>
+          </p>
         )}
         {!failed && !none && (unlit > 0 || !whole || lit.has(WIDE_ONLY)) && (
           <a

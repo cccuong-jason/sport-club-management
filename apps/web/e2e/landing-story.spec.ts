@@ -73,8 +73,6 @@ test('the shirt leaves its hook, waits by the game and makes the team complete',
   const shirt = page.locator('.lp-waiting')
   await expect(shirt).toBeAttached()
   await expect(shirt).toHaveCSS('opacity', '0')
-  const clock = page.locator('.lp-clock')
-  await expect(clock).toHaveText('18:00')
   await scrollInto(page, '#city')
   await expect(shirt).toHaveCSS('opacity', '1')
   await expect(page.locator('.lp-room')).toHaveAttribute('data-away')
@@ -97,7 +95,6 @@ test('the shirt leaves its hook, waits by the game and makes the team complete',
   )
   await expect(shirt).toHaveCSS('opacity', '0')
   await expect(team.locator('.lp-squad [data-who=m]')).toHaveCSS('opacity', '1')
-  await expect(clock).not.toHaveText('18:00')
 })
 
 test('no section ends in a straight line, and the two held ones stand still below the next', async ({
@@ -415,7 +412,6 @@ test('without motion, and without code, everything stands open and can be read',
         .locator('.lp-waiting')
         .evaluateAll((all) => all.filter((el) => getComputedStyle(el).opacity !== '0').length),
     ).toBe(0)
-    await expect(p.locator('.lp-clock')).toBeHidden()
     // The wall is full and at rest, so there is nothing to stop.
     for (const stop of await p.locator('.lp-stop').all()) await expect(stop).toBeHidden()
     const rest = await places(p, '.lp-column, .lp-band')
@@ -479,7 +475,18 @@ async function toHandoff(page: Page, path = '/vi') {
 const ink = (page: Page) =>
   page.locator('.lp-handoff > canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL('image/png'))
 
-test('five jobs go over, then the sports are played, until the button stops them', async ({
+/** Scrolls to where `part` of the boxes' way is done; the rest of the way belongs to the sports. */
+const carry = (page: Page, part: number) =>
+  page.evaluate((part) => {
+    const el = document.querySelector<HTMLElement>('#handoff')!
+    const way = el.offsetHeight - el.querySelector<HTMLElement>('.lp-reel')!.offsetHeight
+    scrollTo({
+      top: el.getBoundingClientRect().top + scrollY + way * 0.8 * part,
+      behavior: 'instant',
+    })
+  }, part)
+
+test('the scroll carries the five jobs over and back, then the sports are played, until the button stops them', async ({
   page,
 }) => {
   const strips: string[] = []
@@ -495,6 +502,30 @@ test('five jobs go over, then the sports are played, until the button stops them
   const then = page.locator('.lp-then')
   await expect(title).toHaveCSS('opacity', '1')
   await expect(then).toHaveCSS('opacity', '0')
+  // No time moves a box.
+  await after(1)
+  const first = await ink(page)
+  await after(3)
+  expect(await ink(page)).toBe(first)
+  const done = async (part: number) => {
+    await carry(page, part)
+    await after(1)
+    await expect(page.locator('.lp-reel')).toBeInViewport({ ratio: 0.9 })
+    return Number(await handoff(page).getAttribute('data-done'))
+  }
+  const there = []
+  for (const part of [0, 0.3, 0.5, 0.7, 0.85, 0.99]) there.push(await done(part))
+  expect(there[0]).toBe(0)
+  expect(there.at(-1)).toBe(5)
+  expect(there).toEqual([...there].sort())
+  expect(new Set(there).size).toBeGreaterThanOrEqual(5)
+  // The same way back.
+  expect(await done(0.5)).toBe(there[2])
+  expect(await done(0)).toBe(0)
+  const stop = handoff(page).getByRole('button', { name: msg('vi', 'Landing.handoff.stop') })
+  await expect(stop).toBeHidden()
+
+  await carry(page, 1.1)
   await expect(async () => {
     await after(2)
     await expect(handoff(page)).toHaveAttribute('data-scene', 'play', { timeout: 200 })
@@ -503,7 +534,6 @@ test('five jobs go over, then the sports are played, until the button stops them
   await expect(then).toHaveCSS('opacity', '1')
   await expect.poll(() => new Set(strips).size).toBe(10)
 
-  const stop = handoff(page).getByRole('button', { name: msg('vi', 'Landing.handoff.stop') })
   const box = (await stop.boundingBox())!
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
   await stop.focus()
@@ -515,6 +545,9 @@ test('five jobs go over, then the sports are played, until the button stops them
   await page.keyboard.press('Enter')
   await after(1)
   expect(await ink(page)).not.toBe(at)
+  // Back up while a sport is played: the boxes are there again.
+  expect(await done(0.5)).toBe(there[2])
+  await expect(handoff(page)).toHaveAttribute('data-scene', 'jobs')
   // Out of view it stands still too.
   await scrollInto(page, '.lp-foot')
   await after(0.5)
@@ -651,42 +684,95 @@ test('an answer opens and closes smoothly, turns round on the way, and the brows
   ).toBe('hidden')
 })
 
-test('the way back to the top comes after the first screen and never stands on anything to press', async ({
+test('the name on the card stands clear of the strengths under it', async ({ page }) => {
+  await page.goto('/vi')
+  await scrollInto(page, '.lp-pc')
+  const gap = await page.evaluate(() => {
+    const at = (css: string) => document.querySelector(css)!.getBoundingClientRect()
+    return at('.lp-pc ol').top - at('.lp-pc b').bottom
+  })
+  expect(gap).toBeGreaterThanOrEqual(0)
+})
+
+test('the way back to the top stays in its corner, and nothing that rests there is under it', async ({
   page,
 }) => {
   await page.goto('/vi')
   const top = page.getByRole('link', { name: msg('vi', 'Landing.toTop') })
   await expect(top).toBeHidden()
-  await scrollInto(page, '#features')
-  await expect(top).toBeVisible()
-  const box = (await top.boundingBox())!
-  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48)
-  /** Something else to press under it, where it must not be: a pause, the footer's links, the search. */
-  const over = () =>
-    page.evaluate(() => {
-      const el = document.querySelector('.lp-top')!
-      if (!el.hasAttribute('data-shown')) return []
-      const a = el.getBoundingClientRect()
-      return [...document.querySelectorAll('.lp-stop, .lp-foot a, .lp-foot button, .lp-bar')]
-        .filter((other) => {
-          const b = other.getBoundingClientRect()
-          return (
-            b.width > 1 &&
-            Math.min(a.right, b.right) > Math.max(a.left, b.left) &&
-            Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top)
-          )
-        })
-        .map((other) => other.className || other.textContent)
-    })
-  for (const css of ['#showcase', '#handoff', '.lp-last', '.lp-foot'])
-    for (const part of [0, 0.5, 1]) {
+  const places = new Set<string>()
+  for (const css of ['#city', '#features', '#showcase', '#handoff', '#faq', '.lp-last', '.lp-foot'])
+    for (const part of [0.5, 1]) {
       await scrollInto(page, css, part)
-      await page.waitForTimeout(80)
-      expect(await over(), `${css} ${part}`).toEqual([])
+      await expect(top).toBeVisible()
+      const box = (await top.boundingBox())!
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(52)
+      places.add(`${Math.round(box.x)} ${Math.round(box.y)}`)
+      const under = await page.evaluate(() => {
+        const a = document.querySelector('.lp-top')!.getBoundingClientRect()
+        // At the end of the page nothing can be scrolled free any more; a pause button stands still with its section.
+        const all = document.querySelectorAll(
+          scrollY + innerHeight > document.documentElement.scrollHeight - 2
+            ? '.lp-foot :is(a, button), .lp-stop'
+            : '.lp-stop',
+        )
+        return [...all]
+          .filter((other) => {
+            const b = other.getBoundingClientRect()
+            return (
+              b.width > 1 &&
+              Math.min(a.right, b.right) > Math.max(a.left, b.left) &&
+              Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top)
+            )
+          })
+          .map((other) => other.className || other.textContent)
+      })
+      expect(under, `${css} ${part}`).toEqual([])
     }
-  await scrollInto(page, '#features')
+  expect([...places]).toHaveLength(1)
   await top.click()
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   await expect(page.locator('#landing-title')).toBeFocused()
   await expect(top).toBeHidden()
+})
+
+test('the ball that rolls to the questions never touches their title', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  for (const width of page.viewportSize()!.width > 900 ? [1024, 1280, 1440, 1920] : [360, 390])
+    for (const locale of ['vi', 'en']) {
+      const context = await browser.newContext({ baseURL, viewport: { width, height: 800 } })
+      const p = await context.newPage()
+      await p.goto(`/${locale}`)
+      const gap = await p.evaluate(async () => {
+        const title = document.querySelector('.lp-questions h2')!
+        const ball = document.querySelector('.lp-seam[data-ball=basketball] > img')!
+        const words = document.createRange()
+        words.selectNodeContents(title)
+        const frame = () =>
+          new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        const from = title.getBoundingClientRect().top + scrollY - innerHeight - 300
+        let least = Infinity
+        for (let y = 0; y < innerHeight + 700; y += 40) {
+          scrollTo({ top: from + y, behavior: 'instant' })
+          await frame()
+          // The box of a turning picture is larger than the ball in it.
+          const box = ball.getBoundingClientRect()
+          const r = (ball as HTMLElement).offsetWidth / 2
+          const [x, z] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2]
+          for (const line of words.getClientRects()) {
+            const near = Math.hypot(
+              x - Math.min(line.right, Math.max(line.left, x)),
+              z - Math.min(line.bottom, Math.max(line.top, z)),
+            )
+            least = Math.min(least, near - r)
+          }
+        }
+        return least
+      })
+      expect(gap, `${locale} ${width}`).toBeGreaterThan(0)
+      await context.close()
+    }
 })

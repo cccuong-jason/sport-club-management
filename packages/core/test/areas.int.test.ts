@@ -15,6 +15,7 @@ import {
   areasByCode,
   getAreaOutline,
   listAreas,
+  listUnitNames,
   mapAreasVersion,
   pointsInArea,
   replaceMapAreas,
@@ -117,6 +118,13 @@ describe('areas', () => {
     for (const code of ['', '7', '790', "79' or 1=1", '../79', '2700000']) {
       await expect(getAreaOutline(t.db, code)).rejects.toMatchObject({ code: 'validation_failed' })
     }
+    expect(await listUnitNames(t.db)).toContainEqual({
+      code: units[0]!.code,
+      kind: units[0]!.kind,
+      provinceId: 'ho-chi-minh-city',
+      name: units[0]!.name,
+    })
+    expect((await listUnitNames(t.db)).some((a) => a.kind === 'province')).toBe(false)
     expect([...(await areasByCode(t.db, ['27000', '99999', 'x'])).keys()]).toEqual(['27000'])
   })
 

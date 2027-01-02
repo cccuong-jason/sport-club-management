@@ -112,8 +112,13 @@
   opacity: 1;
   transform: translate(var(--lean-x), var(--lean-y)) scale(var(--grow, 1));
 }
-.lp-panel:is(:hover, :focus-visible) {
+.lp-panel:focus-visible {
   --grow: 1.1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-panel:hover {
+    --grow: 1.1;
+  }
 }
 .landing-page .lp-panel:focus-visible {
   outline-color: hsl(var(--flat-ink));

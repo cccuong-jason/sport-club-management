@@ -19,6 +19,8 @@
 - **A way back to the top** after the first screen: 48 px, a ball under an arrow. The pause buttons stand beside its column or on the other side, and the footer
   pushes it up, so it never covers what can be pressed there. Focus goes to the headline.
 - **The language switch's mark stretches** towards the other language while that is pressed and draws together on the next page. CSS only.
+- **Colours and movements of `:hover` only for a mouse** (`hover: hover` and `pointer: fine`): a finger leaves the hover behind, and a day looked
+  chosen that was not.
 
 ## Consequences
 

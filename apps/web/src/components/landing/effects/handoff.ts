@@ -1,22 +1,33 @@
-import { FINDER_SPORTS, type FinderSport } from '@/lib/finder'
 import { ballPicture } from '../art'
 import { stripFile, type StripId } from './handoff-art'
 import {
   COLOURS,
+  DONE,
   drawHandoff,
+  EACH,
+  FIRST,
   momentOf,
+  PLAY,
+  sportAt,
   SPORTS,
   STILL,
   turnStarts,
+  WIPE,
   type Palette,
   type Scene,
 } from './handoff-scene'
-import { whileSeen } from './stage'
+import { SCENES } from './scroll'
+import { clamp, whileSeen } from './stage'
 
 /*
- * The clock of "handoff" (ADR 0084): what is drawn is in handoff-scene.ts. It starts when a third of the section is seen,
- * stands still out of view, in a hidden tab and when it is stopped, and waits for a strip that has not come yet.
+ * The time of "handoff" (ADR 0084): what is drawn is in handoff-scene.ts. The section is held, and the scroll carries the
+ * five boxes over, there and back. When all are across, a clock plays the sports: it stands still out of view, in a
+ * hidden tab and when it is stopped, and waits for a strip that has not come yet. Where a window is too low for a held
+ * section, the clock moves the boxes as well.
  */
+
+/** The share of the way that carries the boxes; on the rest of it the sports are played. */
+const CARRY = 0.8
 
 /** The sports' pictures are asked for when the first box has moved. */
 const SPORTS_FROM = 2.75
@@ -44,6 +55,7 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
   const lead = section.querySelector<HTMLElement>('.lp-lead')!
   const then = section.querySelector<HTMLElement>('.lp-then')!
   const button = section.querySelector<HTMLButtonElement>('.lp-stop')!
+  const reel = section.querySelector<HTMLElement>('.lp-reel')!
   const canvas = document.createElement('canvas')
   const c = canvas.getContext('2d')
   if (!c) return { stop() {} }
@@ -52,8 +64,7 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
   const { signal } = end
 
   const texts = (of: string) => [...section.querySelectorAll(of)].map((el) => el.textContent ?? '')
-  const { tally, all, sports } = section.dataset as Record<string, string>
-  const names = sports!.split('|')
+  const { tally, all } = section.dataset as Record<string, string>
   const scene: Scene = {
     c,
     W: 0,
@@ -62,6 +73,8 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
     lead: { right: 0, bottom: 0 },
     text: 1,
     calm,
+    first: 0,
+    way: 1,
     font: getComputedStyle(title).fontFamily,
     colours: paletteOf(section),
     words: {
@@ -69,10 +82,6 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
       results: texts('.lp-pairs span'),
       tally: tally!,
       all: all!,
-      sports: Object.fromEntries(FINDER_SPORTS.map((id, i) => [id, names[i]!])) as Record<
-        FinderSport,
-        string
-      >,
     },
     strips: {},
     balls: {},
@@ -85,14 +94,15 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
     if (!live) return
     c.setTransform(scale, 0, 0, scale, 0, 0)
     drawHandoff(scene, t)
-    const { turn, light } = momentOf(t)
+    const { done, turn, light } = momentOf(t, scene.first)
     section.dataset.scene = turn < 0 ? 'jobs' : 'play'
+    section.dataset.done = String(done)
     section.dataset.words = light ? 'light' : 'dark'
   }
   const measure = () => {
-    scene.W = section.clientWidth
-    scene.H = section.clientHeight
-    const box = section.getBoundingClientRect()
+    scene.W = reel.clientWidth
+    scene.H = reel.clientHeight
+    const box = reel.getBoundingClientRect()
     const words = document.createRange()
     const ends = (...all: HTMLElement[]) => {
       const lines = all.map((el) => {
@@ -125,8 +135,10 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
       for (const { id } of SPORTS) {
         await Promise.all([
           strip(id),
-          // It stands beside the name; table tennis' is its bat, and its ball a dot.
-          picture(ballPicture(id)).then((p) => (scene.balls[id] = p)),
+          // Table tennis' is its bat; its ball is a dot.
+          id === 'table_tennis'
+            ? null
+            : picture(ballPicture(id)).then((p) => (scene.balls[id] = p)),
         ])
         if (signal.aborted) return
         ready++
@@ -139,19 +151,44 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
   /* ---- time ---- */
   let started = false
   let stopped = false
-  const clock = whileSeen(
-    section,
+  const held = matchMedia(SCENES)
+  /** The next moment while the scroll carries the boxes; null: they are across and the clock goes on. */
+  const carried = (dt: number) => {
+    const box = section.getBoundingClientRect()
+    const way = clamp(-box.top / Math.max(1, box.height - reel.offsetHeight), 0, 1)
+    scene.way = way
+    const to = FIRST - 0.05 + clamp(way / CARRY, 0, 1) * (DONE - FIRST + 0.05)
+    if (to >= DONE && t >= DONE) return null
+    if (t > PLAY) {
+      // Back up: the court that is there goes as the first one came.
+      const { turn } = momentOf(t, scene.first)
+      scene.first = sportAt(turn, scene.first)
+      t = Math.min(t - turn * EACH, PLAY + WIPE)
+    }
+    if (t > DONE) return Math.max(DONE, t - dt * 3)
+    const next = t + (to - t) * (1 - Math.exp(-dt * 18))
+    return Math.abs(to - next) < 0.004 ? to : next
+  }
+  let drawn = ''
+  whileSeen(
+    reel,
     signal,
     calm
       ? null
       : (_, dt) => {
-          if (!live || !started || stopped) return
+          if (!live || !started) return
           if (!asked && t > SPORTS_FROM) void askSports()
           // The next court waits for its player.
-          const turn = momentOf(t).turn
-          const next = turnStarts(turn + 1)
-          const limit = turn + 1 < SPORTS.length && turn + 1 >= ready ? next - 0.001 : Infinity
-          t = Math.min(limit, t + dt)
+          const { turn } = momentOf(t, scene.first)
+          const waits = sportAt(turn + 1, scene.first) >= ready
+          const limit = waits ? turnStarts(turn + 1) - 0.001 : Infinity
+          const moved = held.matches ? carried(dt) : null
+          // Stopped, what the scroll does still goes on.
+          if (moved === null && stopped && (turn >= 0 || !held.matches)) return
+          t = moved ?? Math.min(limit, t + dt)
+          const now = `${t} ${scene.way}`
+          if (now === drawn) return
+          drawn = now
           paint()
         },
     () => (started = true),
@@ -161,7 +198,6 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
     () => {
       stopped = !stopped
       button.setAttribute('aria-pressed', String(stopped))
-      clock.hold(stopped)
     },
     { signal },
   )
@@ -174,11 +210,11 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
   ])
     .then(() => {
       if (signal.aborted) return
-      section.prepend(canvas)
+      reel.prepend(canvas)
       section.dataset.live = calm ? 'still' : 'moving'
       live = true
       button.hidden = calm
-      sizes.observe(section)
+      sizes.observe(reel)
       measure()
     })
     .catch(() => {})
@@ -192,6 +228,7 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
       delete section.dataset.live
       delete section.dataset.scene
       delete section.dataset.words
+      delete section.dataset.done
     },
   }
 }

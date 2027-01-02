@@ -242,25 +242,27 @@
   height: 100%;
   object-fit: contain;
 }
-.lp-part > summary:hover > .lp-pic {
-  transform: rotate(-6deg) scale(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .lp-part > summary:hover > .lp-pic {
+    transform: rotate(-6deg) scale(1.08);
+  }
 }
 /* Three balls for every sport, as a heap. */
 .lp-pic > img:not(:only-child) {
   position: absolute;
-  width: 56%;
-  height: 56%;
+  width: 54%;
+  height: 54%;
 }
 .lp-pic > img:nth-child(1):not(:only-child) {
   top: 0;
-  left: 22%;
+  left: 23%;
 }
 .lp-pic > img:nth-child(2) {
   bottom: 2%;
-  left: -4%;
+  left: 0;
 }
 .lp-pic > img:nth-child(3) {
-  right: -4%;
+  right: 0;
   bottom: 2%;
 }
 .level-picture {
@@ -281,13 +283,19 @@
 .lp-bar .force-sun {
   fill: hsl(var(--flat-sun-deep));
 }
-.lp-part > summary:hover,
 .lp-part[open] > summary {
   background: hsl(var(--flat-sun));
 }
-.lp-part > summary:hover > small,
 .lp-part[open] > summary > small {
   color: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-part > summary:hover {
+    background: hsl(var(--flat-sun));
+  }
+  .lp-part > summary:hover > small {
+    color: inherit;
+  }
 }
 .lp-go {
   position: relative;
@@ -302,8 +310,10 @@
   border-radius: var(--flat-corner);
   transition: background 0.15s;
 }
-.lp-go:hover {
-  background: hsl(var(--flat-main-deep));
+@media (hover: hover) and (pointer: fine) {
+  .lp-go:hover {
+    background: hsl(var(--flat-main-deep));
+  }
 }
 
 .lp-pop {
@@ -339,10 +349,14 @@
   text-align: center;
   border-radius: var(--flat-corner);
 }
-.lp-pop :is(a, button):hover,
 .lp-pop [aria-current],
 .lp-pop [aria-pressed='true'] {
   background: hsl(var(--flat-sun));
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-pop :is(a, button):hover {
+    background: hsl(var(--flat-sun));
+  }
 }
 .landing-page .lp-pop :is(a, button):focus-visible {
   outline-color: hsl(var(--flat-ink));
@@ -354,8 +368,10 @@
   margin-bottom: 0.25rem;
   transition: transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
 }
-.lp-pop a:hover > :is(img, svg) {
-  transform: translateY(-10px) rotate(24deg) scale(1.22);
+@media (hover: hover) and (pointer: fine) {
+  .lp-pop a:hover > :is(img, svg) {
+    transform: translateY(-10px) rotate(24deg) scale(1.22);
+  }
 }
 .lp-part[data-part='day'] .lp-pop > a {
   min-width: 5rem;
@@ -375,15 +391,20 @@
   line-height: 1.1;
 }
 /* A day without a game yet can still be asked for. */
-.lp-pop [data-free]:not([aria-current], :hover) {
+.lp-pop [data-free]:not([aria-current]) {
   color: hsl(var(--flat-slate));
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-pop [data-free]:not([aria-current]):hover {
+    color: inherit;
+  }
 }
 .lp-part[data-part='area'] .lp-pop {
   display: grid;
   width: min(100%, 54rem);
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
 }
-.lp-part[data-part='area'] .lp-pop > :is(p, .lp-cities) {
+.lp-part[data-part='area'] .lp-pop > :is(p, button, .lp-areas) {
   grid-column: 1 / -1;
 }
 .lp-part[data-part='area'] .lp-pop > p:empty {
@@ -392,27 +413,9 @@
 .lp-part[data-part='area'] .lp-pop > p {
   padding: 0.25rem 0.875rem;
 }
-.lp-part[data-part='area'] .lp-pop > p > a {
-  display: inline-grid;
-  min-height: 2.75rem;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.lp-part[data-part='area'] .lp-pop > :not(.lp-cities) {
+.lp-part[data-part='area'] .lp-pop > :not(.lp-areas) {
   min-height: 2.75rem;
 }
-.lp-cities {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-}
-.lp-cities > a {
-  min-height: 3rem;
-  font-family: var(--font-display), var(--font-body), sans-serif;
-  font-size: 1.25rem;
-  font-weight: 800;
-}
-
 /* ---- narrow: the bar becomes a panel -------------------------------------------------------------------- */
 
 @media (max-width: 56.25em) {
@@ -431,7 +434,7 @@
   }
   .lp-part > summary {
     min-height: 3.25rem;
-    padding: 0.25rem 0.25rem 0.25rem 3.25rem;
+    padding: 0.25rem 0.25rem 0.25rem 3.5rem;
   }
   .lp-pic {
     top: calc(50% - 1.25rem);
@@ -480,10 +483,6 @@
     width: 3.25rem;
     height: 3.25rem;
   }
-  .lp-cities > a {
-    padding-inline: 0.75rem;
-    font-size: 1.125rem;
-  }
 }
 /* Large text on a wide screen: more of the plain wall stays behind it. */
 @media (max-width: 46em) and (min-aspect-ratio: 1.0001) {
@@ -513,12 +512,13 @@
 /* The longest name of a city has to fit in half of the bar. */
 @media (max-width: 27em) {
   .lp-part > summary {
-    padding: 0.25rem 0 0.25rem 2.75rem;
+    padding: 0.25rem 0 0.25rem 3rem;
   }
   .lp-pic {
+    top: calc(50% - 1.0625rem);
     left: 0.25rem;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.125rem;
+    height: 2.125rem;
   }
   .lp-part > summary > strong {
     font-size: 1rem;
@@ -576,6 +576,30 @@
 @media (max-width: 37.5em) and (max-aspect-ratio: 1) {
   .lp-room .lp-stage {
     --full: calc(1.25 * max(100cqw, 100cqh * var(--pw) / var(--ph)));
+  }
+}
+/* The lead has its room over the shirts only on a high screen. */
+@media (max-width: 56.25em) and (max-aspect-ratio: 1) and (min-height: 50em) {
+  .lp-room .lp-stage {
+    /* The rail hangs under the lead. */
+    --full: calc(1.16 * max(100cqw, 100cqh * var(--pw) / var(--ph)));
+  }
+  /* The wood is in the shade where the words are. */
+  .lp-room .lp-scene::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: linear-gradient(
+      hsl(var(--flat-shade) / 0.5) 18.5rem,
+      hsl(var(--flat-shade) / 0) 23rem
+    );
+    pointer-events: none;
+  }
+  .lp-room .lp-say > p {
+    display: block;
+    max-width: 34ch;
+    margin-top: 0.625rem;
+    font-size: 1.0625rem;
   }
 }
 @media (min-width: 37.5em) and (max-width: 56.25em) and (max-aspect-ratio: 1) {

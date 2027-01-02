@@ -92,8 +92,10 @@
   color: hsl(var(--on-art));
   background: hsl(var(--main));
 }
-.lp-btn[data-tone='main']:hover {
-  background: hsl(var(--flat-main-deep));
+@media (hover: hover) and (pointer: fine) {
+  .lp-btn[data-tone='main']:hover {
+    background: hsl(var(--flat-main-deep));
+  }
 }
 .landing-page .lp-btn[data-tone='main']:focus-visible {
   outline-color: hsl(var(--on-art));

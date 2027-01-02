@@ -306,6 +306,10 @@
     bottom: 0;
     pointer-events: auto;
   }
+  /* The corner below the last one belongs to the way back to the top. */
+  li:last-child .lp-more > .lp-btn {
+    bottom: 3.75rem;
+  }
   .lp-phone {
     top: 8rem;
     right: auto;

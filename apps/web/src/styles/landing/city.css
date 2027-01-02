@@ -280,7 +280,19 @@
     width: 100%;
     min-height: 262px;
     padding: calc(3rem + var(--edge)) 1rem 1.75rem;
+  }
+  /* The colour behind them is painted over the picture too. */
+  .lp-city .lp-say::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 calc(-0.6 * var(--edge));
+    content: '';
     background: hsl(var(--flat-pitch));
+    mask:
+      url('/landing/brush-edge.v1.webp') 30% 0 / auto var(--edge) repeat-x,
+      linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink))) 0 calc(var(--edge) - 1px) / 100%
+        100% no-repeat;
+    transform: scaleY(-1);
   }
   .lp-city h2 {
     font-size: min(3.375rem, 13.8vw);

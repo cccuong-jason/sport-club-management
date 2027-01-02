@@ -28,8 +28,8 @@
 .lp-edge[data-to='last'] {
   --next: var(--flat-night);
 }
-/* These two edges belong to the sections. */
-.lp-edge:is([data-to='gallery'], [data-to='showcase'])::before {
+/* This edge belongs to the section. */
+.lp-edge[data-to='gallery']::before {
   content: none;
 }
 
@@ -44,6 +44,11 @@
     linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink))) 0 calc(var(--edge) - 1px) / 100%
       100% no-repeat;
 }
+/* Things stand close behind this edge: no loose strokes before them. */
+.lp-showcase {
+  mask-image:
+    url('/landing/brush-clean.v1.webp'), linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink)));
+}
 /* The room is as much longer as the city covers, and its floor goes on: the same picture, turned over. */
 .lp-room .lp-scene {
   bottom: var(--edge);
@@ -52,30 +57,6 @@
   position: absolute;
   top: calc(100% - 1px);
   transform: scaleY(-1);
-}
-
-/* The court of the sand goes on over the green. */
-.lp-edge > svg {
-  position: absolute;
-  --wide: min(34vw, 22rem);
-  top: calc(var(--wide) / -2);
-  right: 5vw;
-  width: var(--wide);
-  height: var(--wide);
-  fill: none;
-  stroke: hsl(var(--flat-cream));
-  stroke-width: 16;
-}
-
-/* A phone of the wall, already in the gallery. */
-.lp-edge > .lp-first {
-  position: absolute;
-  top: -15vw;
-  right: 20vw;
-  width: max(8.5rem, 16.6vw);
-  height: auto;
-  border-radius: 1.5rem;
-  transform: rotate(11deg);
 }
 
 /* Dusk falls on the grass. */
@@ -113,14 +94,6 @@
   }
 }
 
-@media (max-width: 56.25em) {
-  /* Above the title, which has the whole width here. */
-  .lp-edge > .lp-first {
-    top: -16rem;
-    right: 6vw;
-  }
-}
-
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .lp-dusk {
@@ -133,13 +106,8 @@
       animation-range: exit 0% exit 100%;
       animation-timeline: view();
     }
-    .lp-edge > .lp-first {
-      --way: 9vw;
-      animation: lp-drift linear both;
-      animation-timeline: view();
-    }
     .lp-seam[data-ball='basketball'] > img {
-      animation: lp-roll-in ease-out both;
+      animation: var(--roll-in, lp-roll-in) linear both;
       animation-range: entry 0% cover 45%;
       animation-timeline: view();
     }
@@ -155,10 +123,21 @@
     opacity: 1;
   }
 }
-/* Out of the scene before, to its place beside the questions. */
+/* Out of the scene before, down behind the answers, and along the floor to its place: never through the title. */
 @keyframes lp-roll-in {
   from {
-    translate: var(--from, 14vw) -26vw;
+    translate: 46vw -26vw;
+    rotate: 420deg;
+  }
+  50% {
+    translate: 42vw 0;
+    rotate: 300deg;
+  }
+}
+/* On a phone its place is beside the title. */
+@keyframes lp-drop-in {
+  from {
+    translate: 0 -26vw;
     rotate: 200deg;
   }
 }

@@ -2,6 +2,7 @@
 export {
   AREAS_ACTOR,
   areasByCode,
+  listUnitNames,
   getAreaOutline,
   listAreas,
   mapAreasVersion,

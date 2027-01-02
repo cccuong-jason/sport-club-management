@@ -241,6 +241,21 @@ describe('which games suit', () => {
     expect(f.fit[0]!.yes).toEqual([{ is: 'near', km: 0 }])
   })
 
+  test('a ward or a province by its code is what lies inside it, however near the next one is', () => {
+    const at = { lat: 10.8, lng: 106.68 }
+    const inside = game('in', { at, ward: '27058', province: '79' })
+    const beside = game('out', { at, ward: '27061', province: '79' })
+    const answer = (id: string) =>
+      findGames([inside, beside], null, {
+        ...where({ area: id }),
+        areas: [{ id, city: 'ho-chi-minh-city', ...at }],
+      }).fit.map((j) => j.game.id)
+    expect(answer('27058')).toEqual(['in'])
+    expect(answer('79')).toEqual(['in', 'out'])
+    expect(answer('01')).toEqual([])
+    expect(parseChoices({ area: '27058' }, DAYS, AREAS).area).toBe('27058')
+    expect(parseChoices({ area: '270' }, DAYS, AREAS).area).toBeNull()
+  })
   test('another city is another answer, and none is none', () => {
     expect(find([game('a', { city: 'ha-noi' })], {}).best).toBeNull()
     expect(find([], { sport: 'tennis' })).toEqual({ fit: [], near: [], best: null })
