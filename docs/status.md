@@ -205,6 +205,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Hoang Sa and Truong Sa on every map** (`cccuong-jason/map-islands`, ADR 0097): no foreign name and no line of the base map on the two archipelagos,
+  our own names there in both languages. Waits for the owner's look; the silhouette of Da Nang without Hoang Sa is open.
 - **The owner's review of the running landing** (`cccuong-jason/landing11`, ADR 0090 to 0092, 0094 and 0095, stacked on landing10): new words and a sentence under each
   title that did not explain itself; the search bar asks four questions with pictures and a calendar; the three numbers moved into the first
   screen (ADR 0085); no section ends in a straight line; strengths as things, depth in layers, smooth answers, a way back to the top. The logo stands

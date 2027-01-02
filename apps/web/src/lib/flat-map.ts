@@ -1,7 +1,7 @@
 import type { AreaMark } from '@scm/contract'
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl'
 import type { LatLng, MapBox } from './map-box'
-import { tokenColor } from './map-style'
+import { tokenColor } from './token-color'
 
 /*
  * The plain map of wards (ADR 0077): our own outlines on one colour, without any tiles, so no other

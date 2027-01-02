@@ -10,7 +10,7 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Icon } from '@/components/icons/Icon'
 import {
   flatStyle,
@@ -20,6 +20,7 @@ import {
   type FlatLand,
   type FlatWay,
 } from '@/lib/flat-map'
+import { ARCHIPELAGOS, nameIn } from '@/lib/islands'
 import type { LatLng, MapBox } from '@/lib/map-box'
 
 /*
@@ -61,6 +62,7 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export default function FlatMap(props: FlatMapProps) {
   const { land, ways, markers, view, padding } = props
   const t = useTranslations('WardMap')
+  const locale = useLocale()
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibre | null>(null)
   const colors = useRef<FlatColors | null>(null)
@@ -157,6 +159,23 @@ export default function FlatMap(props: FlatMapProps) {
     const source = mapRef.current?.getSource<GeoJSONSource>('ways')
     if (ready && colors.current) source?.setData(waysData(ways ?? [], colors.current))
   }, [ways, ready])
+
+  // Our outlines lack Hoang Sa (ADR 0067): a name says what no shape can, and stands for both.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    const names = ARCHIPELAGOS.map(({ at, name }) => {
+      const element = document.createElement('div')
+      element.className = 'flat-map-islands'
+      element.textContent = nameIn(name, locale)
+      const marker = new Marker({ element }).setLngLat(at).addTo(map)
+      // Words, not a button named "Map marker".
+      element.removeAttribute('aria-label')
+      element.setAttribute('role', 'presentation')
+      return marker
+    })
+    return () => names.forEach((m) => m.remove())
+  }, [locale])
 
   const room = Object.values(padding).join()
   useEffect(() => {
