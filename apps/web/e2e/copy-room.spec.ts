@@ -25,7 +25,13 @@ const broken = (page: Page) =>
       ...document.querySelectorAll<HTMLElement>(
         '.lp-head :is(a, button), .lp-say :is(h1, h2, p, a), .lp-part summary > :not([aria-hidden]), .lp-go, .lp-part[open] .lp-pop :is(a, button), .lp-card[data-show] > *, .lp-sports h2, .lp-lead, .lp-board :is(p, b, span), .lp-panel > b, .lp-foot p',
       ),
-    ].filter((el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('dialog'))
+    ].filter(
+      (el) =>
+        el.checkVisibility({ visibilityProperty: true }) &&
+        !el.closest('dialog') &&
+        // For a screen reader alone.
+        !(el.offsetWidth === 1 && el.offsetHeight === 1),
+    )
     const boxes = all.map((el) => {
       // Only what is seen: a button may say more to a screen reader.
       const words = document.createRange()

@@ -104,7 +104,7 @@ test('no section ends in a straight line, and the two held ones stand still belo
   // Each section begins with paint of its own, or the one before it ends in the next one's.
   const straight = await page.evaluate(() => {
     const brush = (el: Element, part?: string) =>
-      getComputedStyle(el, part).maskImage.includes('brush-edge')
+      /brush-(edge|clean)/.test(getComputedStyle(el, part).maskImage)
     const parts = [
       ...document.querySelectorAll('.landing section, .lp-edge, .lp-foot'),
     ] as HTMLElement[]
@@ -473,7 +473,7 @@ async function toHandoff(page: Page, path = '/vi') {
   }
 }
 const ink = (page: Page) =>
-  page.locator('.lp-handoff > canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL('image/png'))
+  page.locator('.lp-handoff canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL('image/png'))
 
 /** Scrolls to where `part` of the boxes' way is done; the rest of the way belongs to the sports. */
 const carry = (page: Page, part: number) =>
@@ -582,7 +582,7 @@ test('the five jobs are text: for a screen reader, without motion and without co
       )
     await expect(section.locator('button')).toBeHidden()
   }
-  await expect(page.locator('.lp-handoff > canvas')).toHaveAttribute('aria-hidden', 'true')
+  await expect(page.locator('.lp-handoff canvas')).toHaveAttribute('aria-hidden', 'true')
   await bare.close()
 })
 

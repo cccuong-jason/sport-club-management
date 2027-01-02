@@ -255,6 +255,13 @@ test('an area: a province, then a ward of it; one without a game leads to the ne
   const wards = area.getByRole('listbox', { name: new RegExp(msg('vi', 'Landing.ui.areaWards')) })
   await expect(wards.getByRole('option')).toHaveCount(4)
   await expectNoSeriousA11yViolations(page)
+  // Side by side, each list is a stop for the Tab key and obeys the arrows.
+  if (page.viewportSize()!.width > 900) {
+    await provinces.focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(provinces.locator('[data-active]')).toHaveCount(1)
+    await expect(wards.locator('[data-active]')).toHaveCount(0)
+  }
   await wards.getByRole('option', { name: QUIET.name }).click()
   await expect(page).toHaveURL(/\/vi\?area=27061$/)
   await expect(page.locator('#city-title')).toHaveText(msg('vi', 'Landing.ui.noneHere'))
@@ -452,7 +459,8 @@ test('the bar: one question at a time, by keyboard too, as large as a finger', a
   await summary('area').click()
   await expect(part(page, 'day')).not.toHaveAttribute('open')
   await expect(part(page, 'area')).toHaveAttribute('open')
-  await page.mouse.click(4, 300)
+  // On a phone the areas are a sheet at the lower edge: beside it is the shade above.
+  await page.mouse.click(4, page.viewportSize()!.width < 901 ? 80 : 300)
   await expect(part(page, 'area')).not.toHaveAttribute('open')
   for (const width of [page.viewportSize()!.width, 320]) {
     await page.setViewportSize({ width, height: 740 })

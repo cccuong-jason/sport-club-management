@@ -240,7 +240,26 @@ export default function AreaSheet(props: AreaSheetProps) {
       ? ui.areaFailed
       : ''
   const box = (name: 'found' | 'provinces' | 'wards', title: string, all: readonly Option[]) => (
-    <ul id={`${id}-${name}`} role="listbox" aria-label={title} data-list={name}>
+    <ul
+      id={`${id}-${name}`}
+      role="listbox"
+      aria-label={title}
+      data-list={name}
+      // Side by side each list is a stop of its own, and obeys the same keys.
+      tabIndex={0}
+      aria-activedescendant={
+        name === shown && options[at] ? `${id}-${name}-${options[at].id}` : undefined
+      }
+      onFocus={() => {
+        if (name === shown || name === 'found') return
+        if (name === 'provinces') back()
+        else {
+          setStep(name)
+          setActive(0)
+        }
+      }}
+      onKeyDown={move}
+    >
       {all.map((o, i) => {
         const now = name === shown && i === at
         return (

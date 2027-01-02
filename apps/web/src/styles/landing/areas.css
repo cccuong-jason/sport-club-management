@@ -43,8 +43,9 @@
 .lp-areas > p {
   padding-inline: 1rem;
 }
+/* Empty it takes no room, but stays there: a screen reader only hears a line it already knows. */
 .lp-areas > p:empty {
-  display: none;
+  margin-top: -0.5rem;
 }
 /* The browser's own cross, without its colour. */
 .lp-areas > input::-webkit-search-cancel-button {
@@ -107,8 +108,12 @@
 .lp-areas [role='option'][aria-selected='true'] :is(small, em) {
   color: inherit;
 }
-/* Where the arrows are, when the field has them. */
-.lp-areas > input:focus-visible ~ div [data-active] {
+/* Where the arrows are, when the field or the list has them. */
+.landing-page .lp-areas [role='listbox']:focus-visible {
+  outline: none;
+}
+.lp-areas > input:focus-visible ~ div [data-active],
+.lp-areas [role='listbox']:focus-visible [data-active] {
   outline: 3px solid hsl(var(--flat-ink));
   outline-offset: -3px;
 }
