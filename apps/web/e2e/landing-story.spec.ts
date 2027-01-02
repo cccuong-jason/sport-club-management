@@ -439,7 +439,12 @@ test('the foot leads only to pages that are there', async ({ page }) => {
   const hrefs = await page
     .locator('.lp-foot nav a')
     .evaluateAll((all) => all.map((a) => a.getAttribute('href')!))
-  expect(hrefs).toHaveLength(10)
+  // The last two are the privacy page and the terms (ADR 0096), open as a draft on this server.
+  expect(hrefs).toHaveLength(12)
+  for (const href of ['/vi/privacy', '/vi/terms']) {
+    expect(hrefs).toContain(href)
+    expect((await page.request.get(href)).status(), href).toBe(200)
+  }
   for (const href of hrefs.filter((h) => h.includes('/sign-in'))) {
     const next = new URL(href, page.url()).searchParams.get('redirect_url')!
     const answer = await page.request.get(

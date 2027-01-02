@@ -350,3 +350,28 @@ body:has([data-hero]) .topbar :focus-visible {
     clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
   }
 }
+/* The privacy page and the terms, under the form of a new account and at the end of the account page (ADR 0096). */
+.legal-note {
+  max-width: 25rem;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: center;
+  color: hsl(var(--lead));
+}
+.legal-note a,
+.legal-line a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.legal-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin-top: 1rem;
+}
+.legal-line a {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+}

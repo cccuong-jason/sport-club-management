@@ -1087,7 +1087,7 @@
       "ratings": "Chosen strengths are personal data. The people who choose stay anonymous: the card has a score only once at least 3 people chose, and nobody can choose a weakness.",
       "visibility": "Your card is private. Only you decide whether to share it, and you can hide it again at any time.",
       "rights": "You can download your data or delete your card at any time. When you delete it, the card picture is deleted and the strengths you chose for others remain only as anonymous totals.",
-      "legalBasis": "We process this data with your consent, under the Personal Data Protection Law and Decree 13/2023/ND-CP.",
+      "legalBasis": "We process this data with your consent, under the Personal Data Protection Law and Decree 356/2025/ND-CP.",
       "accept": "I agree, create my card",
       "version": "Terms version {version}",
       "short": {
@@ -3695,6 +3695,295 @@
     "calendar": {
       "lead": "Training and matches of {club} share one calendar with the games you joined, so you can easily see which days are still free.",
       "day": "{when, select, past {{count, plural, =0 {You had no sessions that day.} one {You had one session that day.} other {You had {count} sessions that day.}}} today {{count, plural, =0 {You have no sessions today, so you still have time for a new game.} one {You have one session today.} other {You have {count} sessions today.}}} other {{count, plural, =0 {You have no sessions that day, so you still have time for a new game.} one {You have one session that day.} other {You have {count} sessions that day.}}}}"
+    }
+  },
+  "Legal": {
+    "toc": "Contents",
+    "home": "To the start page",
+    "other": "Other language",
+    "updated": "In force from {date}",
+    "draft": "Draft, not published. What stands in square brackets still has to be filled in.",
+    "links": "Privacy and terms",
+    "signUp": "When you create an account, please read the <terms>Terms of use</terms> and <privacy>Privacy</privacy>.",
+    "open": {
+      "responsible": "[who is responsible]",
+      "contactEmail": "[contact address]",
+      "minimumAge": "[minimum age]",
+      "effectiveFrom": "[date in force]"
+    },
+    "column": {
+      "what": "What it is",
+      "why": "What it is for",
+      "who": "Who can see it",
+      "stay": "How long it stays"
+    },
+    "privacy": {
+      "title": "Privacy",
+      "lead": "This page says which of your data {brand} keeps, what for, who can see it and what you can do.",
+      "sections": {
+        "who": {
+          "title": "Who is responsible",
+          "short": "{responsible} is responsible for {brand}.",
+          "text": {
+            "a": "{brand} is a non-profit sports project. Whoever is responsible decides which data is collected and what it is used for.",
+            "b": "Please send every question or request about personal data to <mail></mail>.",
+            "c": "Personal data is information that says who you are or helps to recognise you, such as a name, an email address or a picture."
+          }
+        },
+        "data": {
+          "title": "The data we keep",
+          "short": "We keep what you need to find games, play with your team and manage your account.",
+          "text": {
+            "a": "Besides the people named in each part, those who run {brand} have access to the database, to keep the site working and to handle your requests."
+          },
+          "rows": {
+            "account": {
+              "name": "Account",
+              "what": "Your email address, name and account number. Your password is kept by Clerk, the sign-in service, and does not pass through our server.",
+              "why": "So that you can sign in and the people you play with know who you are.",
+              "who": "Name: your teammates and the people in the same game. Email: you and the admins of the teams you joined or asked to join.",
+              "stay": "Until you delete your account."
+            },
+            "profile": {
+              "name": "Personal details",
+              "what": "Phone number, date of birth, profile picture and playing position, if you enter them. The picture file is kept exactly as you send it, including details inside the file such as where and when it was taken.",
+              "why": "So that teammates recognise and reach you.",
+              "who": "Phone number: you and the admins of the teams you joined or asked to join. Date of birth: only you. A playing position you saved: your teammates. Picture: your teammates, and anyone who has the address of the file.",
+              "stay": "Phone number, date of birth and position: until you remove them or delete your account. Picture: until you change it or delete your account."
+            },
+            "tastes": {
+              "name": "What suits you",
+              "what": "The sports you play, the level of game you look for and the drawn figure you chose.",
+              "why": "To suggest games that suit you.",
+              "who": "Only you.",
+              "stay": "Until you delete your account."
+            },
+            "games": {
+              "name": "Games and schedule",
+              "what": "Games you create or join, your place, when you left or did not come, and what you owe and have paid for the venue. If you create a game that costs money: the bank account that receives it and the name of its holder.",
+              "why": "To keep places, run the waiting list and know who has paid.",
+              "who": "People who are not signed in see only the host's given name. Signed-in people see the host's full name. People with a place in the game see each other's names. The host also sees who left and who has paid. Bank account: the people who owe money for that game.",
+              "stay": "Finished games are kept. When you delete your account, your name and bank account are removed from them."
+            },
+            "team": {
+              "name": "Teams and clubs",
+              "what": "Your role, whether you are coming, attendance with notes, votes, dues and fines. An admin can add you to a team with your name and email address, even before you have an account.",
+              "why": "So that the team can plan, note attendance and manage its fund.",
+              "who": "Members of the team. Votes are encrypted when stored; teammates see only the result, but the team's admins can see who voted for whom.",
+              "stay": "Until you delete your account. What you paid stays in the team's books, without your name."
+            },
+            "card": {
+              "name": "Player card",
+              "what": "Only if you agree to create a card: the name on it, your province, matches played, no-shows and late cancellations, fair-play reports that were upheld, the strengths others chose for you, and the card picture if you add one. The background of the picture is removed on your own device; where and when it was taken are dropped from the card picture.",
+              "why": "So that others know how you play and whether you keep your word.",
+              "who": "The card is private until you share it. Then anyone with the link can see it. Teammates and the teams you have met see the name on your card. Nobody is told who chose a strength for you.",
+              "stay": "Until you delete your account. Strengths you chose for others remain only as numbers, without your name."
+            },
+            "notices": {
+              "name": "Notifications",
+              "what": "Notifications about your games and teams, and the kinds you have switched off.",
+              "why": "So that you know about a free place, a new time or a cancelled game.",
+              "who": "Only you. A notification to somebody else can hold your name, for example when you join their game.",
+              "stay": "Until you delete your account. What was sent to others stays with them. The log of events behind it is deleted after about 13 months."
+            },
+            "technical": {
+              "name": "Technical data",
+              "what": "Your network (IP) address in a one-way scrambled form, and error logs. An error log can hold part of what you have just sent.",
+              "why": "To stop too many requests and to repair errors.",
+              "who": "Only those who run the site.",
+              "stay": "Scrambled network address: about two days at most. Error logs: limited in size, the oldest part is overwritten."
+            }
+          }
+        },
+        "location": {
+          "title": "Your location",
+          "short": "Your browser shares your location only if you allow it, and we do not store it.",
+          "text": {
+            "a": "The position is rounded to about 100 metres on your own device and lives only in the open page. If you allowed it before, the page reads it again by itself when it needs a distance.",
+            "b": "When you ask for the way to a venue, the rounded position is sent to our server to work out the way once, and is then dropped. It is not stored and not written to a log.",
+            "c": "When you look for games or venues near you, our server receives only a point rounded to about 1 km. On the map of games that point is part of the page's address, so keep it in mind when you send the address to somebody.",
+            "d": "For a meeting point, each person's starting place is rounded to about 1 km, used once for the answer and not stored.",
+            "e": "The map of wards you have played in comes from the matches you played, not from your device's location. Only you can see it.",
+            "f": "The law treats a position taken from location services as sensitive data, which needs more protection. You can switch off location in your browser at any time and choose an area by hand."
+          }
+        },
+        "browser": {
+          "title": "Cookies and browser storage",
+          "short": "Used only to keep you signed in and remember your choices, not for advertising or tracking.",
+          "text": {
+            "a": "A cookie is a small piece of data a website leaves in your browser. You can delete all of it in your browser's settings; you then have to sign in again.",
+            "session": "<b>Clerk's cookies</b> (names beginning with __session, __client or __clerk): keep you signed in.",
+            "club": "<b>active_club_context</b>: remembers the team you are looking at, for 30 days.",
+            "locale": "<b>NEXT_LOCALE</b>: remembers the language until you close the browser.",
+            "theme": "<b>theme</b>: remembers the light or dark look until you delete it.",
+            "area": "<b>scm-area</b>: remembers the area you chose by hand until you delete it. <b>scm-location-asked</b>: remembers that the page has asked about your location.",
+            "tab": "<b>scm-welcome</b> and <b>scm-reset</b>: hold your answers to the first questions, and your email address while you reset a password. Gone when you close the tab.",
+            "offline": "<b>offline-v1</b>: the page that says you are offline, with none of your data."
+          }
+        },
+        "others": {
+          "title": "Who else receives data",
+          "short": "We do not sell data. Some services help the site work, and their servers can be outside Vietnam.",
+          "text": {
+            "own": "The database is on a server we run ourselves. Directions are worked out on that server too.",
+            "clerk": "<b>Clerk</b> handles signing in. It receives your email address, name, password, network address and details of your device.",
+            "clerkTrial": "Signing in runs on Clerk's trial version for now, not yet on the full one. The trial version also sends Clerk technical data on how the sign-in part is used.",
+            "cloudflare": "<b>Cloudflare</b> carries data between you and our server, and keeps the picture files and a backup copy of the database. It sees your network address and keeps technical logs of requests, including the address of the page you open.",
+            "map": "<b>OpenFreeMap</b> sends the map pictures straight to your browser. It sees your network address and the area you are looking at on the map.",
+            "google": "<b>Google</b> receives data only when you sign in with Google or open a link to directions on Google Maps."
+          }
+        },
+        "removal": {
+          "title": "When you delete your account",
+          "short": "Your data is deleted at once. What others still need stays, without your name.",
+          "text": {
+            "a": "You can do it yourself on the page <remove>Delete account</remove>. It tells you beforehand what is deleted and what stays.",
+            "b": "If a game you host is not over yet, or you are the only admin of a team, you have to settle that first.",
+            "c": "What stays without your name: finished games, money paid into a team's fund, strengths you chose for others, and venues you confirmed.",
+            "d": "Notifications already sent to others and the log of events can still hold your name. The log is deleted after about 13 months.",
+            "e": "A backup of the database is made every night in case something breaks. Deleted data remains in older backups for about 4 more weeks on our server and about 37 more days at Cloudflare."
+          }
+        },
+        "rights": {
+          "title": "Your rights",
+          "short": "You can see, correct and delete your data, and stop allowing us to use it.",
+          "text": {
+            "a": "You correct your details on the page <profile>Personal details</profile>, and change your email address and password on the page <account>Account</account>.",
+            "b": "For anything else, write to <mail></mail>: ask how your data is used, get a copy, have it corrected or deleted, withdraw your consent, restrict its use or object to it.",
+            "c": "We answer within 2 working days and tell you the next steps.",
+            "d": "After that, seeing, correcting or copying your data takes at most 10 days, stopping its use 15 days, and deleting it 20 days. If somebody else has to take part, it is 15, 20 and 30 days.",
+            "e": "Something complicated can be extended once, and we will tell you why.",
+            "f": "Withdrawing your consent does not change what was done before. Some parts of the site need the data to work, so you may no longer be able to use them.",
+            "g": "If you are not satisfied with the answer, you have the right to complain to the personal data protection agency of the Ministry of Public Security, or to go to court."
+          }
+        },
+        "children": {
+          "title": "Children",
+          "short": "You have to be at least {age} to create an account. Anyone under 16 needs the consent of a parent or guardian.",
+          "text": {
+            "a": "A guardian is the person the law has given the care of a child and the right to act for them.",
+            "b": "Parents or guardians should read this page together with their child. They can use every right above on the child's behalf.",
+            "c": "Before a child's player card is shared, both the child and a parent or guardian have to agree.",
+            "d": "{brand} does not check ages. If you see the account of a child who was not allowed to have one, please tell <mail></mail>."
+          }
+        },
+        "venue": {
+          "title": "If you have no account",
+          "short": "Venue owners and people whose details appear on {brand} can ask for a correction or removal.",
+          "text": {
+            "a": "The details of a venue are its name, address, sports, prices and contact number. They come from the open map OpenStreetMap, public websites of venues and venue directories.",
+            "b": "We want to keep facts about venues and do not collect details of people who review or comment. Even so, a venue's number can be one person's number.",
+            "c": "To have something corrected or removed, write to <mail></mail> with the name of the venue, its address and what is wrong. You do not need an account.",
+            "d": "If a team has added your name and email address and you do not want that, write to the same address.",
+            "e": "The times for an answer are those under <rights>Your rights</rights>."
+          }
+        },
+        "changes": {
+          "title": "When this page changes",
+          "short": "A new text has a new date at the top of the page.",
+          "text": {
+            "a": "If we want to use your data for something new that needs your consent, we will ask you first."
+          }
+        }
+      }
+    },
+    "terms": {
+      "title": "Terms of use",
+      "lead": "This page says in short what you and {brand} can expect of each other.",
+      "sections": {
+        "about": {
+          "title": "About {brand}",
+          "short": "{brand} is free and non-profit. {responsible} is responsible for it.",
+          "text": {
+            "a": "{brand} helps you find games, find venues and run a team. We do not organise games and do not rent out venues.",
+            "b": "By using {brand} you agree to what this page says. How we use your data is on the page <privacy>Privacy</privacy>."
+          }
+        },
+        "people": {
+          "title": "Who can use it",
+          "short": "Anyone aged {age} or over, with an account of their own.",
+          "text": {
+            "a": "Anyone under 16 needs the consent of a parent or guardian.",
+            "b": "Please use a name the people you play with know you by, and an email address of your own.",
+            "c": "Keep your password to yourself. If you think somebody else has used your account, change it at once."
+          }
+        },
+        "games": {
+          "title": "Games and matches",
+          "short": "Hosts and players are responsible for their own games.",
+          "text": {
+            "a": "The host books the venue, gives the right time, place and price, and says early when something changes.",
+            "b": "Players come on time. If you cannot come, leave the game early so that somebody else gets the place. No-shows and late leaves are recorded.",
+            "c": "Sport can lead to injuries. Please judge for yourself whether you are fit to play."
+          }
+        },
+        "money": {
+          "title": "Venue costs and team funds",
+          "short": "{brand} holds no money and charges no fee. Every payment goes straight from person to person.",
+          "text": {
+            "a": "The site only notes who owes and who has paid, from what people enter.",
+            "b": "Please check the name and the account number before you send money.",
+            "c": "If there is a problem about money, the one who paid and the one who received it settle it between them. We cannot refund anything."
+          }
+        },
+        "conduct": {
+          "title": "How to behave",
+          "short": "Respect the people you play with, at the venue and on the site.",
+          "text": {
+            "a": "No insults, threats, harassment or discrimination.",
+            "b": "Do not pretend to be somebody else, create false games or cheat people out of money.",
+            "c": "No betting, and no use of the site for anything against the law.",
+            "d": "Do not post private details of other people without their consent.",
+            "e": "Do not use automatic tools to collect data about players, and do not try to break the site."
+          }
+        },
+        "pictures": {
+          "title": "Pictures",
+          "short": "Only post pictures you are allowed to use.",
+          "text": {
+            "a": "Your pictures stay yours. You allow us to store them and show them in the places you chose, until the picture or your account is deleted.",
+            "b": "If somebody else is in the picture, please ask them first.",
+            "c": "Signed-in people can report the picture on a shared player card. It is hidden from others at once, until those who run the site have looked at it. A picture that was looked at and kept is not hidden again.",
+            "d": "For any other picture, please tell <mail></mail>."
+          }
+        },
+        "venues": {
+          "title": "Facts about venues",
+          "short": "Facts about a venue can be wrong or out of date. Ask the venue before you go.",
+          "text": {
+            "a": "Prices, opening hours and phone numbers come from public sources and may have changed.",
+            "b": "If you find a mistake, please tell <mail></mail>. Venue owners find more under <venue>If you have no account</venue>.",
+            "c": "Directions and times are estimates and do not know the traffic."
+          }
+        },
+        "suspension": {
+          "title": "Blocking an account",
+          "short": "We can remove content or block an account that breaks what this page says.",
+          "text": {
+            "a": "We tell you why, unless the law does not allow it.",
+            "b": "If you think it is a mistake, write to <mail></mail> and we will look at it again.",
+            "c": "You can stop using the site and <remove>delete your account</remove> at any time."
+          }
+        },
+        "service": {
+          "title": "When something fails",
+          "short": "This is a small project, so the site can fail or pause.",
+          "text": {
+            "a": "We do our best to keep it running, but we do not promise that it is always there or never wrong.",
+            "b": "Please keep your own note of what matters to you, such as the time of a game or your team's money.",
+            "c": "The rights the law gives you stay as they are."
+          }
+        },
+        "changes": {
+          "title": "Changes and contact",
+          "short": "A new text has a new date at the top of the page.",
+          "text": {
+            "a": "If you do not agree with a new text, you can stop using the site and delete your account.",
+            "b": "The law of Vietnam applies to this page.",
+            "c": "Please send any question to <mail></mail>."
+          }
+        }
+      }
     }
   }
 }
