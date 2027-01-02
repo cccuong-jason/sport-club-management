@@ -92,8 +92,8 @@
     "facebook": ["fanpage", "facebook", "fb"]
   },
   "placeholders": {
-    "$comment": "Folded words in the names of demo entries, and the sample phone numbers they carry.",
-    "names": ["demo", "test", "san mau", "sample"],
+    "$comment": "Folded words in the names of demo entries and of builders who advertise as a venue (thi cong), and the sample phone numbers they carry.",
+    "names": ["demo", "test", "san mau", "sample", "thi cong"],
     "phones": ["0901234567", "0912345678", "0123456789", "0987654321"]
   },
   "contactOnly": ["lien he", "goi de biet gia", "call", "contact", "thoa thuan"],

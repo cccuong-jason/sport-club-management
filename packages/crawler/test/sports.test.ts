@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { isDemoName } from '../src/extract/placeholder'
 import { anthropicExtractor } from '../src/extract/anthropic'
 import { llmExtractor } from '../src/extract/llm-extractor'
 import * as v2 from '../src/extract/prompt-v2'
@@ -48,6 +49,9 @@ describe('sport vocabulary', () => {
     expect(detectSports('C\u1ea7u Long Bi\u00ean')).toEqual([])
     expect(detectSports('S\u00e2n C\u1ea7u L\u00f4ng Long Bi\u00ean')).toEqual(['badminton'])
     expect(detectSports('San Cau Long 79')).toEqual(['badminton'])
+    // "bong" belongs to the tennis here; it is no football pitch.
+    expect(detectSports('San bong tennis Khong quan')).toEqual(['tennis'])
+    expect(isDemoName('Thi c\u00f4ng s\u00e2n b\u00f3ng mini')).toBe(true)
   })
   test.each(cases.counts as [string, Record<string, number>][])(
     'court counts in %j',
