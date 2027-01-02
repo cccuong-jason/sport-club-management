@@ -3826,8 +3826,9 @@
           "short": "We do not sell data. Some services help the site work, and their servers can be outside Vietnam.",
           "text": {
             "own": "The database is on a server we run ourselves. Directions are worked out on that server too.",
-            "clerk": "<b>Clerk</b> handles signing in. It receives your email address, name, password, network address and details of your device, and technical data on how the sign-in part is used.",
-            "cloudflare": "<b>Cloudflare</b> carries data between you and our server, and keeps the picture files. It sees your network address and keeps technical logs of requests, including the address of the page you open.",
+            "clerk": "<b>Clerk</b> handles signing in. It receives your email address, name, password, network address and details of your device.",
+            "clerkTrial": "Signing in runs on Clerk's trial version for now, not yet on the full one. The trial version also sends Clerk technical data on how the sign-in part is used.",
+            "cloudflare": "<b>Cloudflare</b> carries data between you and our server, and keeps the picture files and a backup copy of the database. It sees your network address and keeps technical logs of requests, including the address of the page you open.",
             "map": "<b>OpenFreeMap</b> sends the map pictures straight to your browser. It sees your network address and the area you are looking at on the map.",
             "google": "<b>Google</b> receives data only when you sign in with Google or open a link to directions on Google Maps."
           }
@@ -3840,7 +3841,7 @@
             "b": "If a game you host is not over yet, or you are the only admin of a team, you have to settle that first.",
             "c": "What stays without your name: finished games, money paid into a team's fund, strengths you chose for others, and venues you confirmed.",
             "d": "Notifications already sent to others and the log of events can still hold your name. The log is deleted after about 13 months.",
-            "e": "A backup of the database is made every night in case something breaks. Deleted data remains in older backups for about five more weeks."
+            "e": "A backup of the database is made every night in case something breaks. Deleted data remains in older backups for about 4 more weeks on our server and about 37 more days at Cloudflare."
           }
         },
         "rights": {

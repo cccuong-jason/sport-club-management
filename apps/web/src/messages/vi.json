@@ -3826,8 +3826,9 @@
           "short": "Chúng tôi không bán dữ liệu. Một số dịch vụ giúp trang hoạt động, và máy chủ của họ có thể ở nước ngoài.",
           "text": {
             "own": "Cơ sở dữ liệu nằm trên máy chủ do chúng tôi tự vận hành. Việc tính đường đi cũng chạy trên máy chủ này.",
-            "clerk": "<b>Clerk</b> lo việc đăng nhập. Clerk nhận email, tên, mật khẩu, địa chỉ mạng và thông tin về thiết bị, cùng dữ liệu kỹ thuật về cách phần đăng nhập được dùng.",
-            "cloudflare": "<b>Cloudflare</b> chuyển dữ liệu giữa bạn và máy chủ của chúng tôi, và giữ các tệp ảnh. Cloudflare thấy địa chỉ mạng của bạn và ghi nhật ký kỹ thuật về các yêu cầu, kể cả địa chỉ trang bạn mở.",
+            "clerk": "<b>Clerk</b> lo việc đăng nhập. Clerk nhận email, tên, mật khẩu, địa chỉ mạng và thông tin về thiết bị.",
+            "clerkTrial": "Phần đăng nhập hiện chạy trên bản thử nghiệm của Clerk, chưa phải bản chính thức. Bản này gửi thêm cho Clerk dữ liệu kỹ thuật về cách phần đăng nhập được dùng.",
+            "cloudflare": "<b>Cloudflare</b> chuyển dữ liệu giữa bạn và máy chủ của chúng tôi, giữ các tệp ảnh và một bản sao lưu của cơ sở dữ liệu. Cloudflare thấy địa chỉ mạng của bạn và ghi nhật ký kỹ thuật về các yêu cầu, kể cả địa chỉ trang bạn mở.",
             "map": "<b>OpenFreeMap</b> gửi hình bản đồ thẳng tới trình duyệt của bạn. Dịch vụ này thấy địa chỉ mạng và khu vực bạn đang xem trên bản đồ.",
             "google": "<b>Google</b> chỉ nhận dữ liệu khi bạn đăng nhập bằng Google hoặc mở đường dẫn chỉ đường sang Google Maps."
           }
@@ -3840,7 +3841,7 @@
             "b": "Nếu còn kèo bạn tổ chức chưa kết thúc, hoặc bạn là quản trị viên duy nhất của một đội, bạn cần giải quyết việc đó trước.",
             "c": "Những gì còn lại mà không có tên bạn: kèo đã xong, tiền đã đóng vào quỹ đội, điểm mạnh bạn đã chọn cho người khác, và các sân bạn đã xác nhận.",
             "d": "Thông báo đã gửi cho người khác và nhật ký sự kiện có thể còn tên bạn. Nhật ký được xóa sau khoảng 13 tháng.",
-            "e": "Bản sao lưu cơ sở dữ liệu được tạo mỗi đêm để phòng sự cố. Dữ liệu đã xóa còn nằm trong các bản sao lưu cũ thêm khoảng năm tuần."
+            "e": "Bản sao lưu cơ sở dữ liệu được tạo mỗi đêm để phòng sự cố. Dữ liệu đã xóa còn nằm trong các bản sao lưu cũ thêm khoảng 4 tuần trên máy chủ của chúng tôi và khoảng 37 ngày ở Cloudflare."
           }
         },
         "rights": {

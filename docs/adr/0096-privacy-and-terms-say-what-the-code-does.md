@@ -20,6 +20,10 @@ Decree 356/2025/ND-CP are in force since 1 January 2026; Decree 13/2023, which o
 - **The open values stand in one file**, `apps/web/src/lib/legal.ts`: who is responsible, the contact address, the minimum age and the
   date in force. While one is missing, both pages answer 404 and the links in the landing's foot, under the sign-up form and on the
   account page are not there. Where `COMPONENT_GALLERY=true` (review and e2e) they show as a draft, with the gaps in brackets.
+- **Clerk's development instance is named as what it is**, by `CLERK_TRIAL` in the same file. With a production instance (it needs a
+  domain) that one value changes and the sentence goes.
+- **Backups are named with both places:** the owner's server (7 daily, 4 weekly: about 4 weeks) and the private R2 bucket (daily 8 days,
+  weekly 36, removed by the next nightly run: about 37 days). A change in `deploy/selfhost` changes the page.
 - **No article numbers on the page**; the pull request has them. Each part opens with one line that is enough by itself.
 - The consent text of the player card names Decree 356/2025 in place of the repealed one. Its meaning is the same, so the version of
   the terms stays and nobody is asked again.

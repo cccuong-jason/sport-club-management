@@ -3,6 +3,7 @@ import { LegalDocument } from '@/components/legal/LegalDocument'
 import { LegalLine, LegalLinks, LegalNote } from '@/components/legal/LegalLinks'
 import { Footer } from '@/components/landing/Footer'
 import {
+  CLERK_TRIAL,
   DATA_KINDS,
   LEGAL_SECTIONS,
   LEGAL_VALUES,
@@ -105,7 +106,11 @@ test.each([
     const sections = messages.Legal[page].sections as unknown as Record<string, Words>
     expect(Object.keys(sections)).toEqual(LEGAL_SECTIONS[page as LegalPage].map(({ id }) => id))
     for (const { id, text, list = [] } of LEGAL_SECTIONS[page])
-      expect(Object.keys(sections[id]!.text ?? {}), `${page} ${id}`).toEqual([...text, ...list])
+      // The trial's sentence stays in the messages when CLERK_TRIAL takes it off the page.
+      expect(
+        Object.keys(sections[id]!.text ?? {}).filter((k) => CLERK_TRIAL || k !== 'clerkTrial'),
+        `${page} ${id}`,
+      ).toEqual([...text, ...list])
   }
   expect(Object.keys(messages.Legal.privacy.sections.data.rows)).toEqual([...DATA_KINDS])
 })

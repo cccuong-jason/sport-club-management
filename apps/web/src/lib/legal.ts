@@ -13,7 +13,7 @@ export type LegalValues = {
   contactEmail: string | null
   /** The youngest age for an account, in years. */
   minimumAge: number | null
-  /** The day the texts come into force, `YYYY-MM-DD`. A changed text gets a new day. */
+  /** The day the pages go live, `YYYY-MM-DD`. A changed text gets a new day. */
   effectiveFrom: string | null
 }
 
@@ -23,6 +23,12 @@ export const LEGAL_VALUES: LegalValues = {
   minimumAge: null, // TO FILL IN by the owner
   effectiveFrom: null, // TO FILL IN by the owner
 }
+
+/**
+ * Clerk runs as a development instance until the site has its own domain, and the privacy page says so.
+ * On a production instance set this to false: that sentence goes, and nothing else has to change.
+ */
+export const CLERK_TRIAL: boolean = true
 
 export type LegalPage = 'privacy' | 'terms'
 /** `draft`: for review only, with the open places marked and a line that says so. */
@@ -62,7 +68,11 @@ export const LEGAL_SECTIONS: Record<LegalPage, readonly Section[]> = {
       text: ['a'],
       list: ['session', 'club', 'locale', 'theme', 'area', 'tab', 'offline'],
     },
-    { id: 'others', text: ['own'], list: ['clerk', 'cloudflare', 'map', 'google'] },
+    {
+      id: 'others',
+      text: ['own'],
+      list: ['clerk', ...(CLERK_TRIAL ? ['clerkTrial'] : []), 'cloudflare', 'map', 'google'],
+    },
     { id: 'removal', text: ['a', 'b', 'c', 'd', 'e'] },
     { id: 'rights', text: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] },
     { id: 'children', text: ['a', 'b', 'c', 'd'] },
