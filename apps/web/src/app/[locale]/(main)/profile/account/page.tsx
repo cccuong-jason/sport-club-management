@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AccountTexts } from '@/components/account/AccountTexts'
 import { ClerkAccountPanel, FakeAccountPanel } from '@/components/account/account-hosts'
+import { LegalLine } from '@/components/legal/LegalLinks'
 import { PageBar } from '@/components/profile/PageBar'
 import { isClerkConfigured } from '@/lib/clerk-env'
 import { syncEmail } from '@/lib/server/account'
@@ -44,6 +45,7 @@ export default async function AccountPage() {
       <AccountTexts>
         {isClerkConfigured() ? <ClerkAccountPanel {...props} /> : <FakeAccountPanel {...props} />}
       </AccountTexts>
+      <LegalLine />
     </>
   )
 }

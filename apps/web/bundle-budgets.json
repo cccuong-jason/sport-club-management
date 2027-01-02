@@ -3,5 +3,5 @@
   "publicKb": 120,
   "appKb": 240,
   "appGoalKb": 180,
-  "publicRoutes": ["/_not-found", "/[locale]"]
+  "publicRoutes": ["/_not-found", "/[locale]", "/[locale]/privacy", "/[locale]/terms"]
 }

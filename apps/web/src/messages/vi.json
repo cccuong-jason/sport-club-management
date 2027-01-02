@@ -1087,7 +1087,7 @@
       "ratings": "Điểm mạnh được chọn là dữ liệu cá nhân. Người chọn luôn được ẩn danh: thẻ chỉ có điểm khi có ít nhất 3 người đã chọn, và không ai chọn được điểm yếu.",
       "visibility": "Thẻ của bạn ở chế độ riêng tư. Chỉ bạn quyết định có chia sẻ hay không, và bạn có thể ẩn lại bất cứ lúc nào.",
       "rights": "Bạn có thể tải dữ liệu của mình hoặc xóa thẻ bất cứ lúc nào. Khi xóa thẻ, ảnh thẻ được xóa và điểm mạnh bạn đã chọn cho người khác chỉ còn lại dưới dạng tổng ẩn danh.",
-      "legalBasis": "Chúng tôi xử lý dữ liệu này khi có sự đồng ý của bạn, theo Luật Bảo vệ dữ liệu cá nhân và Nghị định 13/2023/NĐ-CP.",
+      "legalBasis": "Chúng tôi xử lý dữ liệu này khi có sự đồng ý của bạn, theo Luật Bảo vệ dữ liệu cá nhân và Nghị định 356/2025/NĐ-CP.",
       "accept": "Tôi đồng ý, tạo thẻ của tôi",
       "version": "Phiên bản điều khoản {version}",
       "short": {
@@ -3695,6 +3695,294 @@
     "calendar": {
       "lead": "Buổi tập và trận đấu của {club} nằm chung một tờ lịch với những kèo bạn đã nhận, nên bạn dễ thấy ngày nào còn trống.",
       "day": "{when, select, past {{count, plural, =0 {Hôm đó bạn không có buổi nào.} other {Hôm đó bạn đã có {count} buổi.}}} today {{count, plural, =0 {Hôm nay bạn chưa có buổi nào, nên vẫn còn thời gian cho một kèo mới.} other {Hôm nay bạn có {count} buổi.}}} other {{count, plural, =0 {Hôm đó bạn chưa có buổi nào, nên vẫn còn thời gian cho một kèo mới.} other {Hôm đó bạn có {count} buổi.}}}}"
+    }
+  },
+  "Legal": {
+    "toc": "Nội dung",
+    "home": "Về trang chủ",
+    "other": "Ngôn ngữ khác",
+    "updated": "Có hiệu lực từ {date}",
+    "draft": "Bản nháp, chưa công bố. Những chỗ trong ngoặc vuông còn phải điền.",
+    "links": "Quyền riêng tư và điều khoản",
+    "signUp": "Khi tạo tài khoản, hãy đọc <terms>Điều khoản sử dụng</terms> và <privacy>Quyền riêng tư</privacy>.",
+    "open": {
+      "responsible": "[người chịu trách nhiệm]",
+      "contactEmail": "[địa chỉ liên hệ]",
+      "minimumAge": "[tuổi tối thiểu]",
+      "effectiveFrom": "[ngày có hiệu lực]"
+    },
+    "column": {
+      "what": "Gồm những gì",
+      "why": "Để làm gì",
+      "who": "Ai thấy được",
+      "stay": "Giữ bao lâu"
+    },
+    "privacy": {
+      "title": "Quyền riêng tư",
+      "lead": "Trang này cho biết {brand} giữ dữ liệu nào của bạn, để làm gì, ai thấy được và bạn có thể làm gì.",
+      "sections": {
+        "who": {
+          "title": "Ai chịu trách nhiệm",
+          "short": "{brand} do {responsible} chịu trách nhiệm.",
+          "text": {
+            "a": "{brand} là dự án thể thao phi lợi nhuận. Người chịu trách nhiệm quyết định dữ liệu nào được thu thập và dùng vào việc gì.",
+            "b": "Mọi câu hỏi và yêu cầu về dữ liệu cá nhân, bạn gửi tới <mail></mail>.",
+            "c": "Dữ liệu cá nhân là thông tin cho biết bạn là ai hoặc giúp nhận ra bạn, ví dụ tên, email hay ảnh."
+          }
+        },
+        "data": {
+          "title": "Dữ liệu chúng tôi giữ",
+          "short": "Chúng tôi chỉ giữ những gì cần để bạn tìm kèo, chơi cùng đội và quản lý tài khoản.",
+          "text": {
+            "a": "Ngoài những người nêu ở từng mục, người vận hành {brand} có quyền vào cơ sở dữ liệu để giữ cho trang hoạt động và xử lý yêu cầu của bạn."
+          },
+          "rows": {
+            "account": {
+              "name": "Tài khoản",
+              "what": "Email, tên và mã tài khoản. Mật khẩu do dịch vụ đăng nhập Clerk giữ, không đi qua máy chủ của chúng tôi.",
+              "why": "Để bạn đăng nhập và để những người chơi cùng biết bạn là ai.",
+              "who": "Tên: đồng đội và người chơi cùng kèo. Email: bạn và quản trị viên của các đội bạn đã vào hoặc xin vào.",
+              "stay": "Đến khi bạn xóa tài khoản."
+            },
+            "profile": {
+              "name": "Thông tin cá nhân",
+              "what": "Số điện thoại, ngày sinh, ảnh hồ sơ và vị trí chơi, nếu bạn điền. Tệp ảnh được giữ nguyên như bạn gửi, kể cả thông tin có sẵn trong tệp như nơi và giờ chụp.",
+              "why": "Để đồng đội nhận ra và liên lạc với bạn.",
+              "who": "Số điện thoại: bạn và quản trị viên của các đội bạn đã vào hoặc xin vào. Ngày sinh: chỉ bạn. Vị trí chơi bạn đã lưu: đồng đội. Ảnh: đồng đội, và bất cứ ai có địa chỉ của tệp ảnh.",
+              "stay": "Số điện thoại, ngày sinh và vị trí chơi: đến khi bạn xóa chúng hoặc xóa tài khoản. Ảnh: đến khi bạn đổi ảnh khác hoặc xóa tài khoản."
+            },
+            "tastes": {
+              "name": "Sở thích chơi",
+              "what": "Môn bạn chơi, trình độ kèo bạn tìm và hình vẽ bạn chọn cho mình.",
+              "why": "Để gợi ý kèo hợp với bạn.",
+              "who": "Chỉ bạn.",
+              "stay": "Đến khi bạn xóa tài khoản."
+            },
+            "games": {
+              "name": "Kèo và lịch chơi",
+              "what": "Kèo bạn tạo hoặc vào, chỗ của bạn, lần rời kèo hay vắng mặt, tiền sân phải trả và đã trả. Nếu bạn tạo kèo có thu tiền: số tài khoản nhận tiền và tên chủ tài khoản.",
+              "why": "Để giữ chỗ, xếp danh sách chờ và biết ai đã trả tiền sân.",
+              "who": "Người chưa đăng nhập chỉ thấy tên gọi của chủ kèo. Người đã đăng nhập thấy tên đầy đủ của chủ kèo. Người có chỗ trong kèo thấy tên nhau. Chủ kèo thấy cả người đã rời và ai đã trả tiền. Số tài khoản: người phải trả tiền cho kèo đó.",
+              "stay": "Kèo đã xong được giữ lại. Khi bạn xóa tài khoản, tên và số tài khoản của bạn bị xóa khỏi đó."
+            },
+            "team": {
+              "name": "Đội bóng và câu lạc bộ",
+              "what": "Vai trò trong đội, câu trả lời có tham gia hay không, điểm danh kèm ghi chú, phiếu bình chọn, tiền quỹ, tiền phạt. Quản trị viên có thể thêm bạn vào đội bằng tên và email, kể cả khi bạn chưa có tài khoản.",
+              "why": "Để đội xếp lịch, điểm danh và quản lý quỹ.",
+              "who": "Thành viên trong đội. Phiếu bình chọn được mã hóa khi lưu; đồng đội chỉ thấy kết quả, nhưng quản trị viên của đội xem được ai bầu cho ai.",
+              "stay": "Đến khi bạn xóa tài khoản. Khoản tiền đã đóng vẫn nằm trong sổ quỹ của đội, không còn tên bạn."
+            },
+            "card": {
+              "name": "Thẻ người chơi",
+              "what": "Chỉ có khi bạn đồng ý tạo thẻ: tên trên thẻ, tỉnh thành, số trận, lần vắng mặt hoặc hủy muộn, báo cáo fair-play đã được chấp nhận, điểm mạnh người khác chọn cho bạn, và ảnh thẻ nếu có. Nền ảnh được tách ngay trên máy của bạn; nơi và giờ chụp bị bỏ khỏi ảnh thẻ.",
+              "why": "Để người khác biết bạn chơi thế nào và có giữ hẹn không.",
+              "who": "Thẻ ở chế độ riêng tư cho đến khi bạn chia sẻ. Khi đó ai có đường dẫn đều xem được. Đồng đội và các đội bạn từng gặp thấy tên trên thẻ của bạn. Không ai được cho biết người nào đã chọn điểm mạnh cho bạn.",
+              "stay": "Đến khi bạn xóa tài khoản. Điểm mạnh bạn chọn cho người khác chỉ còn là con số, không còn tên bạn."
+            },
+            "notices": {
+              "name": "Thông báo",
+              "what": "Thông báo về kèo và đội của bạn, và những loại thông báo bạn đã tắt.",
+              "why": "Để bạn biết khi có chỗ trống, đổi giờ hoặc hủy kèo.",
+              "who": "Chỉ bạn. Thông báo gửi cho người khác có thể có tên bạn, ví dụ khi bạn vào kèo của họ.",
+              "stay": "Đến khi bạn xóa tài khoản. Thông báo đã gửi cho người khác vẫn còn ở chỗ họ. Nhật ký sự kiện phía sau được xóa sau khoảng 13 tháng."
+            },
+            "technical": {
+              "name": "Dữ liệu kỹ thuật",
+              "what": "Địa chỉ mạng (IP) của bạn ở dạng đã mã hóa một chiều, và nhật ký lỗi. Nhật ký lỗi đôi khi chứa một phần nội dung bạn vừa gửi.",
+              "why": "Để chặn việc gửi yêu cầu quá nhiều và để sửa lỗi.",
+              "who": "Chỉ người vận hành trang.",
+              "stay": "Địa chỉ mạng đã mã hóa: nhiều nhất khoảng hai ngày. Nhật ký lỗi: có dung lượng giới hạn, phần cũ bị ghi đè."
+            }
+          }
+        },
+        "location": {
+          "title": "Vị trí của bạn",
+          "short": "Trình duyệt chỉ chia sẻ vị trí khi bạn cho phép, và chúng tôi không lưu vị trí đó.",
+          "text": {
+            "a": "Vị trí được làm tròn khoảng 100 mét ngay trên máy của bạn và chỉ nằm trong trang đang mở. Nếu bạn đã cho phép trước đó, trang tự đọc lại vị trí khi cần tính khoảng cách.",
+            "b": "Khi bạn xem đường đi tới sân, vị trí đã làm tròn được gửi tới máy chủ của chúng tôi để tính đường một lần, rồi bỏ đi. Vị trí này không được lưu, cũng không được ghi vào nhật ký.",
+            "c": "Khi bạn tìm kèo hoặc sân quanh mình, máy chủ chỉ nhận điểm đã làm tròn khoảng 1 km. Trên bản đồ kèo, điểm đó nằm trong địa chỉ của trang, nên bạn hãy để ý khi gửi địa chỉ này cho người khác.",
+            "d": "Khi tìm điểm hẹn giữa, nơi xuất phát của mỗi người được làm tròn khoảng 1 km, dùng để tính một lần và không được lưu.",
+            "e": "Bản đồ các phường bạn đã chơi được tính từ những trận đã chơi, không phải từ vị trí của máy. Chỉ bạn xem được.",
+            "f": "Pháp luật coi vị trí lấy từ dịch vụ định vị là dữ liệu nhạy cảm, tức là cần được bảo vệ kỹ hơn. Bạn có thể tắt quyền vị trí trong trình duyệt bất cứ lúc nào và chọn khu vực bằng tay."
+          }
+        },
+        "browser": {
+          "title": "Cookie và bộ nhớ trình duyệt",
+          "short": "Chỉ dùng để đăng nhập và ghi nhớ lựa chọn của bạn, không dùng để quảng cáo hay theo dõi.",
+          "text": {
+            "a": "Cookie là mẩu dữ liệu nhỏ mà trang web để lại trong trình duyệt. Bạn có thể xóa tất cả trong phần cài đặt của trình duyệt; khi đó bạn cần đăng nhập lại.",
+            "session": "<b>Cookie của Clerk</b> (tên bắt đầu bằng __session, __client hoặc __clerk): giữ cho bạn đăng nhập.",
+            "club": "<b>active_club_context</b>: nhớ đội bạn đang xem, trong 30 ngày.",
+            "locale": "<b>NEXT_LOCALE</b>: nhớ ngôn ngữ, đến khi bạn đóng trình duyệt.",
+            "theme": "<b>theme</b>: nhớ nền sáng hay tối, đến khi bạn xóa.",
+            "area": "<b>scm-area</b>: nhớ khu vực bạn chọn bằng tay, đến khi bạn xóa. <b>scm-location-asked</b>: nhớ rằng trang đã hỏi về vị trí.",
+            "tab": "<b>scm-welcome</b> và <b>scm-reset</b>: giữ câu trả lời khi bạn mới bắt đầu, và email khi bạn đặt lại mật khẩu. Mất khi bạn đóng thẻ trình duyệt.",
+            "offline": "<b>offline-v1</b>: trang báo mất mạng, không có dữ liệu của bạn."
+          }
+        },
+        "others": {
+          "title": "Những bên nhận dữ liệu",
+          "short": "Chúng tôi không bán dữ liệu. Một số dịch vụ giúp trang hoạt động, và máy chủ của họ có thể ở nước ngoài.",
+          "text": {
+            "own": "Cơ sở dữ liệu nằm trên máy chủ do chúng tôi tự vận hành. Việc tính đường đi cũng chạy trên máy chủ này.",
+            "clerk": "<b>Clerk</b> lo việc đăng nhập. Clerk nhận email, tên, mật khẩu, địa chỉ mạng và thông tin về thiết bị, cùng dữ liệu kỹ thuật về cách phần đăng nhập được dùng.",
+            "cloudflare": "<b>Cloudflare</b> chuyển dữ liệu giữa bạn và máy chủ của chúng tôi, và giữ các tệp ảnh. Cloudflare thấy địa chỉ mạng của bạn và ghi nhật ký kỹ thuật về các yêu cầu, kể cả địa chỉ trang bạn mở.",
+            "map": "<b>OpenFreeMap</b> gửi hình bản đồ thẳng tới trình duyệt của bạn. Dịch vụ này thấy địa chỉ mạng và khu vực bạn đang xem trên bản đồ.",
+            "google": "<b>Google</b> chỉ nhận dữ liệu khi bạn đăng nhập bằng Google hoặc mở đường dẫn chỉ đường sang Google Maps."
+          }
+        },
+        "removal": {
+          "title": "Khi bạn xóa tài khoản",
+          "short": "Dữ liệu của bạn bị xóa ngay. Những gì người khác còn cần được giữ lại, không còn tên bạn.",
+          "text": {
+            "a": "Bạn tự xóa được ở trang <remove>Xóa tài khoản</remove>. Trang này cho biết trước những gì bị xóa và những gì được giữ lại.",
+            "b": "Nếu còn kèo bạn tổ chức chưa kết thúc, hoặc bạn là quản trị viên duy nhất của một đội, bạn cần giải quyết việc đó trước.",
+            "c": "Những gì còn lại mà không có tên bạn: kèo đã xong, tiền đã đóng vào quỹ đội, điểm mạnh bạn đã chọn cho người khác, và các sân bạn đã xác nhận.",
+            "d": "Thông báo đã gửi cho người khác và nhật ký sự kiện có thể còn tên bạn. Nhật ký được xóa sau khoảng 13 tháng.",
+            "e": "Bản sao lưu cơ sở dữ liệu được tạo mỗi đêm để phòng sự cố. Dữ liệu đã xóa còn nằm trong các bản sao lưu cũ thêm khoảng năm tuần."
+          }
+        },
+        "rights": {
+          "title": "Quyền của bạn",
+          "short": "Bạn có quyền xem, sửa, xóa dữ liệu của mình và ngừng cho phép chúng tôi dùng dữ liệu đó.",
+          "text": {
+            "a": "Bạn sửa thông tin ở trang <profile>Thông tin cá nhân</profile>, và đổi email, mật khẩu ở trang <account>Tài khoản</account>.",
+            "b": "Với những việc khác, bạn viết cho <mail></mail>: hỏi dữ liệu của bạn được dùng thế nào, nhận bản sao, yêu cầu sửa hoặc xóa, rút lại sự đồng ý, hạn chế hoặc phản đối việc dùng dữ liệu.",
+            "c": "Chúng tôi trả lời trong 2 ngày làm việc và cho biết các bước tiếp theo.",
+            "d": "Sau đó, việc xem, sửa hoặc nhận bản sao được thực hiện trong 10 ngày; việc ngừng dùng dữ liệu trong 15 ngày; việc xóa trong 20 ngày. Nếu cần một bên khác cùng làm, thời hạn lần lượt là 15, 20 và 30 ngày.",
+            "e": "Việc phức tạp có thể được gia hạn một lần, và chúng tôi sẽ cho bạn biết lý do.",
+            "f": "Rút lại sự đồng ý không ảnh hưởng đến những gì đã làm trước đó. Một số phần của trang cần dữ liệu để hoạt động, nên có thể bạn không dùng được phần đó nữa.",
+            "g": "Nếu không hài lòng với câu trả lời, bạn có quyền khiếu nại tới cơ quan chuyên trách bảo vệ dữ liệu cá nhân thuộc Bộ Công an, hoặc khởi kiện tại tòa án."
+          }
+        },
+        "children": {
+          "title": "Trẻ em",
+          "short": "Bạn cần từ {age} tuổi để tạo tài khoản. Người dưới 16 tuổi cần cha mẹ hoặc người giám hộ đồng ý.",
+          "text": {
+            "a": "Người giám hộ là người được pháp luật giao chăm sóc và đại diện cho trẻ em.",
+            "b": "Cha mẹ hoặc người giám hộ nên đọc trang này cùng con. Họ có thể thay con sử dụng mọi quyền nêu ở trên.",
+            "c": "Trước khi thẻ người chơi của trẻ được chia sẻ, cả trẻ và cha mẹ hoặc người giám hộ cần đồng ý.",
+            "d": "{brand} không kiểm tra tuổi. Nếu bạn thấy tài khoản của một em nhỏ chưa được cho phép, hãy báo tới <mail></mail>."
+          }
+        },
+        "venue": {
+          "title": "Nếu bạn không có tài khoản",
+          "short": "Chủ sân và người có thông tin xuất hiện trên {brand} có thể yêu cầu sửa hoặc gỡ.",
+          "text": {
+            "a": "Thông tin sân gồm tên, địa chỉ, môn chơi, giá và số điện thoại liên hệ của sân. Chúng tôi lấy từ bản đồ mở OpenStreetMap, trang web công khai của sân và các danh bạ sân.",
+            "b": "Chúng tôi chỉ muốn giữ thông tin về sân, không thu thập thông tin về những người đánh giá hay bình luận. Dù vậy, số điện thoại của sân có thể là số của một người.",
+            "c": "Để sửa hoặc gỡ, bạn viết cho <mail></mail>, nêu tên sân, địa chỉ và điều chưa đúng. Bạn không cần tạo tài khoản.",
+            "d": "Nếu một đội đã thêm tên và email của bạn mà bạn không muốn, bạn cũng viết tới địa chỉ này.",
+            "e": "Thời hạn trả lời giống như ở phần <rights>Quyền của bạn</rights>."
+          }
+        },
+        "changes": {
+          "title": "Khi trang này thay đổi",
+          "short": "Nội dung mới có ngày hiệu lực mới ở đầu trang.",
+          "text": {
+            "a": "Nếu chúng tôi muốn dùng dữ liệu của bạn vào một việc mới cần sự đồng ý, chúng tôi sẽ hỏi bạn trước."
+          }
+        }
+      }
+    },
+    "terms": {
+      "title": "Điều khoản sử dụng",
+      "lead": "Trang này nói ngắn gọn bạn và {brand} có thể chờ đợi điều gì ở nhau.",
+      "sections": {
+        "about": {
+          "title": "Về {brand}",
+          "short": "{brand} miễn phí và phi lợi nhuận, do {responsible} chịu trách nhiệm.",
+          "text": {
+            "a": "{brand} giúp bạn tìm kèo thể thao, tìm sân và quản lý đội. Chúng tôi không tổ chức kèo và không cho thuê sân.",
+            "b": "Khi dùng {brand}, bạn đồng ý với những điều trên trang này. Cách chúng tôi dùng dữ liệu của bạn nằm ở trang <privacy>Quyền riêng tư</privacy>."
+          }
+        },
+        "people": {
+          "title": "Ai được dùng",
+          "short": "Người từ {age} tuổi, với tài khoản của chính mình.",
+          "text": {
+            "a": "Người dưới 16 tuổi cần cha mẹ hoặc người giám hộ đồng ý.",
+            "b": "Hãy dùng tên mà người chơi cùng nhận ra bạn, và một email của chính bạn.",
+            "c": "Giữ kín mật khẩu. Nếu nghĩ rằng có người khác vào tài khoản của mình, hãy đổi mật khẩu ngay."
+          }
+        },
+        "games": {
+          "title": "Kèo và trận đấu",
+          "short": "Chủ kèo và người chơi tự chịu trách nhiệm về buổi chơi của mình.",
+          "text": {
+            "a": "Chủ kèo lo việc đặt sân, ghi đúng giờ, địa điểm, số tiền, và báo sớm khi có thay đổi.",
+            "b": "Người chơi đến đúng giờ. Nếu không đến được, hãy rời kèo sớm để người khác có chỗ. Lần vắng mặt và rời sát giờ được ghi lại.",
+            "c": "Thể thao có thể gây chấn thương. Bạn tự cân nhắc sức khỏe của mình trước khi chơi."
+          }
+        },
+        "money": {
+          "title": "Tiền sân và quỹ đội",
+          "short": "{brand} không giữ tiền và không thu phí. Mọi khoản được chuyển thẳng giữa người với người.",
+          "text": {
+            "a": "Trang chỉ ghi lại ai cần trả và ai đã trả, theo những gì mọi người nhập vào.",
+            "b": "Hãy xem kỹ tên và số tài khoản trước khi chuyển tiền.",
+            "c": "Nếu có chuyện về tiền, người trả và người nhận tự giải quyết với nhau. Chúng tôi không thể hoàn tiền."
+          }
+        },
+        "conduct": {
+          "title": "Cách cư xử",
+          "short": "Hãy tôn trọng người chơi cùng, trên sân cũng như trên trang.",
+          "text": {
+            "a": "Không xúc phạm, đe dọa, quấy rối hay phân biệt đối xử.",
+            "b": "Không giả làm người khác, không tạo kèo giả, không lừa tiền.",
+            "c": "Không cá độ, và không dùng trang vào việc trái pháp luật.",
+            "d": "Không đăng thông tin riêng của người khác khi họ chưa đồng ý.",
+            "e": "Không dùng công cụ tự động để lấy dữ liệu về người chơi, và không tìm cách phá trang."
+          }
+        },
+        "pictures": {
+          "title": "Ảnh",
+          "short": "Chỉ đăng ảnh mà bạn được phép dùng.",
+          "text": {
+            "a": "Ảnh vẫn là của bạn. Bạn cho phép chúng tôi lưu và hiển thị ảnh ở những nơi bạn đã chọn, đến khi ảnh hoặc tài khoản bị xóa.",
+            "b": "Nếu trong ảnh có người khác, hãy hỏi họ trước.",
+            "c": "Người đã đăng nhập có thể báo cáo ảnh trên thẻ người chơi được chia sẻ. Ảnh được ẩn với người khác ngay, đến khi người vận hành trang xem xét. Ảnh đã được xem xét và giữ lại thì không bị ẩn thêm lần nữa.",
+            "d": "Với những ảnh khác, bạn báo tới <mail></mail>."
+          }
+        },
+        "venues": {
+          "title": "Thông tin về sân",
+          "short": "Thông tin sân có thể sai hoặc đã cũ. Hãy hỏi lại sân trước khi đến.",
+          "text": {
+            "a": "Giá, giờ mở cửa và số điện thoại đến từ các nguồn công khai và có thể đã thay đổi.",
+            "b": "Thấy điều chưa đúng, bạn báo tới <mail></mail>. Chủ sân xem thêm ở phần <venue>Nếu bạn không có tài khoản</venue>.",
+            "c": "Đường đi và thời gian chỉ là ước tính, không tính đến tình hình giao thông."
+          }
+        },
+        "suspension": {
+          "title": "Khóa tài khoản",
+          "short": "Chúng tôi có thể gỡ nội dung hoặc khóa tài khoản vi phạm những điều trên trang này.",
+          "text": {
+            "a": "Chúng tôi cho bạn biết lý do, trừ khi pháp luật không cho phép.",
+            "b": "Nếu bạn cho rằng đó là nhầm lẫn, hãy viết tới <mail></mail> để chúng tôi xem lại.",
+            "c": "Bạn có thể ngừng dùng và <remove>xóa tài khoản</remove> bất cứ lúc nào."
+          }
+        },
+        "service": {
+          "title": "Khi trang gặp lỗi",
+          "short": "Đây là dự án nhỏ, nên trang có thể lỗi hoặc tạm ngừng.",
+          "text": {
+            "a": "Chúng tôi cố gắng giữ cho trang hoạt động, nhưng không hứa rằng trang luôn mở hay không bao giờ sai.",
+            "b": "Hãy tự ghi lại những gì quan trọng với bạn, ví dụ giờ chơi và các khoản tiền của đội.",
+            "c": "Những quyền mà pháp luật dành cho bạn vẫn giữ nguyên."
+          }
+        },
+        "changes": {
+          "title": "Thay đổi và liên hệ",
+          "short": "Nội dung mới có ngày hiệu lực mới ở đầu trang.",
+          "text": {
+            "a": "Nếu không đồng ý với nội dung mới, bạn có thể ngừng dùng và xóa tài khoản.",
+            "b": "Trang này áp dụng theo pháp luật Việt Nam.",
+            "c": "Mọi câu hỏi, bạn viết tới <mail></mail>."
+          }
+        }
+      }
     }
   }
 }

@@ -8,7 +8,16 @@ import { stubMapTiles } from './map-tiles'
  */
 
 const WIDTHS = [320, 360]
-const PUBLIC = ['', '/sign-in', '/sign-up', '/forgot-password', '/no-such-page/at-all', '/offline']
+const PUBLIC = [
+  '',
+  '/sign-in',
+  '/sign-up',
+  '/forgot-password',
+  '/no-such-page/at-all',
+  '/offline',
+  '/privacy',
+  '/terms',
+]
 const SIGNED_IN = [
   '/home',
   '/games',

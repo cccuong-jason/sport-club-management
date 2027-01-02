@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Logo } from '@/components/brand/Logo'
 import { Icon } from '@/components/icons/Icon'
+import { LegalLinks } from '@/components/legal/LegalLinks'
 import { signInHref } from '@/lib/finder'
 import { Languages } from './Languages'
 import { ThemeToggle } from './ThemeToggle'
@@ -23,7 +24,7 @@ export async function Footer() {
     getLocale(),
   ])
   const brand = tBrand('name')
-  const languages = await Languages({})
+  const [languages, legal] = await Promise.all([Languages({}), LegalLinks({})])
   const inside = (path: string, label: string, follows?: 'new') => (
     <a href={signInHref(locale, path)} data-follows={follows}>
       {label}
@@ -60,6 +61,7 @@ export async function Footer() {
           <h2>{brand}</h2>
           {inside('/profile/card', t('foot.card'))}
           <a href="#faq">{t('foot.faq')}</a>
+          {legal}
         </nav>
         {languages}
       </div>
