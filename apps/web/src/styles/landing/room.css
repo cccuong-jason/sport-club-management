@@ -455,7 +455,7 @@
     right: 0;
     left: 0;
     /* Between the top bar and the questions. */
-    max-height: max(9rem, 100svh - 18rem);
+    max-height: max(9rem, 100svh - 19.5rem);
   }
   .lp-part:is([data-part='sport'], [data-part='level']) .lp-pop {
     display: grid;

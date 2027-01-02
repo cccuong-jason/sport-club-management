@@ -109,7 +109,8 @@
   min-height: 2.875rem;
   padding: 0.25rem 0 0;
   font-family: var(--font-display), var(--font-body), sans-serif;
-  font-size: 1.125rem;
+  /* Very large text on a small screen: two figures still fit in a seventh of it. */
+  font-size: min(1.125rem, 8vw);
   font-weight: 800;
   line-height: 1.2;
 }
