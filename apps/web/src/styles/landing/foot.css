@@ -27,6 +27,7 @@
   align-items: start;
   gap: 2rem;
   grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr)) auto;
+  padding-right: max(0px, var(--corner) - var(--lp-edge));
 }
 .lp-foot .logo {
   width: auto;
@@ -46,20 +47,27 @@
   min-height: 2.75rem;
   align-items: center;
 }
-.lp-foot nav > a:hover {
-  color: hsl(var(--flat-sun));
+@media (hover: hover) and (pointer: fine) {
+  .lp-foot nav > a:hover {
+    color: hsl(var(--flat-sun));
+  }
 }
 .lp-foot > div:last-child {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  /* The corner belongs to the way back to the top. */
+  padding-right: max(0px, var(--corner) - var(--lp-edge));
   margin-top: 2rem;
   font-size: 0.9375rem;
   color: hsl(var(--flat-mist));
 }
 .lp-foot > div:last-child span {
   display: inline-block;
+}
+.lp-foot > div:last-child p > span:last-child {
+  display: block;
 }
 .lp-foot > div:last-child > button {
   flex: none;
@@ -83,8 +91,9 @@
     padding: 2.75rem 1rem 1.625rem;
   }
   .lp-foot > div:first-of-type {
-    gap: 1.75rem 1rem;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem 0.75rem;
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+    padding-right: calc(var(--corner) - 1rem);
   }
   .lp-foot .logo {
     grid-column: 1 / -1;
@@ -96,6 +105,7 @@
     justify-self: start;
   }
   .lp-foot > div:last-child {
+    padding-right: 3.75rem;
     margin-top: 1.5rem;
     font-size: 0.8125rem;
   }

@@ -15,6 +15,7 @@ import {
   areasByCode,
   getAreaOutline,
   listAreas,
+  listUnitNames,
   mapAreasVersion,
   pointsInArea,
   replaceMapAreas,
@@ -97,6 +98,17 @@ describe('areas', () => {
       ['27001', 'Ward 27001', true],
       ['27628', 'Not Drawn', false],
     ])
+  })
+
+  test('the names of every unit, and no province', async () => {
+    const all = await listUnitNames(t.db)
+    expect(all).toContainEqual({
+      code: '27000',
+      kind: 'ward',
+      provinceId: 'ho-chi-minh-city',
+      name: 'Ward 27000',
+    })
+    expect(all.some((a) => a.kind === 'province')).toBe(false)
   })
 
   test('an outline with its neighbours in order; none is null, not a made-up shape', async () => {

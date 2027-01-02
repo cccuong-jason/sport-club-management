@@ -51,8 +51,6 @@ export async function LandingHeader({ choices = NO_CHOICES }: { choices?: Choice
     <header className="lp-head">
       {logo}
       <nav aria-label={t('nav.label')}>{links}</nav>
-      {/* The hour of the story below (effects/journey.ts), not the time: a picture, shown while it runs. */}
-      <span className="lp-clock" aria-hidden />
       {languages}
       {signIn}
       <Menu

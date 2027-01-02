@@ -71,27 +71,30 @@
       "close": "Đóng menu"
     },
     "sports": {
-      "title": "Tuần sau bạn chơi môn gì?"
+      "title": "Tuần sau bạn chơi môn gì?",
+      "body": "Chọn một môn để xem các kèo còn chỗ."
     },
     "gallery": {
-      "title": "Sân nào cũng chờ bạn"
+      "title": "Sân chơi khắp cả nước",
+      "body": "Mở bản đồ để tìm sân gần bạn, xem khoảng cách và đường đi."
     },
     "showcase": {
-      "title": "Ứng dụng\nđang chạy thật",
-      "body": "Bạn mở bằng trình duyệt trên điện thoại hoặc máy tính, không cần cài đặt.",
-      "cta": "Mở {brand}",
+      "title": "Một vòng quanh\n{brand}",
+      "body": "Mở bản đồ xem quanh nhà có kèo nào, rồi làm tấm thẻ người chơi mang tên bạn.",
+      "cta": "Khám phá ngay",
       "screens": "Các màn hình của {brand}",
       "stop": "Dừng chuyển động"
     },
     "numbers": {
-      "label": "Các con số",
+      "label": "Đang có trên {brand}",
       "games": "kèo đã hoàn thành",
       "provinces": "tỉnh thành",
-      "sports": "môn để chơi",
+      "sports": "môn thể thao",
       "venues": "sân trên bản đồ"
     },
     "handoff": {
       "title": "Bạn đang ôm\nquá nhiều việc",
+      "body": "{brand} giúp bạn rủ người, đếm người, tìm sân và ghi lại ai đã trả tiền.",
       "then": "Còn bạn,\nchỉ việc chơi",
       "jobs": {
         "ask": "Hỏi từng người",
@@ -115,19 +118,24 @@
       "partSport": "Môn",
       "partDay": "Ngày",
       "partArea": "Khu vực",
+      "partLevel": "Trình độ",
       "allSports": "Mọi môn",
       "allDays": "Mọi ngày",
+      "allLevel": "Mọi trình độ",
       "weekend": "Cuối tuần",
       "manyDays": "{count} ngày",
       "chosen": "đang chọn",
       "dayFree": "chưa có kèo",
+      "dayBusy": "có kèo",
+      "previousMonth": "Tháng trước",
+      "nextMonth": "Tháng sau",
+      "done": "Xong",
       "search": "Tìm kèo",
       "nearMe": "Gần tôi",
       "everywhere": "Cả {city}",
       "asking": "Đang xác định vị trí...",
       "denied": "Vị trí đang tắt. Bạn hãy chọn khu vực.",
       "unavailable": "Chưa xác định được vị trí. Bạn hãy chọn khu vực.",
-      "inOther": "Có vẻ bạn đang ở {city}. Xem kèo ở đó",
       "gamesOne": "kèo",
       "gamesMany": "kèo",
       "open": "còn chỗ",
@@ -144,7 +152,23 @@
       "retry": "Thử lại",
       "level": "Trình độ: {level}.",
       "allLevels": "Xem mọi trình độ",
-      "credit": "© OpenMapTiles © OpenStreetMap"
+      "credit": "© OpenMapTiles © OpenStreetMap",
+      "areaSearch": "Tìm tỉnh thành, phường xã",
+      "areaProvinces": "Tỉnh, thành phố",
+      "areaWards": "Phường, xã",
+      "areaFound": "Kết quả",
+      "areaBack": "Tất cả tỉnh thành",
+      "areaFormer": "{name} trước đây",
+      "areaNone": "Không có nơi nào tên này.",
+      "areaLoading": "Đang tìm...",
+      "areaFailed": "Chưa tải được danh sách phường, xã. Bạn hãy thử lại sau.",
+      "areaCountOne": "1 kèo",
+      "areaCount": "{count} kèo",
+      "ward": "Phường {name}",
+      "commune": "Xã {name}",
+      "special_zone": "Đặc khu {name}",
+      "noneHere": "Khu này chưa có kèo",
+      "nearest": "Nơi gần nhất có kèo:"
     },
     "copy": {
       "join": "Vào kèo",
@@ -163,17 +187,19 @@
       "fromMe": "chỗ bạn"
     },
     "team": {
-      "short": "Còn thiếu\nmột người",
-      "full": "Đủ người\nrồi"
+      "short": "Kèo đang thiếu\nmột người",
+      "full": "Đủ người rồi,\nbắt đầu thôi",
+      "shortBody": "Chủ kèo đăng buổi chơi còn chỗ. Người chơi gần đó thấy và vào chơi cùng.",
+      "fullBody": "Khi nhóm bạn thiếu người, tạo kèo để tìm thêm người chơi cùng."
     },
     "after": {
-      "title": "Đồng đội chọn\nđiểm mạnh\ncủa bạn",
-      "body": "Những điểm được chọn sẽ hiện trên thẻ người chơi của bạn.",
+      "title": "Điểm mạnh của bạn\ntrong mắt đồng đội",
+      "body": "Sau trận, đồng đội chọn điểm nổi bật của bạn để ghi lên thẻ người chơi.",
       "label": "Điểm mạnh",
       "you": "Bạn"
     },
     "features": {
-      "title": "Nhiều buổi chơi, cùng một nơi",
+      "title": "Từ tìm kèo đến quản lý đội",
       "screen": "Màn hình {feature}",
       "find": {
         "title": "Tìm kèo gần bạn",
@@ -220,7 +246,7 @@
       },
       "where": {
         "q": "Tôi tìm kèo được ở những đâu?",
-        "a": "Bạn có thể tìm kèo ở TP.HCM, Hà Nội, Đà Nẵng, Hải Phòng, Cần Thơ và Huế."
+        "a": "Ở bất cứ đâu trên cả nước. Bạn chọn tỉnh thành, phường xã hoặc tìm quanh mình để xem những kèo người chơi đã tạo ở đó. Nơi nào chưa có kèo, bạn có thể tạo kèo đầu tiên."
       }
     },
     "last": {
@@ -238,8 +264,10 @@
       "card": "Thẻ người chơi",
       "faq": "Câu hỏi thường gặp",
       "about": "© {brand}, dự án thể thao phi lợi nhuận.",
-      "map": "Bản đồ © OpenMapTiles © OpenStreetMap"
-    }
+      "map": "Bản đồ © OpenMapTiles © OpenStreetMap",
+      "app": "Ứng dụng cho điện thoại sắp ra mắt."
+    },
+    "toTop": "Lên đầu trang"
   },
   "Dates": {
     "dateTime": "{time} ngày {date}",

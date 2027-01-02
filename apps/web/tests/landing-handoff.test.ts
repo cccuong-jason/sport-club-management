@@ -15,7 +15,7 @@ import {
   type Palette,
   type Scene,
 } from '@/components/landing/effects/handoff-scene'
-import { FINDER_SPORTS, type FinderSport } from '@/lib/finder'
+import { FINDER_SPORTS } from '@/lib/finder'
 
 /* The section "handoff" (ADR 0084) at moments it is given: no clock runs here. */
 
@@ -44,8 +44,11 @@ function paper(W: number, H: number, over: Partial<Scene> = {}) {
     W,
     H,
     title: { right: W * 0.38, bottom: 190 },
+    lead: { right: W * 0.3, bottom: 250 },
     text: 1,
     calm: false,
+    first: 0,
+    way: 1,
     font: 'x',
     colours: Object.fromEntries(COLOURS.map((id) => [id, id])) as Palette,
     words: {
@@ -53,10 +56,6 @@ function paper(W: number, H: number, over: Partial<Scene> = {}) {
       results: ['r0', 'r1', 'r2', 'r3', 'r4'],
       tally: '{n} done',
       all: 'all done',
-      sports: Object.fromEntries(FINDER_SPORTS.map((id) => [id, id])) as Record<
-        FinderSport,
-        string
-      >,
     },
     strips,
     balls: {},
@@ -90,7 +89,7 @@ test('five jobs are carried, each gets its result, and the count follows', () =>
 test('nothing of the right side is drawn once it is gone', () => {
   const { at } = paper(1440, 900)
   expect(at(PLAY - 0.05)).toEqual({ said: [], images: ['free'] })
-  expect(at(PLAY + 1).said).toEqual(['football'])
+  expect(at(PLAY + 1)).toEqual({ said: [], images: ['football'] })
 })
 
 test('the eight sports are each played once a round, for ever', () => {
@@ -100,8 +99,15 @@ test('the eight sports are each played once a round, for ever', () => {
     const t = turnStarts(turn) + EACH * 0.5
     const id = SPORTS[turn % SPORTS.length]!.id
     expect(momentOf(t).sport?.id).toBe(id)
-    expect(at(t)).toEqual({ said: [id], images: [id] })
+    expect(at(t)).toEqual({ said: [], images: [id] })
   }
+})
+
+test('whoever comes back later sees the sports go on from another one', () => {
+  const { at } = paper(390, 780, { first: 6 })
+  for (const turn of [0, 1, 2, 9])
+    expect(at(turnStarts(turn) + EACH * 0.5).images).toEqual([SPORTS[(6 + turn) % 8]!.id])
+  expect(momentOf(turnStarts(2) + 1, 6).sport?.id).toBe(SPORTS[0]!.id)
 })
 
 test('the title changes its colour with the court, in the middle of the change', () => {

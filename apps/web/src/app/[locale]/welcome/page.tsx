@@ -16,6 +16,7 @@ import {
 import { finderDays } from '@/lib/finder-days'
 import { dateStrip } from '@/lib/games-map'
 import { areaViews } from '@/lib/server/areas'
+import { areaViewOf } from '@/lib/server/finder-areas'
 import { STRIP_DAYS } from '@/lib/server/games-map'
 import { isNewcomer, loadPreferences, suitLevelOf } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
@@ -46,13 +47,15 @@ export default async function WelcomePage({
       : `/${locale}/home`
   if (!isStep(query.step) && !(await isNewcomer(session))) redirect(onward)
 
-  const [saved, areas, tSports, t] = await Promise.all([
+  const [saved, named, onMap, tSports, t] = await Promise.all([
     loadPreferences(session),
     areaViews(),
+    areaViewOf(choices.area),
     getTranslations('Sports'),
     getTranslations('Landing'),
   ])
   const given = givenBy(choices)
+  const area = onMap ?? named.find((a) => a.id === choices.area) ?? null
   return (
     <Welcome
       from={choicesQuery(choices)}
@@ -65,14 +68,14 @@ export default async function WelcomePage({
         name: tidyName(session.name),
         figure: saved?.figure ?? null,
       }}
-      area={choices.area}
+      area={area}
       city={choices.city}
       sports={FINDER_SPORTS.map((id) => ({ id, label: tSports(id) }))}
       levels={LEVELS.map(({ id }) => ({
         id,
         label: t(`levels.${id}`),
       }))}
-      areas={areas}
+      areas={named}
       cities={CITY_IDS.map((id) => ({ id, label: t(`cities.${id}`) }))}
       drawings={DRAWN.map((id) => ({
         id,

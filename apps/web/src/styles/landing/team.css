@@ -20,10 +20,11 @@
 }
 .lp-squad {
   position: absolute;
-  top: calc(27 * var(--u));
-  left: calc(420 * var(--u));
-  width: calc(1543 * var(--u));
-  height: calc(1080 * var(--u));
+  /* To the right of the words. */
+  top: calc(157 * var(--u));
+  left: calc(645 * var(--u));
+  width: calc(1358 * var(--u));
+  height: calc(950 * var(--u));
 }
 .lp-squad > img {
   position: absolute;
@@ -65,13 +66,23 @@
   left: var(--lp-edge);
 }
 .lp-team h2 {
-  font-size: clamp(3.125rem, 5.4vw, 5.875rem);
+  font-size: clamp(3rem, 4.9vw, 5.5rem);
 }
 .lp-team h2 > span {
   display: block;
 }
 .lp-team h2 > [data-when='short'] {
   display: none;
+}
+/* One place for both, so that the button below stays where it is. */
+.lp-leads {
+  display: grid;
+}
+.lp-leads > p {
+  grid-area: 1 / 1;
+}
+.lp-leads > [data-when='short'] {
+  visibility: hidden;
 }
 .lp-where {
   margin-top: 0.75rem;
@@ -86,8 +97,19 @@
 }
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
+  /* Long enough to read each title and its sentence. */
   .lp-team {
-    height: 250svh;
+    height: 400svh;
+  }
+  .lp-leads > p {
+    transition: opacity 0.25s;
+  }
+  .lp-team:not([data-full]) .lp-leads > [data-when='short'] {
+    visibility: visible;
+  }
+  .lp-team:not([data-full]) .lp-leads > [data-when='full'] {
+    visibility: hidden;
+    opacity: 0;
   }
   .lp-hold {
     position: sticky;
@@ -151,6 +173,7 @@
 @media (max-width: 56.25em) {
   .lp-team .lp-say {
     top: 4.75rem;
+    right: var(--lp-edge);
   }
   .lp-team h2 {
     font-size: min(3.125rem, 12.8vw);
@@ -160,6 +183,23 @@
   }
   .lp-team .lp-btn {
     margin-top: 0.75rem;
+  }
+}
+
+/* A low phone: smaller words, and the picture a little further down. */
+@media (max-width: 56.25em) and (max-height: 45em) and (max-aspect-ratio: 1) {
+  .lp-team .lp-stage {
+    translate: 0 2.75rem;
+  }
+  .lp-team h2 {
+    font-size: min(2.5rem, 11vw);
+  }
+  .lp-team .lp-lead {
+    margin-top: 0.5rem;
+    font-size: 1rem;
+  }
+  .lp-team .lp-btn {
+    margin-top: 0.625rem;
   }
 }
 

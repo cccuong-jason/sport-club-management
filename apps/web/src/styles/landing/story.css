@@ -4,9 +4,7 @@
  */
 
 /* The next section's colour tears into this one. */
-.lp-section[id='city'],
-.lp-after,
-.lp-sports {
+.landing-page {
   --edge: clamp(3.375rem, 8vw, 7.5rem);
 }
 .lp-section[id='city']::before,
@@ -37,7 +35,7 @@
   position: absolute;
   right: -4%;
   left: -4%;
-  background: url('/landing/crowd.v1.webp') 50% 0 / auto 25rem repeat-x;
+  background: url('/landing/crowd.v2.webp') 50% 0 / auto 25rem repeat-x;
   pointer-events: none;
 }
 .lp-beams {
@@ -79,7 +77,8 @@
 .lp-place {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  /* Not `hidden`: that is a scroller of its own, and what is in it would never move with the page. */
+  overflow: clip;
   border-radius: inherit;
 }
 .lp-place > img {
@@ -130,9 +129,19 @@
 }
 .lp-seam[data-ball='tennis'] > img {
   --drift: 0.35;
-  top: -5vw;
+  /* The city begins as much higher as its edge is. */
+  top: calc(-5vw - var(--edge));
   right: -5vw;
   width: 20vw;
+}
+.lp-seam[data-ball='basketball'] {
+  z-index: 2;
+}
+.lp-seam[data-ball='basketball'] > img {
+  /* Below the title of the questions. */
+  top: calc(10.625rem + 2.24 * clamp(2.75rem, 4.6vw, 4.875rem));
+  left: calc(var(--lp-edge) + 2vw);
+  width: min(27vw, 25rem);
 }
 .lp-seam[data-ball='football'] > img {
   --drift: 0.5;
@@ -142,8 +151,7 @@
 }
 .lp-seam > img,
 .lp-row,
-.lp-gym,
-.lp-roll {
+.lp-gym {
   height: auto;
 }
 
@@ -155,7 +163,14 @@
   @media (prefers-reduced-motion: no-preference) {
     .lp-seam > img,
     .lp-row,
-    .lp-roll {
+    .lp-after > [data-layer]:not([data-layer='far']),
+    .lp-after > :is(.lp-crowd, .lp-beams),
+    .lp-skills,
+    .lp-pc,
+    .lp-sports li,
+    .lp-panel > img,
+    .lp-panel > .lp-place > *,
+    .lp-marks {
       --way: calc(var(--drift) * (50vh + 50%));
       animation: lp-drift linear both;
       animation-timeline: view();
@@ -184,7 +199,14 @@
 }
 
 @media (max-width: 56.25em) {
+  .lp-seam[data-ball='basketball'] > img {
+    --roll-in: lp-drop-in;
+    top: 1.5rem;
+    right: -2.75rem;
+    left: auto;
+    width: min(8.75rem, 36vw);
+  }
   .lp-crowd {
-    background-image: url('/landing/crowd-small.v1.webp');
+    background-image: url('/landing/crowd-small.v2.webp');
   }
 }

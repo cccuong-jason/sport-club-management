@@ -35,7 +35,8 @@ export function startFeatures(section: HTMLElement): { stop(): void } {
     const open = list.clientHeight - 17.75 * rem
     section.style.setProperty('--small', clamp((0.96 * closed) / open, 0.3, 1.6).toFixed(3))
   }
-  const way = () => section.offsetHeight - innerHeight
+  // The last screen of it lies below the sand that is painted over it.
+  const way = () => section.offsetHeight - 2 * innerHeight
   const top = () => section.getBoundingClientRect().top + scrollY
   let shown = -1
   // Kept findable where the browser can search it.

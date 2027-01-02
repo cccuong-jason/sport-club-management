@@ -34,7 +34,12 @@ export type FinderSport = (typeof FINDER_SPORTS)[number]
 export const CITY_IDS = ['ho-chi-minh-city', 'ha-noi', 'elsewhere'] as const
 export type CityId = (typeof CITY_IDS)[number]
 
+/** `id`: an area's GSO code, or the name an older link has for it ("quan-7"). */
 export type Area = Point & { id: string; city: CityId }
+
+/** A GSO code: two digits for a province, five for a ward or commune. */
+export const isAreaCode = (id: string | null | undefined): id is string =>
+  /^(\d{2}|\d{5})$/.test(id ?? '')
 
 export type Choices = {
   sport: FinderSport | null
@@ -58,18 +63,19 @@ export function parseLevel(raw: string | string[] | undefined): LevelId | null {
   return LEVELS.find((l) => String(l.id) === one(raw))?.id ?? null
 }
 
-/** From an address anybody can write: what is not known is dropped, never an error. */
+/** From an address anybody can write: what is not known is dropped, never an error. An area's code is taken as it is. */
 export function parseChoices(
   params: Params,
   days: readonly string[],
   areas: readonly Area[],
 ): Choices {
   const asked = one(params.days).split(',')
-  const area = areas.find((a) => a.id === one(params.area)) ?? null
+  const asArea = one(params.area)
+  const area = areas.find((a) => a.id === asArea) ?? null
   return {
     sport: known(FINDER_SPORTS, one(params.sport)),
     days: days.filter((d) => asked.includes(d)),
-    area: area?.id ?? null,
+    area: area?.id ?? (isAreaCode(asArea) ? asArea : null),
     level: parseLevel(params.level),
     city: area ? area.city : known(CITY_IDS, one(params.city)),
   }
@@ -184,6 +190,9 @@ export type Findable = {
   at: Point | null
   /** The area its address or position is in, if we know it. */
   area: string | null
+  /** The codes of the ward and the province it is in (ADR 0095). */
+  ward?: string | null
+  province?: string | null
   /** Null when nothing says which city it is in. */
   city: CityId | null
 }
@@ -243,10 +252,13 @@ function judge<G extends Findable>(game: G, { choices, me, areas, sports }: Wher
   const km = from && game.at ? distanceKm(from, game.at) : null
   if (from) {
     const reach = area?.city === 'elsewhere' ? CITY_KM : NEAR_KM
-    if (area && game.area === area.id) yes.push(km === null ? { is: 'area' } : { is: 'near', km })
+    if (area && isAreaCode(area.id) && inArea(game, area.id)) yes.push({ is: 'area' })
+    else if (area && game.area === area.id)
+      yes.push(km === null ? { is: 'area' } : { is: 'near', km })
     else if (km !== null) {
-      if (km <= reach) yes.push({ is: 'near', km })
-      else miss({ not: 'near', km }, 3 + (km - reach) / 2)
+      // A ward or a province is what lies inside its border, as on the map of games.
+      if (km <= reach && !(area && isAreaCode(area.id))) yes.push({ is: 'near', km })
+      else miss({ not: 'near', km }, 3 + Math.max(0, km - reach) / 2)
     } else if (game.area) miss({ not: 'area' }, 6)
     else miss({ not: 'place' }, 8)
   }
@@ -269,6 +281,9 @@ export type Found<G> = {
   /** The one answer: the soonest that suits, else the nearest miss. */
   best: Judged<G> | null
 }
+
+/** Whether a game is in the ward or province of this code. */
+export const inArea = (game: Findable, code: string) => game.ward === code || game.province === code
 
 /** Which games a city shows: its own, and those of which nobody knows the city. Null: all. */
 export const inCity = (game: Findable, city: CityId | null) =>

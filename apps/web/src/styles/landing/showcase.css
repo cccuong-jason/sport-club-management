@@ -10,7 +10,7 @@
   display: flex;
   min-height: clamp(43.75rem, 100svh, 56.25rem);
   align-items: center;
-  padding: 6rem var(--lp-edge) 4rem;
+  padding: calc(4rem + var(--edge)) var(--lp-edge) 4rem;
   color: hsl(var(--flat-ink));
   background: hsl(var(--flat-sun));
 }
@@ -77,7 +77,7 @@
   .lp-showcase {
     --tile: max(11.875rem, 29vw);
     display: block;
-    padding: 4.5rem var(--lp-edge) 0;
+    padding: calc(3rem + var(--edge)) var(--lp-edge) 0;
   }
   .lp-showcase > .lp-say {
     width: auto;
@@ -88,7 +88,11 @@
   .lp-wall {
     position: relative;
     height: max(37.5rem, 80vw);
-    margin: 4.5rem calc(-1 * var(--lp-edge)) 0;
+    margin: 3rem calc(-1 * var(--lp-edge)) 0;
+    mask:
+      url('/landing/brush-clean.v1.webp') 30% 0 / auto var(--edge) repeat-x,
+      linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink))) 0 calc(var(--edge) - 1px) / 100%
+        100% no-repeat;
   }
   .lp-wall > div {
     left: -3.125rem;

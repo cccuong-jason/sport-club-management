@@ -212,8 +212,10 @@ dialog .bar-button {
   height: 13rem;
   margin: 0 auto;
 }
+/* On the sun, behind the player card. */
 .sport-switch .segmented {
-  border-radius: 1.125rem;
+  --thumb-track: var(--attention-well);
+  --thumb-idle: var(--attention-foreground);
 }
 .sport-switch .sport-ball {
   width: 1.5rem;
@@ -221,7 +223,7 @@ dialog .bar-button {
   flex: none;
   object-fit: contain;
 }
-.sport-switch[data-add] .segmented > :last-child {
+.sport-switch[data-add] .segmented > :has(> .sr-only) {
   padding: 0;
 }
 /* The way to another sport is a small square beside the sports. */
@@ -229,13 +231,13 @@ dialog .bar-button {
   grid-auto-flow: row;
   grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr));
 }
-.sport-switch[data-add]:not([data-many]) .segmented:has(> :nth-child(2):last-child) {
+.sport-switch[data-add][data-sports='1'] .segmented {
   grid-template-columns: 1fr 3.25rem;
 }
-.sport-switch[data-add]:not([data-many]) .segmented:has(> :nth-child(3):last-child) {
+.sport-switch[data-add][data-sports='2'] .segmented {
   grid-template-columns: 1fr 1fr 3.25rem;
 }
-.sport-switch[data-add]:not([data-many]) .segmented:has(> :nth-child(4):last-child) {
+.sport-switch[data-add][data-sports='3'] .segmented {
   grid-template-columns: 1fr 1fr 1fr 2.75rem;
 }
 .sport-switch[data-many] .segmented {
@@ -243,7 +245,7 @@ dialog .bar-button {
   grid-auto-rows: 1fr;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.sport-switch[data-many] .segmented > * {
+.sport-switch[data-many] .segmented > .rubber-slot {
   min-height: 4rem;
   flex-direction: column;
   gap: 0.25rem;
@@ -251,7 +253,7 @@ dialog .bar-button {
   font-size: clamp(0.8125rem, 3.6vw, 0.9375rem);
 }
 /* Three names in one row: the ball stands over the name. */
-.sport-switch:not([data-many]) .segmented:has(> :nth-child(4)) > * {
+.sport-switch[data-add][data-sports='3'] .segmented > .rubber-slot {
   flex-direction: column;
   gap: 0.125rem;
   padding-inline: 0.25rem;
@@ -909,7 +911,7 @@ dialog .bar-button {
     padding-inline: 0.625rem;
     font-size: 0.9375rem;
   }
-  .sport-switch:not([data-many]) .segmented > * {
+  .sport-switch:not([data-many]) .segmented > .rubber-slot {
     gap: 0.25rem;
     padding-inline: 0.25rem;
     font-size: 0.875rem;
@@ -917,7 +919,7 @@ dialog .bar-button {
   .sport-switch[data-many] .segmented {
     gap: 0.125rem;
   }
-  .sport-switch[data-many] .segmented > * {
+  .sport-switch[data-many] .segmented > .rubber-slot {
     padding-inline: 0;
     font-size: 0.75rem;
   }

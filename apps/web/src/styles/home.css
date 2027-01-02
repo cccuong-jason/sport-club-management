@@ -724,22 +724,12 @@
   max-width: 46rem;
   margin-top: 0.5rem;
 }
-.sport-choice button {
+.sport-choice .rubber-slot {
   display: grid;
   justify-items: center;
-  text-align: center;
   gap: 0.25rem;
   padding: 0.5rem;
-  font-size: 0.9375rem;
-  border-radius: var(--radius);
-}
-.sport-choice button[aria-pressed='true'] {
-  font-weight: 700;
-  background: var(--tint);
-}
-.sport-choice button:focus-visible {
-  outline: 3px solid hsl(var(--ring));
-  outline-offset: -3px;
+  border-radius: var(--flat-corner);
 }
 
 /* ---- games side by side, each on its court ---------------------------------------------------- */

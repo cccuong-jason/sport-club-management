@@ -14,6 +14,8 @@ export type GameView = Findable & {
   when: string
   /** The district in the visitor's language. */
   district: string | null
+  /** The ward it is in, in the visitor's language. */
+  place?: string | null
   /** Places left. */
   left: number
   /** The host answers every request. */
@@ -23,7 +25,19 @@ export type GameView = Findable & {
 /** `label` is the whole date, `short` what people say ("Today", "Mon 28"), `top` what stands over its number. */
 export type DayView = { key: string; label: string; short: string; top: string }
 
-export type AreaView = { id: string; city: CityId; lat: number; lng: number; label: string }
+export type AreaView = {
+  id: string
+  city: CityId
+  lat: number
+  lng: number
+  label: string
+  /** The province it is in, by the app's own id ("ha-noi"). */
+  province?: string
+}
+export type ProvinceView = AreaView & { province: string }
+
+/** Where a game stands: codes, and the ward's name. */
+export type Placed = { ward: string; province: string; place: string }
 
 export type Copy = Record<
   | 'join'
@@ -101,4 +115,4 @@ export const lacksOne = <G extends { left: number }>(shown: G | null, games: rea
 
 /** Where a game is, in words, as far as a visitor may know it. */
 export const areaOf = (g: GameView, areas: readonly AreaView[], copy: Copy): string =>
-  areas.find((a) => a.id === g.area)?.label ?? g.district ?? copy.notPlace
+  g.place ?? areas.find((a) => a.id === g.area)?.label ?? g.district ?? copy.notPlace

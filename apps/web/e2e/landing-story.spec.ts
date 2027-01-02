@@ -10,12 +10,12 @@ const QUESTIONS = ['cost', 'alone', 'leave', 'names', 'position', 'where'] as co
 /** What a heading shows: its other words are not displayed. */
 const shown = { useInnerText: true }
 const SECTIONS = [
+  '.lp-board',
   '.lp-team',
   '.lp-after',
   '.lp-features',
   '.lp-gallery',
   '.lp-showcase',
-  '.lp-numbers',
   '.lp-handoff',
   '.lp-questions',
   '.lp-last',
@@ -25,13 +25,18 @@ const SECTIONS = [
 const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
 const door = (page: Page, id: (typeof DOORS)[number]) => page.locator(`[data-door=${id}]`)
 const button = (page: Page, id: (typeof DOORS)[number]) => door(page, id).locator('h3 a')
-/** Scrolls to a part of a section's way, 0 to 1, as a jump. */
+/** Scrolls to a part of a section's way, 0 to 1, as a jump. The next section covers the last screen of a held one. */
 const scrollInto = (page: Page, css: string, part = 0) =>
   page.evaluate(
     ([css, part]) => {
       const el = document.querySelector<HTMLElement>(css)!
       const top = el.getBoundingClientRect().top + scrollY
-      scrollTo({ top: top + (el.offsetHeight - innerHeight) * part, behavior: 'instant' })
+      const hold = el.querySelector('.lp-hold')
+      const covered = hold && getComputedStyle(hold).position === 'sticky' ? 2 : 1
+      scrollTo({
+        top: top + (el.offsetHeight - covered * innerHeight) * part,
+        behavior: 'instant',
+      })
     },
     [css, part] as const,
   )
@@ -68,8 +73,6 @@ test('the shirt leaves its hook, waits by the game and makes the team complete',
   const shirt = page.locator('.lp-waiting')
   await expect(shirt).toBeAttached()
   await expect(shirt).toHaveCSS('opacity', '0')
-  const clock = page.locator('.lp-clock')
-  await expect(clock).toHaveText('18:00')
   await scrollInto(page, '#city')
   await expect(shirt).toHaveCSS('opacity', '1')
   await expect(page.locator('.lp-room')).toHaveAttribute('data-away')
@@ -92,7 +95,49 @@ test('the shirt leaves its hook, waits by the game and makes the team complete',
   )
   await expect(shirt).toHaveCSS('opacity', '0')
   await expect(team.locator('.lp-squad [data-who=m]')).toHaveCSS('opacity', '1')
-  await expect(clock).not.toHaveText('18:00')
+})
+
+test('no section ends in a straight line, and the two held ones stand still below the next', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  // Each section begins with paint of its own, or the one before it ends in the next one's.
+  const straight = await page.evaluate(() => {
+    const brush = (el: Element, part?: string) =>
+      /brush-(edge|clean)/.test(getComputedStyle(el, part).maskImage)
+    const parts = [
+      ...document.querySelectorAll('.landing section, .lp-edge, .lp-foot'),
+    ] as HTMLElement[]
+    return parts.flatMap((el, i) => {
+      const before = parts[i - 1]
+      if (!i || el.matches('.lp-edge')) return []
+      const painted =
+        brush(el) ||
+        brush(before!, '::before') ||
+        brush(before!, '::after') ||
+        el.querySelector(':scope > svg')
+      return painted ? [] : [el.id || el.className]
+    })
+  })
+  expect(straight).toEqual([])
+  for (const [held, next] of [
+    ['.lp-team .lp-hold', '#after'],
+    ['.lp-features .lp-hold', '.lp-sports'],
+  ] as const)
+    for (const share of [0.8, 0.3, 0.6]) {
+      await page.locator(next).evaluate(
+        (el, share) =>
+          scrollTo({
+            top: el.getBoundingClientRect().top + scrollY - innerHeight * share,
+            behavior: 'instant',
+          }),
+        share,
+      )
+      expect(
+        await page.locator(held).evaluate((el) => Math.round(el.getBoundingClientRect().top)),
+        `${held} at ${share}`,
+      ).toBe(0)
+    }
 })
 
 test('strengths fly onto the card, and a press changes them', async ({ page }) => {
@@ -167,7 +212,7 @@ test('no words of a door lie over each other or over its phone, in any step of t
       const met = await page.evaluate(async () => {
         const section = document.querySelector<HTMLElement>('#features')!
         const top = section.getBoundingClientRect().top + scrollY
-        const way = section.offsetHeight - innerHeight
+        const way = section.offsetHeight - 2 * innerHeight
         const frame = () =>
           new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
         const words = (el: Element) => {
@@ -301,7 +346,9 @@ test('the two bands of photographs pass each other with the scroll, and name no 
 }) => {
   await page.goto('/vi')
   const gallery = page.locator('#gallery')
-  await expect(gallery).toHaveText(msg('vi', 'Landing.gallery.title'))
+  await expect(gallery).toHaveText(
+    msg('vi', 'Landing.gallery.title') + msg('vi', 'Landing.gallery.body'),
+  )
   for (const alt of await gallery
     .locator('img')
     .evaluateAll((all) => all.map((i) => i.getAttribute('alt'))))
@@ -365,7 +412,6 @@ test('without motion, and without code, everything stands open and can be read',
         .locator('.lp-waiting')
         .evaluateAll((all) => all.filter((el) => getComputedStyle(el).opacity !== '0').length),
     ).toBe(0)
-    await expect(p.locator('.lp-clock')).toBeHidden()
     // The wall is full and at rest, so there is nothing to stop.
     for (const stop of await p.locator('.lp-stop').all()) await expect(stop).toBeHidden()
     const rest = await places(p, '.lp-column, .lp-band')
@@ -427,9 +473,20 @@ async function toHandoff(page: Page, path = '/vi') {
   }
 }
 const ink = (page: Page) =>
-  page.locator('.lp-handoff > canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL('image/png'))
+  page.locator('.lp-handoff canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL('image/png'))
 
-test('five jobs go over, then the sports are played, until the button stops them', async ({
+/** Scrolls to where `part` of the boxes' way is done; the rest of the way belongs to the sports. */
+const carry = (page: Page, part: number) =>
+  page.evaluate((part) => {
+    const el = document.querySelector<HTMLElement>('#handoff')!
+    const way = el.offsetHeight - el.querySelector<HTMLElement>('.lp-reel')!.offsetHeight
+    scrollTo({
+      top: el.getBoundingClientRect().top + scrollY + way * 0.8 * part,
+      behavior: 'instant',
+    })
+  }, part)
+
+test('the scroll carries the five jobs over and back, then the sports are played, until the button stops them', async ({
   page,
 }) => {
   const strips: string[] = []
@@ -445,6 +502,56 @@ test('five jobs go over, then the sports are played, until the button stops them
   const then = page.locator('.lp-then')
   await expect(title).toHaveCSS('opacity', '1')
   await expect(then).toHaveCSS('opacity', '0')
+  // The title and the sentence stand on one ground: beside them the picture has one colour from edge to edge.
+  const grounds = await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('.lp-handoff canvas')!
+    const box = canvas.getBoundingClientRect()
+    const reach = (el: Element) => {
+      const words = document.createRange()
+      words.selectNodeContents(el)
+      return words.getBoundingClientRect()
+    }
+    return ['h2', '.lp-lead'].map((css) => {
+      const words = reach(document.querySelector(`.lp-handoff ${css}`)!)
+      const at = (x: number) =>
+        [
+          ...canvas
+            .getContext('2d')!
+            .getImageData(
+              ((x - box.left) * canvas.width) / box.width,
+              ((words.bottom - 2 - box.top) * canvas.height) / box.height,
+              1,
+              1,
+            ).data,
+        ].join()
+      return at(words.left + 2) === at(words.right - 2)
+    })
+  })
+  expect(grounds).toEqual([true, true])
+  // No time moves a box.
+  await after(1)
+  const first = await ink(page)
+  await after(3)
+  expect(await ink(page)).toBe(first)
+  const done = async (part: number) => {
+    await carry(page, part)
+    await after(1)
+    await expect(page.locator('.lp-reel')).toBeInViewport({ ratio: 0.9 })
+    return Number(await handoff(page).getAttribute('data-done'))
+  }
+  const there = []
+  for (const part of [0, 0.3, 0.5, 0.7, 0.85, 0.99]) there.push(await done(part))
+  expect(there[0]).toBe(0)
+  expect(there.at(-1)).toBe(5)
+  expect(there).toEqual([...there].sort())
+  expect(new Set(there).size).toBeGreaterThanOrEqual(5)
+  // The same way back.
+  expect(await done(0.5)).toBe(there[2])
+  expect(await done(0)).toBe(0)
+  const stop = handoff(page).getByRole('button', { name: msg('vi', 'Landing.handoff.stop') })
+  await expect(stop).toBeHidden()
+
+  await carry(page, 1.1)
   await expect(async () => {
     await after(2)
     await expect(handoff(page)).toHaveAttribute('data-scene', 'play', { timeout: 200 })
@@ -453,7 +560,6 @@ test('five jobs go over, then the sports are played, until the button stops them
   await expect(then).toHaveCSS('opacity', '1')
   await expect.poll(() => new Set(strips).size).toBe(10)
 
-  const stop = handoff(page).getByRole('button', { name: msg('vi', 'Landing.handoff.stop') })
   const box = (await stop.boundingBox())!
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
   await stop.focus()
@@ -465,6 +571,9 @@ test('five jobs go over, then the sports are played, until the button stops them
   await page.keyboard.press('Enter')
   await after(1)
   expect(await ink(page)).not.toBe(at)
+  // Back up while a sport is played: the boxes are there again.
+  expect(await done(0.5)).toBe(there[2])
+  await expect(handoff(page)).toHaveAttribute('data-scene', 'jobs')
   // Out of view it stands still too.
   await scrollInto(page, '.lp-foot')
   await after(0.5)
@@ -499,37 +608,207 @@ test('the five jobs are text: for a screen reader, without motion and without co
       )
     await expect(section.locator('button')).toBeHidden()
   }
-  await expect(page.locator('.lp-handoff > canvas')).toHaveAttribute('aria-hidden', 'true')
+  await expect(page.locator('.lp-handoff canvas')).toHaveAttribute('aria-hidden', 'true')
   await bare.close()
 })
 
-test('three numbers come in once, end where the server said, and move nothing', async ({
+test('each title of the night pitch has its sentence, and the button stays where it is', async ({
   page,
 }) => {
   await page.goto('/vi')
-  const band = page.locator('.lp-numbers')
-  const items = band.locator('li')
-  await expect(items).toHaveCount(3)
-  // The final numbers are in the page from the start, once for a screen reader.
-  const values = () => band.locator('[data-value]').allInnerTexts()
-  const last = await band.locator('b > .sr-only').allTextContents()
-  expect(last.every((n) => Number(n.replace(/\D/g, '')) > 0)).toBe(true)
-  expect(await values()).toEqual(last)
-  await expect(items.nth(1)).toContainText(msg('vi', 'Landing.numbers.sports'))
-
+  const team = page.locator('.lp-team')
+  const at = async (part: number, now: 'short' | 'full', other: 'short' | 'full') => {
+    await scrollInto(page, '#team', part)
+    await expect(team.getByText(msg('vi', `Landing.team.${now}Body`))).toBeVisible()
+    await expect(team.getByText(msg('vi', `Landing.team.${other}Body`))).toBeHidden()
+    return (await team.locator('.lp-btn').boundingBox())!.y
+  }
   await expect(async () => {
-    await scrollInto(page, '#showcase', 0.5)
-    await expect(band).toHaveAttribute('data-move', 'wait', { timeout: 500 })
+    await scrollInto(page, '#team', 0.5)
+    await expect(team).toHaveAttribute('data-full', { timeout: 500 })
   }).toPass()
-  const height = await band.evaluate((el) => el.clientHeight)
-  await scrollInto(page, '#numbers', 0.5)
-  await expect(band).toHaveAttribute('data-move', 'go')
-  expect(await band.evaluate((el) => el.clientHeight)).toBe(height)
-  for (const i of [0, 1, 2]) await expect(items.nth(i)).toHaveCSS('opacity', '1')
-  await expect.poll(values).toEqual(last)
-  // Once: coming back does not start it again.
-  await scrollInto(page, '#showcase', 0)
-  await scrollInto(page, '#numbers', 0.5)
-  expect(await values()).toEqual(last)
-  await expect(items.first()).toHaveCSS('opacity', '1')
+  const before = await at(0.1, 'short', 'full')
+  expect(await at(0.9, 'full', 'short')).toBeCloseTo(before, 0)
+})
+
+test('the strengths and the sports have depth: each layer comes up at its own pace', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  for (const [section, layers] of [
+    [
+      '#after',
+      [
+        '#after > .lp-crowd',
+        '#after > .lp-beams',
+        "#after > [data-layer='pitch']",
+        "#after > [data-layer='bench']",
+        ...(page.viewportSize()!.width > 900 ? ['.lp-skills', '.lp-pc'] : []),
+      ],
+    ],
+    [
+      '.lp-sports',
+      [
+        '.lp-sports li:nth-child(1)',
+        '.lp-sports li:nth-child(2)',
+        '.lp-panel > img[data-first]',
+        '.lp-panel > .lp-place > img',
+      ],
+    ],
+  ] as const) {
+    await page.locator(section).evaluate((el) => {
+      scrollTo({ top: el.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' })
+    })
+    /** How far each has moved on the screen. */
+    const places = () =>
+      page.evaluate(
+        (all) =>
+          new Promise<number[]>((done) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() =>
+                done(all.map((css) => document.querySelector(css)!.getBoundingClientRect().top)),
+              ),
+            ),
+          ),
+        [...layers],
+      )
+    const before = await places()
+    await page.evaluate(() => scrollBy({ top: 300, behavior: 'instant' }))
+    const moved = (await places()).map((y, i) => Math.round(before[i]! - y))
+    const sorted = [...moved].sort((a, b) => a - b)
+    for (let i = 1; i < sorted.length; i++)
+      expect(sorted[i]! - sorted[i - 1]!, `${section}: ${moved.join(', ')}`).toBeGreaterThan(5)
+  }
+})
+
+test('an answer opens and closes smoothly, turns round on the way, and the browser finds its words', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  const all = page.locator('.lp-answers > details')
+  const high = (i: number) => all.nth(i).evaluate((el) => el.getBoundingClientRect().height)
+  await page.locator('#faq').scrollIntoViewIfNeeded()
+  const closed = await high(1)
+  const open = await high(0)
+  await all.nth(1).locator('summary').click()
+  // One closes while the other opens: for a moment both are between.
+  await expect.poll(() => high(1), { intervals: [20] }).toBeGreaterThan(closed + 4)
+  await expect(all.nth(0)).not.toHaveAttribute('open')
+  await expect.poll(() => high(0)).toBeLessThan(open - 10)
+  await expect.poll(() => high(0)).toBeCloseTo(closed, 0)
+  await expect(all.nth(1).locator('summary')).toBeInViewport()
+  const full = await high(1)
+  // Pressed twice within the time of one: it ends where the last press says.
+  const other = all.nth(2).locator('summary')
+  await other.click()
+  await other.click()
+  await expect.poll(() => high(2)).toBeCloseTo(closed, 0)
+  expect(full).toBeGreaterThan(closed + 20)
+  // Hidden until found, as a native answer is: the browser's own search still opens it.
+  expect(
+    await all.nth(3).evaluate((el) => getComputedStyle(el, '::details-content').contentVisibility),
+  ).toBe('hidden')
+})
+
+test('the name on the card stands clear of the strengths under it', async ({ page }) => {
+  await page.goto('/vi')
+  await scrollInto(page, '.lp-pc')
+  const gap = await page.evaluate(() => {
+    const at = (css: string) => document.querySelector(css)!.getBoundingClientRect()
+    return at('.lp-pc ol').top - at('.lp-pc b').bottom
+  })
+  expect(gap).toBeGreaterThanOrEqual(0)
+})
+
+test('the way back to the top stays in its corner, and nothing that rests there is under it', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  const top = page.getByRole('link', { name: msg('vi', 'Landing.toTop') })
+  await expect(top).toBeHidden()
+  const places = new Set<string>()
+  for (const css of ['#city', '#features', '#showcase', '#handoff', '#faq', '.lp-last', '.lp-foot'])
+    for (const part of [0.5, 1]) {
+      await scrollInto(page, css, part)
+      await expect(top).toBeVisible()
+      const box = (await top.boundingBox())!
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(52)
+      places.add(`${Math.round(box.x)} ${Math.round(box.y)}`)
+      const under = await page.evaluate(() => {
+        const a = document.querySelector('.lp-top')!.getBoundingClientRect()
+        // At the end of the page nothing can be scrolled free any more; a pause button stands still with its section.
+        const all = document.querySelectorAll(
+          scrollY + innerHeight > document.documentElement.scrollHeight - 2
+            ? '.lp-foot :is(a, button), .lp-stop'
+            : '.lp-stop',
+        )
+        return [...all]
+          .filter((other) => {
+            const b = other.getBoundingClientRect()
+            return (
+              b.width > 1 &&
+              Math.min(a.right, b.right) > Math.max(a.left, b.left) &&
+              Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top)
+            )
+          })
+          .map((other) => other.className || other.textContent)
+      })
+      expect(under, `${css} ${part}`).toEqual([])
+    }
+  expect([...places]).toHaveLength(1)
+  // What is small never passes below it, wherever the page is scrolled to.
+  const passes = await page.evaluate(() => {
+    const a = document.querySelector('.lp-top')!.getBoundingClientRect()
+    const small =
+      '.lp-answers summary > i, .lp-last .lp-btn, .lp-credit, .lp-foot :is(nav a, button, .lp-lang a)'
+    return [...document.querySelectorAll(small)]
+      .filter((el) => el.getBoundingClientRect().right > a.left)
+      .map((el) => el.textContent || el.tagName)
+  })
+  expect(passes).toEqual([])
+  await top.click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(page.locator('#landing-title')).toBeFocused()
+  await expect(top).toBeHidden()
+})
+
+test('the ball that rolls to the questions never touches their title', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  for (const width of page.viewportSize()!.width > 900 ? [1024, 1280, 1440, 1920] : [360, 390])
+    for (const locale of ['vi', 'en']) {
+      const context = await browser.newContext({ baseURL, viewport: { width, height: 800 } })
+      const p = await context.newPage()
+      await p.goto(`/${locale}`)
+      const gap = await p.evaluate(async () => {
+        const title = document.querySelector('.lp-questions h2')!
+        const ball = document.querySelector('.lp-seam[data-ball=basketball] > img')!
+        const words = document.createRange()
+        words.selectNodeContents(title)
+        const frame = () =>
+          new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        const from = title.getBoundingClientRect().top + scrollY - innerHeight - 300
+        let least = Infinity
+        for (let y = 0; y < innerHeight + 700; y += 40) {
+          scrollTo({ top: from + y, behavior: 'instant' })
+          await frame()
+          // The box of a turning picture is larger than the ball in it.
+          const box = ball.getBoundingClientRect()
+          const r = (ball as HTMLElement).offsetWidth / 2
+          const [x, z] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2]
+          for (const line of words.getClientRects()) {
+            const near = Math.hypot(
+              x - Math.min(line.right, Math.max(line.left, x)),
+              z - Math.min(line.bottom, Math.max(line.top, z)),
+            )
+            least = Math.min(least, near - r)
+          }
+        }
+        return least
+      })
+      expect(gap, `${locale} ${width}`).toBeGreaterThan(0)
+      await context.close()
+    }
 })

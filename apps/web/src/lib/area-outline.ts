@@ -22,6 +22,27 @@ export const areasOf = (province?: string) =>
     (r) => r?.items ?? null,
   )
 
+const round = (n: number) => Math.round(n * 1000) / 1000
+
+/** The middle of an area's frame; the middle of the country while it has none. */
+export const middleOfFrame = (frame: AreaTile['frame']) =>
+  frame
+    ? {
+        lat: round((frame.minLat + frame.maxLat) / 2),
+        lng: round((frame.minLng + frame.maxLng) / 2),
+      }
+    : { lat: 16, lng: 106 }
+
+/** What a search for an area answers: the official name, and the former one that matched. */
+export type AreaFound = Pick<AreaOutline, 'code' | 'kind' | 'name' | 'provinceId'> & {
+  former: string | null
+}
+/** Areas with games first, then those of the province looked at, then the others. */
+export const searchAreas = (q: string, province: string, games: readonly string[]) =>
+  get<{ items: AreaFound[] }>(
+    `/api/map/areas/search?${new URLSearchParams({ q, province, games: [...games].sort().join() })}`,
+  ).then((r) => r?.items ?? null)
+
 /** For matching what somebody types: accents, case and the d with a stroke aside. */
 export const fold = (text: string) =>
   text

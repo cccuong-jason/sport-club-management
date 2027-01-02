@@ -231,7 +231,7 @@ test('from five sports on: equal cells in fours, which the chosen ball does not 
   test.skip(info.project.name !== 'mobile-390', 'one run is enough')
   test.slow()
   await makeCard(page, 'ho-chi-minh-city')
-  const cells = page.locator('.sport-switch .segmented > a')
+  const cells = page.locator('.sport-switch .segmented:not([data-rubber-copy]) > a')
   const look = () =>
     cells.evaluateAll((all) => {
       const { top } = all[0]!.parentElement!.getBoundingClientRect()

@@ -45,6 +45,7 @@ const arts: story.Art[] = [
   story.ON_CARD.w,
   story.WAITING_SHIRT,
   ...story.MATES,
+  ...['pace', 'passing', 'finishing', 'dribbling', 'defending', 'stamina'].map(story.skillArt),
   ...PANELS.map(({ sport }) => story.placeArt(sport)),
   ...Object.values(story.KIT),
   ...story.LAST,
@@ -58,9 +59,11 @@ const storyFiles = [
     ...(Object.keys(STRIPS) as StripId[]).map(stripFile),
     ...arts.flatMap((a) => [a.src, ...(a.srcSet?.split(', ').map((s) => s.split(' ')[0]!) ?? [])]),
     ...(['wide', 'tall'] as const).flatMap((f) => [story.pitchPicture(f), story.nightPicture(f)]),
-    ...['brush-edge', 'crowd', 'crowd-small', 'sideline', 'gym'].map(
+    ...['brush-edge', 'sideline-far', 'sideline-pitch', 'sideline-bench', 'gym'].map(
       (n) => `/landing/${n}.v1.webp`,
     ),
+    '/landing/crowd.v2.webp',
+    '/landing/crowd-small.v2.webp',
   ]),
 ]
 const overWords = (b: { x: number; y: number; r: number }) => {
@@ -138,6 +141,7 @@ describe('the files of the landing', () => {
     ]),
     '/landing/brush-spot.v1.webp',
     '/landing/brush-wipe.v1.webp',
+    '/landing/brush-clean.v1.webp',
     ...storyFiles,
   ]
   test('each one that is named is there, and nothing else is', () => {

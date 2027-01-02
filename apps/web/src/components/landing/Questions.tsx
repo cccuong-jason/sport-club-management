@@ -1,7 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { Lines } from './Lines'
-import { Picture } from './Picture'
-import { closePicture } from './art'
+import { SceneEffects } from './SceneEffects'
 
 const QUESTIONS = ['cost', 'alone', 'leave', 'names', 'position', 'where'] as const
 
@@ -12,15 +11,9 @@ export async function Questions() {
   return (
     <section id="faq" className="lp-section lp-questions" aria-labelledby="faq-title">
       <div className="lp-gym" aria-hidden />
-      <div>
-        <h2 id="faq-title">
-          <Lines text={t('title')} />
-        </h2>
-        <Picture
-          art={{ src: closePicture('basketball'), width: 800, height: 800 }}
-          className="lp-roll"
-        />
-      </div>
+      <h2 id="faq-title">
+        <Lines text={t('title')} />
+      </h2>
       <div className="lp-answers">
         {QUESTIONS.map((id, i) => (
           <details key={id} name="lp-faq" open={i === 0}>
@@ -32,6 +25,7 @@ export async function Questions() {
           </details>
         ))}
       </div>
+      <SceneEffects section="faq" />
     </section>
   )
 }

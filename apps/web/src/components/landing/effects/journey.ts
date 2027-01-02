@@ -1,40 +1,16 @@
-import { clamp } from './stage'
 import { ease, mix, onScroll, SCENES } from './scroll'
 import { WAITING_SHIRT } from '../story-art'
 
 /*
  * One shirt looks for its player (ADR 0081): from its hook in the changing room to the card of the game the city
- * shows, and on to the gap in the team. Each place is measured on the page as it is now. The clock in the top bar
- * follows: a picture of the evening, not the time.
+ * shows, and on to the gap in the team. Each place is measured on the page as it is now.
  */
 
 type Place = { x: number; y: number; w: number; turn: number }
 
-const START = 18 * 60
-const DAY = 24 * 60
 const RATIO = WAITING_SHIRT.height / WAITING_SHIRT.width
 /** The gap in the team photo, as shares of the squad's width. */
 const GAP = { x: 0.515, y: 0.4, w: 0.2025 }
-
-/** Minutes after noon of the evening's story for "19:00": a game in the morning is the next day's. */
-export function storyTime(time: string | null): number {
-  const [h, m] = (time ?? '19:00').split(':').map(Number)
-  const at = h! * 60 + m!
-  return at > START ? at : at + DAY
-}
-export const clock = (minutes: number) => {
-  const m = Math.round(minutes) % DAY
-  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
-}
-/** A value between points given by their place on the page. */
-export function along(points: readonly (readonly [number, number])[], y: number): number {
-  for (let i = 1; i < points.length; i++) {
-    const [b, to] = points[i]!
-    const [a, from] = points[i - 1]!
-    if (y < b) return mix(from, to, clamp((y - a) / (b - a || 1), 0, 1))
-  }
-  return points.at(-1)![1]
-}
 
 export function startJourney(main: HTMLElement): { stop(): void } {
   const end = new AbortController()
@@ -47,7 +23,6 @@ export function startJourney(main: HTMLElement): { stop(): void } {
   const team = get('.lp-team')
   const squad = get('.lp-squad')
   const flash = get('.lp-flash')
-  const time = document.querySelector<HTMLElement>('.lp-clock')
   if (!room || !hook || !city || !team || !squad) return { stop() {} }
 
   const shirt = new Image(WAITING_SHIRT.width, WAITING_SHIRT.height)
@@ -124,7 +99,8 @@ export function startJourney(main: HTMLElement): { stop(): void } {
     const top = (el: HTMLElement) => el.getBoundingClientRect().top + y
     const cityY = top(city)
     const teamY = top(team)
-    const way = team.offsetHeight - H
+    // The last screen of it lies below the grass that is painted over it.
+    const way = team.offsetHeight - 2 * H
     const leave = H * 0.1
     const arrive = cityY - H * 0.06
     const go = cityY + H * 0.22
@@ -153,33 +129,11 @@ export function startJourney(main: HTMLElement): { stop(): void } {
     }
     complete(y >= there)
 
-    if (time) {
-      const game = storyTime(team.querySelector('.lp-where')?.textContent?.slice(0, 5) ?? null)
-      const after = main.querySelector<HTMLElement>('.lp-after')
-      const sports = main.querySelector<HTMLElement>('.lp-sports')
-      const points: [number, number][] = [
-        [0, START],
-        [cityY, START + 15],
-        [teamY, game - 5],
-        [there, game],
-        [teamY + way, game + 20],
-      ]
-      if (after) points.push([top(after), game + 95], [top(after) + H * 0.4, game + 100])
-      // By then it is the next evening.
-      if (sports)
-        points.push(
-          [top(sports) - H * 0.9, game + 100],
-          [top(sports) - H * 0.2, (Math.floor((game + 100 - START) / DAY) + 1) * DAY + START],
-        )
-      const said = clock(along(points, y))
-      if (time.textContent !== said) time.textContent = said
-    }
     // Beside the card it sways although nobody scrolls.
     return p !== null && y < there
   }
   const wake = onScroll(signal, draw)
   const change = () => {
-    time?.toggleAttribute('data-runs', scenes.matches)
     if (scenes.matches) return void wake()
     room.removeAttribute('data-away')
     shirt.style.opacity = '0'
@@ -201,7 +155,6 @@ export function startJourney(main: HTMLElement): { stop(): void } {
       beams.disconnect()
       shirt.remove()
       room.removeAttribute('data-away')
-      time?.removeAttribute('data-runs')
       delete main.dataset.player
     },
   }

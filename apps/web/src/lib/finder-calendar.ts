@@ -7,7 +7,7 @@ import { findGames, type CityId, type Findable } from './finder'
 /** The days with a game that suits the other choices, each with the sport of its first one. */
 export function daysWith(
   games: readonly Findable[],
-  city: CityId,
+  city: CityId | null,
   where: Parameters<typeof findGames>[2],
 ): Map<string, string> {
   const { fit } = findGames(games, city, { ...where, choices: { ...where.choices, days: [] } })

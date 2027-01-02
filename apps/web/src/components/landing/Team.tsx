@@ -37,6 +37,14 @@ export async function Team() {
             </span>
           </h2>
           <ShownGame />
+          <div className="lp-leads">
+            <p className="lp-lead" data-when="short">
+              {t('team.shortBody')}
+            </p>
+            <p className="lp-lead" data-when="full">
+              {t('team.fullBody')}
+            </p>
+          </div>
           <a href={signInHref(locale, '/games/new')} data-follows="new" className="lp-btn">
             {t('nav.create')}
           </a>

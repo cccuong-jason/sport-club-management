@@ -1,3 +1,4 @@
+import { PHU_NHUAN, QUIET } from './areas'
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { cardTextContrast } from './card-contrast'
@@ -38,12 +39,22 @@ const count = (page: Page) => city(page).locator('[data-count]')
 /** Without a game there are words in the place of the number. */
 const total = async (page: Page) =>
   (await count(page).count()) ? Number(await count(page).textContent()) : 0
-type Part = 'sport' | 'day' | 'area'
+const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
+type Part = 'sport' | 'day' | 'area' | 'level'
 const part = (page: Page, name: Part) => page.locator(`.lp-part[data-part=${name}]`)
 /** Open a question of the bar, then press an answer. */
 async function pick(page: Page, name: Part, answer: string | RegExp) {
   await part(page, name).locator('summary').click()
   await part(page, name).getByRole('link', { name: answer }).first().click()
+}
+/** Look an area up by a part of its name, and take the first answer. */
+async function find(page: Page, text: string) {
+  await part(page, 'area').locator('summary').click()
+  const field = part(page, 'area').getByRole('combobox')
+  await field.fill(text)
+  await expect(part(page, 'area').getByRole('listbox').getByRole('option').first()).toBeVisible()
+  await expect(part(page, 'area').getByRole('status').last()).toBeEmpty()
+  await field.press('Enter')
 }
 /** Where the first game leads. */
 async function answerOf(page: Page, path: string) {
@@ -53,22 +64,74 @@ async function answerOf(page: Page, path: string) {
 /** The effects are running: the room has its balls. */
 const moving = (page: Page) => expect(page.locator('.lp-ball').first()).toBeAttached()
 
-test('the first screen holds the headline, three questions and the search', async ({ page }) => {
+test('the first screen holds the headline, the numbers, four questions and the search', async ({
+  page,
+}) => {
   await page.goto('/vi')
-  const { width, height } = page.viewportSize()!
+  const { height } = page.viewportSize()!
   for (const part of [
     page.locator('#landing-title'),
+    page.locator('#landing-lead'),
     page.locator('.lp-part').first(),
-    page.locator('.lp-part').nth(2),
+    page.locator('.lp-board'),
+    page.locator('.lp-part').nth(3),
     page.locator('.lp-go'),
   ]) {
     const box = (await part.boundingBox())!
     expect(box.y).toBeGreaterThanOrEqual(0)
     expect(box.y + box.height).toBeLessThanOrEqual(height)
   }
-  // The small lead text has no place on a phone.
-  await expect(page.locator('#landing-lead')).toBeVisible({ visible: width > 900 })
   await expect(page.getByRole('link', { name: /OpenStreetMap/ })).toBeVisible()
+})
+
+test('the logo is whole in the built page: the jersey, its question mark, eight letters and the accents', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  const logo = page.locator('.lp-head .lp-logo > svg.logo').first()
+  await expect(logo).toHaveAccessibleName(msg('vi', 'Brand.name'))
+  await expect(logo.locator('.logo-shirt, .logo-ask, .logo-dot')).toHaveCount(3)
+  await expect(logo.locator('.logo-letters > path')).toHaveCount(11)
+})
+
+test('the first screen on a phone: the lead, four quick days in one row, and no colour left by a finger', async ({
+  browser,
+  baseURL,
+}) => {
+  for (const [locale, width, height] of [
+    ['vi', 390, 844],
+    ['en', 390, 844],
+    ['vi', 360, 740],
+    ['en', 360, 740],
+  ] as const) {
+    const context = await browser.newContext({
+      baseURL,
+      viewport: { width, height },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: 'reduce',
+    })
+    const page = await context.newPage()
+    await page.goto(`/${locale}`)
+    await moving(page)
+    const lead = page.locator('#landing-lead')
+    await expect(lead).toBeVisible({ visible: height > 800 })
+    if (height > 800) expect(await cardTextContrast(page, '.lp-room .lp-say')).toEqual([])
+    for (const label of await page.locator('.lp-board :is(p, li > span)').all())
+      expect(
+        await label.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+      ).toBeGreaterThanOrEqual(12)
+    await part(page, 'day').locator('summary').tap()
+    const quick = page.locator('.lp-quick > a')
+    await expect(quick).toHaveCount(4)
+    const tops = await quick.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().top))
+    expect(new Set(tops).size, `${locale} ${width}`).toBe(1)
+    const free = page.locator('.lp-month td button[aria-pressed=false]').first()
+    await free.tap()
+    await free.tap()
+    await expect(free).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await context.close()
+  }
 })
 
 test('the words are readable on the pictures behind them, in both themes', async ({ page }) => {
@@ -99,7 +162,7 @@ test('the words are readable on the pictures behind them, in both themes', async
     await expectNoSeriousA11yViolations(page)
   }
   // The open questions and the card's words, on the widest list.
-  for (const name of ['sport', 'day', 'area'] as const) {
+  for (const name of ['sport', 'day', 'area', 'level'] as const) {
     await part(page, name).locator('summary').click()
     expect(await cardTextContrast(page, `[data-part=${name}] .lp-pop`), name).toEqual([])
     await expectNoSeriousA11yViolations(page)
@@ -173,17 +236,66 @@ test('a city without games says so in words, and offers to open one', async ({ p
   ).toHaveAttribute('href', /games%2Fnew/)
 })
 
+test('an area: a province, then a ward of it; one without a game leads to the nearest that has one', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  await part(page, 'area').locator('summary').click()
+  const area = part(page, 'area')
+  const field = area.getByRole('combobox', { name: msg('vi', 'Landing.ui.areaSearch') })
+  await expect(field).toBeVisible()
+  const provinces = area.getByRole('listbox', { name: msg('vi', 'Landing.ui.areaProvinces') })
+  await expect(provinces.getByRole('option')).toHaveCount(34)
+  await expectNoSeriousA11yViolations(page)
+  // The one with games is the first of them, and says how many.
+  const first = provinces.getByRole('option').first()
+  await expect(first).toContainText(msg('vi', 'GamesMap.area.short.ho-chi-minh-city'))
+  await expect(first).toContainText(/\d/)
+  await first.click()
+  const wards = area.getByRole('listbox', { name: new RegExp(msg('vi', 'Landing.ui.areaWards')) })
+  await expect(wards.getByRole('option')).toHaveCount(4)
+  await expectNoSeriousA11yViolations(page)
+  // Side by side, each list is a stop for the Tab key and obeys the arrows.
+  if (page.viewportSize()!.width > 900) {
+    await provinces.focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(provinces.locator('[data-active]')).toHaveCount(1)
+    await expect(wards.locator('[data-active]')).toHaveCount(0)
+  }
+  await wards.getByRole('option', { name: QUIET.name }).click()
+  await expect(page).toHaveURL(/\/vi\?area=27061$/)
+  await expect(page.locator('#city-title')).toHaveText(msg('vi', 'Landing.ui.noneHere'))
+  await expect(
+    city(page).getByRole('link', { name: msg('vi', 'Landing.ui.create') }),
+  ).toHaveAttribute('href', /games%2Fnew%3Farea%3D27061/)
+  await city(page).getByRole('link', { name: PHU_NHUAN.name }).click()
+  await expect(page).toHaveURL(/\/vi\?area=27058$/)
+  expect(await total(page)).toBeGreaterThan(0)
+
+  // The same answer from the address alone, by a district of before, and in the way of older links.
+  const there = await total(page)
+  await page.reload()
+  expect(await total(page)).toBe(there)
+  await expect(part(page, 'area').locator('strong')).toContainText(PHU_NHUAN.name)
+  await find(page, 'quan phu nhuan')
+  await expect(page).toHaveURL(/area=27058$/)
+  await page.goto('/vi?area=quan-7')
+  await expect(part(page, 'area').locator('strong')).toHaveText(msg('vi', 'Landing.areas.quan-7'))
+  await page.goto('/vi?area=99999')
+  await expect(page.locator('#city-title [data-count]')).toBeVisible()
+})
+
 test('from a choice through sign-up to the game, and back to the same choices', async ({
   page,
 }) => {
   // The bar has no level; an address that says one keeps it.
   await page.goto('/vi?level=2')
   await pick(page, 'sport', msg('vi', 'Sports.badminton'))
-  await pick(page, 'area', msg('vi', 'Landing.areas.phu-nhuan'))
-  await expect(page).toHaveURL(/\?sport=badminton&area=phu-nhuan&level=2$/)
+  await find(page, 'phu nhuan')
+  await expect(page).toHaveURL(/\?sport=badminton&area=27058&level=2$/)
   const href = (await card(page).getByRole('link').getAttribute('href'))!
   const back = new URL(href, page.url()).searchParams.get('redirect_url')!
-  expect(back).toMatch(/^\/vi\/games\/[\w-]+\?sport=badminton&area=phu-nhuan&level=2$/)
+  expect(back).toMatch(/^\/vi\/games\/[\w-]+\?sport=badminton&area=27058&level=2$/)
   await page.goto(href)
   await expect(page).toHaveURL(/\/sign-up/)
 
@@ -191,18 +303,18 @@ test('from a choice through sign-up to the game, and back to the same choices', 
   await signIn(page, 'e2e_member', back)
   await expect(page.locator('#game-title')).toBeVisible()
   await page.locator('.stage-bar a').click()
-  await expect(page).toHaveURL(/\/vi\/games\?sport=badminton&area=phu-nhuan&level=2$/)
+  await expect(page).toHaveURL(/\/vi\/games\?sport=badminton&area=27058&level=2$/)
   await expect(page.locator('.games-map')).toBeVisible()
 
   // The same choices start a game of their own.
-  await page.goto('/vi/games/new?sport=badminton&area=phu-nhuan&level=2')
+  await page.goto('/vi/games/new?sport=badminton&area=27058&level=2')
   await expect(page.locator('input[name=sport][value=badminton]')).toBeChecked()
   const next = page.locator('.dock .btn-primary')
   await next.click()
   await expect(page.locator('.month-sheet')).toBeVisible()
   await next.click()
   await expect(page.getByLabel(msg('vi', 'GameForm.venueAddress'))).toHaveValue(
-    new RegExp(msg('vi', 'Landing.areas.phu-nhuan')),
+    new RegExp(PHU_NHUAN.name),
   )
   await page.getByLabel(msg('vi', 'GameForm.venueSearch'), { exact: true }).fill('E2E court')
   await next.click()
@@ -256,15 +368,47 @@ test('a day, and the week there is to pick, in Vietnam also for somebody abroad'
   const page = await context.newPage()
   await page.goto('/vi')
   await part(page, 'day').locator('summary').click()
-  const links = part(page, 'day').getByRole('link')
-  await expect(links).toHaveCount(8)
-  for (let i = 0; i < 7; i++)
-    await expect(links.nth(i + 1)).toHaveAttribute('href', `/vi?days=${dayKey(i)}`)
-  await links.nth(3).click()
-  await expect(part(page, 'day').locator('strong')).toContainText(
+  const quick = part(page, 'day').getByRole('link')
+  await expect(quick).toHaveCount(4)
+  for (const i of [0, 1])
+    await expect(quick.nth(i + 1)).toHaveAttribute('href', `/vi?days=${dayKey(i)}`)
+  const day = (i: number) => part(page, 'day').locator(`[data-day='${dayKey(i)}']`)
+  await expect(day(0)).toHaveAttribute('data-today')
+  await expect(day(-1)).toHaveCount(0)
+  // Two days from today may stand on the next sheet.
+  if (!(await day(2).count()))
+    await part(page, 'day')
+      .getByRole('button', { name: msg('vi', 'Landing.ui.nextMonth') })
+      .click()
+  await day(2).click()
+  await expect(page).toHaveURL(new RegExp(`days=${dayKey(2)}$`))
+  await expect(part(page, 'day').locator('summary strong')).toContainText(
     String(Number(dayKey(2).slice(8))),
   )
   await context.close()
+})
+
+test('the calendar is a sheet at the lower edge of a phone, and its shade closes it', async ({
+  page,
+}) => {
+  await still(page)
+  await page.goto('/vi')
+  await part(page, 'day').locator('summary').click()
+  const sheet = part(page, 'day').locator('.lp-pop')
+  await expect(page.locator('.lp-month')).toBeVisible()
+  const { width, height } = page.viewportSize()!
+  const box = (await sheet.boundingBox())!
+  if (width < 600) {
+    expect(box.width).toBe(width)
+    expect(box.y + box.height).toBe(height)
+  } else expect(box.y).toBeGreaterThan(64)
+  // Several days stay chosen while it is open.
+  const days = page.locator('.lp-month [data-day]')
+  await days.nth(0).click()
+  await days.nth(1).click()
+  await expect(page.locator(".lp-month [aria-pressed='true']")).toHaveCount(2)
+  await page.mouse.click(width / 2, 80)
+  await expect(part(page, 'day')).not.toHaveAttribute('open')
 })
 
 test('a return path out of the app is dropped', async ({ page }) => {
@@ -290,6 +434,12 @@ test('without JavaScript a choice is a link, and the games it asks for are a lis
   await expect(list.first()).toHaveAttribute('href', /\/vi\/sign-up\?redirect_url=/)
   await pick(page, 'day', /./)
   await expect(page).toHaveURL(/\?sport=football$/)
+  await pick(page, 'level', msg('vi', 'Landing.levels.3'))
+  await expect(page).toHaveURL(/\?sport=football&level=3$/)
+  await expect(part(page, 'level').locator('strong')).toHaveText(msg('vi', 'Landing.levels.3'))
+  // The week stands there as links: each its day, and three quick answers.
+  await part(page, 'day').locator('summary').click()
+  await expect(part(page, 'day').getByRole('link')).toHaveCount(11)
   await context.close()
 })
 
@@ -309,11 +459,12 @@ test('the bar: one question at a time, by keyboard too, as large as a finger', a
   await summary('area').click()
   await expect(part(page, 'day')).not.toHaveAttribute('open')
   await expect(part(page, 'area')).toHaveAttribute('open')
-  await page.mouse.click(4, 300)
+  // On a phone the areas are a sheet at the lower edge: beside it is the shade above.
+  await page.mouse.click(4, page.viewportSize()!.width < 901 ? 80 : 300)
   await expect(part(page, 'area')).not.toHaveAttribute('open')
   for (const width of [page.viewportSize()!.width, 320]) {
     await page.setViewportSize({ width, height: 740 })
-    for (const name of ['sport', 'day', 'area'] as const) {
+    for (const name of ['sport', 'day', 'area', 'level'] as const) {
       await summary(name).click()
       const small = await page
         .locator('.lp-bar :is(a, button, summary)')

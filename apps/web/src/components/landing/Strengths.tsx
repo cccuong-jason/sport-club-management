@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Picture } from './Picture'
-import { ON_CARD } from './story-art'
+import { ON_CARD, skillArt } from './story-art'
 import { useEffects } from './use-effects'
 
 /** What stands on the card while nobody has pressed anything. */
@@ -67,6 +67,7 @@ export function Strengths({
             data-skill={s.id}
             onClick={() => press(s.id)}
           >
+            <Picture art={skillArt(s.id)} />
             {s.label}
           </button>
         ))}
@@ -79,7 +80,12 @@ export function Strengths({
           <ol>
             {lines.map((id, i) => (
               <li key={`${i}${id}`} data-line={i}>
-                {skills.find((s) => s.id === id)?.label}
+                {id && (
+                  <>
+                    <Picture art={skillArt(id)} />
+                    {skills.find((s) => s.id === id)?.label}
+                  </>
+                )}
               </li>
             ))}
           </ol>

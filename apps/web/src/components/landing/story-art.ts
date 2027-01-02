@@ -5,7 +5,9 @@ import type { Form } from './art'
  * the browser keeps their room before they come, and picks the smaller one on a phone.
  */
 
-const file = (name: string) => `/landing/${name}.v1.webp`
+/** Files never change under one name: what was drawn again has the next number. */
+const AGAIN = new Set(['pitch-wide', 'pitch-tall', 'skill-pace'])
+const file = (name: string) => `/landing/${name}.v${AGAIN.has(name) ? 2 : 1}.webp`
 
 export type Art = { src: string; srcSet?: string; width: number; height: number }
 
@@ -35,6 +37,8 @@ export const KIT = {
   calendar: art('kit-calendar', 760, 740, 418),
   team: art('kit-team', 655, 760, 360),
 } as const
+/** A football player's six strengths as things (design/landing/blender/strengths.py). */
+export const skillArt = (skill: string) => art(`skill-${skill}`, 192, 192)
 /** From the back to the front. */
 export const LAST = [
   { row: 'far', name: 'wave', ...art('last-wave', 329, 760, 181) },
@@ -67,7 +71,7 @@ export const screenArt = (
   feature: keyof typeof KIT | 'home' | 'when' | 'card' | 'map',
   locale: string,
 ): Art => ({
-  src: `/landing/screen-${feature}-${locale}.v1.webp`,
+  src: `/landing/screen-${feature}-${locale}.v2.webp`,
   width: 585,
   height: 1200,
 })

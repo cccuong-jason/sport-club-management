@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { along, clock, storyTime } from '@/components/landing/effects/journey'
 import { after } from '@/components/landing/effects/showcase'
 import { openAt, restOf } from '@/components/landing/effects/features'
 import { lacksOne } from '@/components/landing/view'
@@ -50,27 +49,6 @@ describe('the wall of screens', () => {
     expect(after(990, 24, 0, 1, 1000)).toBe(14)
   })
   test('without a size yet it stands at the start', () => expect(after(5, 24, 0, 1, 0)).toBe(0))
-})
-
-describe('the clock of the story', () => {
-  test('a game after six is the same evening, an earlier one the next day', () => {
-    expect(clock(storyTime('19:30'))).toBe('19:30')
-    expect(storyTime('19:30')).toBe(19 * 60 + 30)
-    expect(storyTime('06:00')).toBe(30 * 60)
-    expect(clock(storyTime('06:00'))).toBe('06:00')
-    expect(clock(storyTime(null))).toBe('19:00')
-  })
-  test('it only goes forward between the points of the page', () => {
-    const points = [
-      [0, 0],
-      [100, 10],
-      [200, 40],
-    ] as const
-    expect(along(points, -50)).toBe(0)
-    expect(along(points, 50)).toBe(5)
-    expect(along(points, 150)).toBe(25)
-    expect(along(points, 900)).toBe(40)
-  })
 })
 
 describe('strengths', () => {

@@ -9,22 +9,33 @@
   grid-template:
     'say card' auto
     'skills card' auto / 1.25fr 1fr;
-  padding: 6.875rem var(--lp-edge) 9.375rem;
+  padding: calc(4rem + var(--edge)) var(--lp-edge) 9.375rem;
   background: hsl(var(--flat-grass));
 }
 .lp-sideline {
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: url('/landing/sideline.v1.webp') 50% 100% / cover;
+  background: url('/landing/sideline-far.v1.webp') 50% 100% / cover;
+}
+.lp-sideline[data-layer='pitch'] {
+  --drift: 0.06;
+  background-image: url('/landing/sideline-pitch.v1.webp');
+  box-shadow: 0 6rem hsl(var(--flat-turf-shade));
+}
+.lp-sideline[data-layer='bench'] {
+  --drift: 0.16;
+  background-image: url('/landing/sideline-bench.v1.webp');
 }
 .lp-after > .lp-crowd {
+  --drift: -0.2;
   z-index: -1;
   top: 11.875rem;
   height: 20.625rem;
   filter: brightness(0.38);
 }
 .lp-after > .lp-beams {
+  --drift: -0.34;
   z-index: -1;
 }
 .lp-after > .lp-say {
@@ -34,8 +45,10 @@
   font-size: clamp(2.75rem, 4.5vw, 4.875rem);
 }
 .lp-after .lp-say > p {
-  max-width: 30ch;
-  margin-top: 1.125rem;
+  max-width: 32ch;
+  margin-top: 1rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
 }
 .lp-mates {
   display: flex;
@@ -61,6 +74,7 @@
   display: contents;
 }
 .lp-skills {
+  --drift: 0.1;
   z-index: 2;
   display: grid;
   align-self: start;
@@ -77,15 +91,20 @@
   white-space: nowrap;
 }
 .lp-skills > button {
-  min-height: 3.625rem;
-  padding-inline: 1.875rem;
+  display: flex;
+  min-height: 4.25rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.25rem 1.125rem 0.25rem 0.625rem;
   color: hsl(var(--on-art));
   background: hsl(var(--flat-pitch));
   border-radius: var(--flat-corner);
   transition: background 0.15s;
 }
-.lp-skills > button:enabled:hover {
-  background: hsl(var(--flat-pitch-deep));
+@media (hover: hover) and (pointer: fine) {
+  .lp-skills > button:enabled:hover {
+    background: hsl(var(--flat-pitch-deep));
+  }
 }
 .lp-skills > button[aria-pressed='true'] {
   color: hsl(var(--flat-ink));
@@ -95,14 +114,25 @@
   outline: 3px solid currentcolor;
   outline-offset: -6px;
 }
+/* A strength's picture is to be looked at: as high as the button. */
+.lp-skills img,
+.lp-fly img {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: none;
+}
 .lp-fly {
   position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
   z-index: 14;
   color: hsl(var(--flat-sun));
   pointer-events: none;
 }
 
 .lp-pc {
+  --drift: 0.24;
   /* Where the red ends, and the picture with it; and how far the head stands out at the top. */
   --line: 19.5rem;
   --out: 4rem;
@@ -133,7 +163,7 @@
   background: hsl(var(--main));
   border-radius: var(--flat-corner-panel) var(--flat-corner-panel) 0 0;
 }
-.lp-pc img {
+.lp-pc > div > img {
   position: absolute;
   top: calc(-1 * var(--out));
   left: 50%;
@@ -145,7 +175,8 @@
 }
 .lp-pc b {
   position: absolute;
-  bottom: 8.375rem;
+  /* Clear of the list, with the dot under the word. */
+  bottom: 8.625rem;
   left: 1.625rem;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 3.875rem;
@@ -155,23 +186,31 @@
 .lp-pc ol {
   position: absolute;
   right: 1.625rem;
-  bottom: 1.5rem;
+  bottom: 1.25rem;
   left: 1.625rem;
   display: grid;
   gap: 2px;
 }
 .lp-pc li {
   position: relative;
-  height: 2.125rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 1.5625rem;
   font-weight: 800;
-  line-height: 2.125rem;
+  line-height: 2.25rem;
   white-space: nowrap;
+}
+.lp-pc li > img {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
 }
 .lp-pc li:empty::before {
   position: absolute;
-  top: 0.875rem;
+  top: 1rem;
   left: 0;
   width: 9.375rem;
   height: 0.5rem;
@@ -185,7 +224,8 @@
 
 @media (max-width: 73.75em) {
   .lp-skills > button {
-    padding-inline: 1.25rem;
+    gap: 0.375rem;
+    padding-right: 0.75rem;
     font-size: 1.25rem;
   }
 }
@@ -199,7 +239,7 @@
     top: 3.75rem;
   }
   .lp-after h2 {
-    font-size: min(2.625rem, 10.8vw);
+    font-size: min(2.25rem, 9.2vw);
   }
   .lp-after .lp-say > p {
     margin-top: 0.5rem;
@@ -209,18 +249,22 @@
     display: none;
   }
   .lp-skills {
+    /* One under the other here: nearly the same pace, so that nothing meets. */
+    --drift: 0.03;
     grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr));
     gap: 0.5rem;
   }
   .lp-skills > button {
-    min-height: 2.875rem;
-    padding-inline: 0.25rem;
+    flex-direction: column;
+    gap: 0;
+    padding: 0.25rem;
     font-size: 1.0625rem;
   }
   .lp-fly {
     font-size: 1.125rem;
   }
   .lp-pc {
+    --drift: 0.07;
     --line: 16.25rem;
     --out: 3.125rem;
     --person: 21.875rem;
@@ -230,15 +274,19 @@
     height: 28.125rem;
   }
   .lp-pc b {
-    bottom: 7.125rem;
+    bottom: 8.25rem;
     font-size: 2.875rem;
   }
   .lp-pc ol {
     bottom: 1.25rem;
   }
   .lp-pc li {
-    height: 1.9375rem;
+    height: 2.125rem;
     font-size: 1.375rem;
-    line-height: 1.9375rem;
+    line-height: 2.125rem;
+  }
+  .lp-pc li > img {
+    width: 2.125rem;
+    height: 2.125rem;
   }
 }

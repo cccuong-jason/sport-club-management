@@ -1,14 +1,16 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { createElement, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
-import type { Point } from '@/lib/distance'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
+import { distanceKm, type Point } from '@/lib/distance'
 import {
   choicesQuery,
   findGames,
   inCity,
+  isAreaCode,
   isRead,
   newGameQuery,
+  NO_CHOICES,
   signInHref,
   signUpHref,
   welcomeHref,
@@ -16,7 +18,7 @@ import {
 } from '@/lib/finder'
 import { daysWith } from '@/lib/finder-calendar'
 import type { FinderProps } from './Finder'
-import { fill, type GameView } from './view'
+import type { AreaView, GameView } from './view'
 
 /** A press that stays on this page; any other is the browser's. */
 export const plain = (e: MouseEvent) =>
@@ -36,27 +38,77 @@ export type Link = (
  * again. The visitor's position is asked for on a press, rounded, and stays in memory.
  */
 export function useFinder(props: FinderProps) {
-  const { locale, games, areas, cutAt } = props
+  const { locale, games, cutAt } = props
   const router = useRouter()
   const [choices, setChoices] = useState(props.choices)
   const [me, setMe] = useState<Point | null>(null)
-  const [note, setNote] = useState<ReactNode>(null)
+  const [note, setNote] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   useEffect(() => setReady(true), [])
 
-  // What the server read answers the sport it was asked for.
-  const ofAsked = choices.sport === props.choices.sport
+  // An area from the list is not in the page yet: it is brought along.
+  const [picked, setPicked] = useState<AreaView | null>(null)
+  const areas = useMemo(
+    () => (picked ? [...props.areas.filter((a) => a.id !== picked.id), picked] : props.areas),
+    [props.areas, picked],
+  )
+
+  // What the server read answers the sport and the area it was asked for.
+  const codeOf = (c: Choices) => (isAreaCode(c.area) ? c.area : null)
+  const code = codeOf(choices)
+  const isAsked = (c: Choices) =>
+    c.sport === props.choices.sport && codeOf(c) === codeOf(props.choices)
+  const ofAsked = isAsked(choices)
   const until = ofAsked ? props.until : cutAt
   const read = ofAsked ? props.read : []
   const city = choices.city ?? props.city
+  // A ward, a province or the visitor's own position says more than the city of an older link.
+  const scope = code || me ? null : city
   const known = (day: string) => !props.failed && isRead(day, until?.at ?? null, read)
 
   const context = useMemo(() => ({ choices, me, areas }), [choices, me, areas])
   const fit = useMemo(
-    () => findGames(games, city, context).fit.map((j) => j.game),
-    [games, city, context],
+    () => findGames(games, scope, context).fit.map((j) => j.game),
+    [games, scope, context],
   )
-  const busy = useMemo(() => daysWith(games, city, context), [games, city, context])
+  const busy = useMemo(() => daysWith(games, scope, context), [games, scope, context])
+
+  const whole = until === null || (choices.days.length > 0 && choices.days.every(known))
+
+  /** The games for the other choices, wherever they are: the numbers beside the areas. */
+  const everywhere = useMemo(
+    () =>
+      findGames(games, null, { choices: { ...choices, area: null }, me: null, areas }).fit.map(
+        (j) => j.game,
+      ),
+    [games, choices, areas],
+  )
+  const counts = useMemo(() => {
+    const n = new Map<string, number>()
+    for (const g of everywhere)
+      for (const id of [g.ward, g.province]) if (id) n.set(id, (n.get(id) ?? 0) + 1)
+    return n
+  }, [everywhere])
+  // Nobody has opened a game there, whatever else was chosen.
+  const noneHere =
+    (code !== null || me !== null) &&
+    until === null &&
+    !props.failed &&
+    findGames(games, null, { choices: { ...NO_CHOICES, area: code }, me, areas }).fit.length === 0
+  /** Without a game there: the nearest ward that has one. */
+  const nearest = useMemo(() => {
+    const from = me ?? (code && areas.find((a) => a.id === code))
+    if (!from || fit.length > 0) return null
+    let best: { km: number; game: GameView } | null = null
+    for (const game of everywhere) {
+      if (!game.at || !game.ward || !game.place) continue
+      const km = distanceKm(from, game.at)
+      if (!best || km < best.km) best = { km, game }
+    }
+    if (!best) return null
+    const { ward, place, at, city } = best.game
+    return { id: ward!, label: place!, ...at!, city: city ?? 'elsewhere' } satisfies AreaView
+  }, [me, code, areas, fit, everywhere])
 
   // What the server drew once follows by attribute: the links of the top bar and the menu.
   const createHref = signInHref(locale, `/games/new${newGameQuery(choices)}`)
@@ -75,12 +127,12 @@ export function useFinder(props: FinderProps) {
     setChoices(now)
     setMe(position)
     // Compared with what the server answered last: a press must not drop a question still on its way.
-    const sameSport = now.sport === props.choices.sport
-    const end = (sameSport ? props.until : cutAt)?.at ?? null
+    const same = isAsked(now)
+    const end = (same ? props.until : cutAt)?.at ?? null
     const unread = now.days.some(
-      (d) => !isRead(d, end) && !(sameSport && props.choices.days.includes(d)),
+      (d) => !isRead(d, end) && !(same && props.choices.days.includes(d)),
     )
-    if ((cutAt !== null && !sameSport) || unread) router.replace(href, { scroll: false })
+    if ((cutAt !== null && !same) || unread) router.replace(href, { scroll: false })
     else history.replaceState(null, '', href)
   }
   const link: Link = (next, on, { at, done } = {}) => ({
@@ -103,26 +155,25 @@ export function useFinder(props: FinderProps) {
       .catch(() => 'unavailable' as const)
       .then((at) => {
         if (typeof at === 'string') return setNote(at === 'denied' ? ui.denied : ui.unavailable)
-        const inside = props.boxes.find(
-          ({ box }) => at.lat <= box.n && at.lat >= box.s && at.lng >= box.w && at.lng <= box.e,
-        )
-        const home = inside?.id ?? 'elsewhere'
-        choose({ area: null }, at)
-        if (home === city) return setNote(null)
-        // The address may hold the city only when they say so themselves: offered, not done.
-        const label = props.cities.find((c) => c.id === home)?.label ?? ''
-        setNote(
-          createElement(
-            'a',
-            link({ city: home, area: null }, false, { at }),
-            fill(ui.inOther, { city: label }),
-          ),
-        )
+        choose({ area: null, city: null }, at)
+        setNote(null)
       })
+  }
+
+  /** An area from the list: its name and place come with it. */
+  const area = (a: AreaView) => {
+    setPicked(a)
+    setNote(null)
+    choose({ area: a.id, city: a.city }, null)
   }
 
   return {
     choices,
+    areas,
+    area,
+    counts,
+    noneHere,
+    nearest,
     city,
     fit,
     busy,
@@ -132,9 +183,10 @@ export function useFinder(props: FinderProps) {
     nearMe: ready ? nearMe : null,
     ready,
     until,
-    empty: !props.failed && until === null && cutAt === null && !games.some((g) => inCity(g, city)),
+    empty:
+      !props.failed && until === null && cutAt === null && !games.some((g) => inCity(g, scope)),
     // A list that was cut knows its games and not how many more there are.
-    whole: until === null || (choices.days.length > 0 && choices.days.every(known)),
+    whole,
     choose,
     link,
     hrefOf,

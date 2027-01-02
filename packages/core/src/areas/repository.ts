@@ -70,6 +70,24 @@ export async function listAreas(
   }))
 }
 
+export type AreaName = Pick<AreaSummary, 'code' | 'kind' | 'provinceId' | 'name'>
+
+/** Every ward, commune and special zone by name, for a search over all of them. */
+export async function listUnitNames(db: Database): Promise<AreaName[]> {
+  return withDiscoveryReader(db, async (tx) =>
+    rowsOf<Pick<Row, 'code' | 'kind' | 'province_id' | 'name'>>(
+      await tx.execute(
+        sql`select code, kind, province_id, name from map_areas where kind <> 'province' order by code`,
+      ),
+    ).map((r) => ({
+      code: r.code,
+      kind: r.kind,
+      provinceId: r.province_id as ProvinceId,
+      name: r.name,
+    })),
+  )
+}
+
 /** Areas by code, for a page that names them; unknown and malformed codes are left out. */
 export async function areasByCode(
   db: Database,

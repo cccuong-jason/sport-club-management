@@ -12,11 +12,12 @@ import { between, clamp, stageOf, whileSeen } from './stage'
 /** `f`: where it comes to lie, as a share of what is in view. */
 type Plan = readonly { sport: FinderSport; f: number }[]
 const OPENING: Record<'wide' | 'tall', Plan> = {
+  // All from the right, the one with the longest way first, so that none runs into another.
   wide: [
-    { sport: 'football', f: 0.5 },
+    { sport: 'badminton', f: 0.46 },
     { sport: 'tennis', f: 0.6 },
-    { sport: 'pickleball', f: 0.86 },
-    { sport: 'badminton', f: 0.3 },
+    { sport: 'pickleball', f: 0.73 },
+    { sport: 'football', f: 0.88 },
   ],
   tall: [
     { sport: 'football', f: 0.24 },
@@ -27,8 +28,8 @@ const OPENING: Record<'wide' | 'tall', Plan> = {
 /** The chosen sport's balls: where they drop, how large, after how long. */
 const CHOSEN = {
   wide: [
-    { f: 0.35, size: 1.08, wait: 0 },
-    { f: 0.5, size: 0.9, wait: 170 },
+    { f: 0.5, size: 1.08, wait: 0 },
+    { f: 0.68, size: 0.9, wait: 170 },
     { f: 0.86, size: 1.1, wait: 330 },
   ],
   tall: [
@@ -66,7 +67,8 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
   const tall = () => form.matches
   const art = () => ROOM[tall() ? 'tall' : 'wide']
   const stage = stageOf(room, () => art().w)
-  const board = room.querySelector<HTMLElement>('[data-stage]')!
+  const picture = room.querySelector<HTMLElement>('[data-stage]')!
+  const board = room.querySelector<HTMLElement>('.lp-board')
   const back = room.querySelector<HTMLElement>('.lp-back')!
   const lit = room.querySelector<HTMLElement>('.lp-lit')!
   const paint = room.querySelector<HTMLElement>('.lp-paint')!
@@ -94,15 +96,17 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
   let space: Space
   function measure() {
     stage.measure()
-    const { floor, unit } = art()
-    const left = -stage.x / stage.u
+    const { unit } = art()
     const outer = room.getBoundingClientRect()
     const w = lead.getBoundingClientRect()
     const gap = 8 / stage.u
     const inX = (x: number) => (x - outer.left - stage.x) / stage.u
     const inY = (y: number) => (y - outer.top - stage.y) / stage.u
+    const left = -stage.x / stage.u
+    const sign = board?.getBoundingClientRect()
     space = {
-      floor,
+      // They lie on the strip with the numbers.
+      floor: sign ? inY(sign.top) : art().floor,
       unit,
       left,
       right: left + room.clientWidth / stage.u,
@@ -140,7 +144,7 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
     el.className = 'lp-ball'
     shade.className = 'lp-shade'
     el.style.backgroundImage = `url(${src})`
-    board.append(shade, el)
+    picture.append(shade, el)
     const drawn: Drawn = Object.assign(ball, { el, shade, size: 0 })
     balls.push(drawn)
     fit(drawn)
@@ -182,7 +186,7 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
       after(i * 210 + 100, () => {
         if (mine !== round) return
         const walled = space.words && floor - y + kind.r * unit > floor - space.words.bottom
-        const from = i % 2 || walled ? space.right + unit * 0.4 : space.left - unit * 0.4
+        const from = i % 2 || walled || !tall() ? space.right + unit * 0.4 : space.left - unit * 0.4
         const thrown = kind.flat ? unit * 2 : 0
         void add(
           makeBall(sport, unit, {

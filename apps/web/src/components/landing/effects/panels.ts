@@ -26,11 +26,13 @@ export function startPanels(section: HTMLElement, calm: boolean): { stop(): void
   let timer: ReturnType<typeof setInterval> | undefined
   let inView = false
   let turn = 0
+  // A finger's tap leaves `:hover` behind.
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)')
   const change = () => {
     // Three further each time, so the change wanders over the wall.
     const panel = panels[(turn += 3) % panels.length]!
     const players = [...panel.querySelectorAll<HTMLImageElement>(':scope > img')]
-    const held = panel.matches(':hover, :focus-visible')
+    const held = panel.matches(':focus-visible') || (mouse.matches && panel.matches(':hover'))
     if (held || players.length < 2 || !players.every((p) => p.complete && p.naturalWidth)) return
     panel.toggleAttribute('data-turned')
   }
