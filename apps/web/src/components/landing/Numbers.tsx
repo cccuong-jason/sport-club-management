@@ -26,7 +26,14 @@ export async function Numbers() {
       <ul aria-labelledby="numbers">
         {landingNumbers(stats).map(({ id, value }) => (
           <li key={id} data-number={id}>
-            <img src={PICTURE[id]} alt="" width={64} height={64} decoding="async" />
+            <img
+              src={PICTURE[id]}
+              alt=""
+              width={64}
+              height={64}
+              decoding="async"
+              fetchPriority="low"
+            />
             <b>{format.format(value)}</b> <span>{t(id)}</span>
           </li>
         ))}

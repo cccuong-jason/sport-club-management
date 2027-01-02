@@ -77,7 +77,8 @@
 .lp-place {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  /* Not `hidden`: that is a scroller of its own, and what is in it would never move with the page. */
+  overflow: clip;
   border-radius: inherit;
 }
 .lp-place > img {
@@ -128,7 +129,8 @@
 }
 .lp-seam[data-ball='tennis'] > img {
   --drift: 0.35;
-  top: -5vw;
+  /* The city begins as much higher as its edge is. */
+  top: calc(-5vw - var(--edge));
   right: -5vw;
   width: 20vw;
 }

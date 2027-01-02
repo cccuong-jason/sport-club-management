@@ -159,7 +159,9 @@ export function Hero(props: HeroProps) {
       })}
     </div>
   )
-  const image = (src: string) => <img src={src} width={64} height={64} alt="" decoding="async" />
+  const image = (src: string) => (
+    <img src={src} width={64} height={64} alt="" decoding="async" fetchPriority="low" />
+  )
   const force = (level: number) => (
     <LevelForce band={level as 1 | 2 | 3 | 4} ball={ballPicture(choices.sport ?? 'football')} />
   )
