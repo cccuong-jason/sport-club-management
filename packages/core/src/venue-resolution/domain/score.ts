@@ -42,12 +42,20 @@ export function scorePair(
 
   const phoneNearby =
     f.sharedPhone && f.precisePins && f.distanceM !== null && f.distanceM <= n.phoneNearbyM
+  // "T19" and "T19 Thanh Thai" at one house number: as good as one name (ADR 0089).
+  const containedAtDoor =
+    f.sameStreetAddress &&
+    f.nameContained &&
+    !f.genericName &&
+    !f.numberConflict &&
+    (f.distanceM === null || f.distanceM <= cfg.vetoes.maxAutoMergeDistanceM)
+  const nameSimilarity = containedAtDoor ? 1 : f.nameSimilarity
   if (!f.genericName) {
     c.name = Math.max(
       phoneNearby ? n.floorWithPhoneNearby : n.floor,
-      n.scale * (f.nameSimilarity - n.pivot),
+      n.scale * (nameSimilarity - n.pivot),
     )
-    if (f.nameSimilarity >= 1) c.nameExact = n.exactBonus
+    if (nameSimilarity >= 1) c.nameExact = n.exactBonus
     else if (f.nameContained) c.nameContained = n.containedBonus
   }
   if (f.numberConflict) c.numberConflict = n.numberConflict
@@ -59,7 +67,7 @@ export function scorePair(
   // A coarse pin within reach says "same neighbourhood": evidence only next to a strong
   // distinctive name or a shared contact (ADR 0048).
   const contact = f.sharedPhone || f.sharedWebsite
-  const strongName = !f.genericName && !f.numberConflict && f.nameSimilarity >= n.coarseStrong
+  const strongName = !f.genericName && !f.numberConflict && nameSimilarity >= n.coarseStrong
   if (f.distanceM !== null) {
     const coarse = step(cfg.coarseDistance, f.effectiveDistanceM ?? 0)
     c.distance = f.precisePins
@@ -95,7 +103,7 @@ export function scorePair(
   if (f.precisePins && f.distanceM !== null && f.distanceM > cfg.vetoes.maxAutoMergeDistanceM) {
     vetoes.push('far_apart')
   }
-  const identity = f.sharedPhone || f.sharedWebsite || (!f.genericName && f.nameSimilarity >= 0.6)
+  const identity = f.sharedPhone || f.sharedWebsite || (!f.genericName && nameSimilarity >= 0.6)
   if (!identity) vetoes.push('no_identity')
   if (f.genericName && !f.sharedPhone && !f.sharedWebsite) vetoes.push('generic_name')
   if (cfg.vetoes.requireGeographyOrContact && f.distanceM === null && !contact && !sameDoor) {

@@ -27,6 +27,26 @@ export function statedProvince(address: string): string | null {
   return parts.some((p) => names!.has(p)) ? parseAddress(address).provinceId : null
 }
 
+/**
+ * The address with its province written out when it names only a district, so it can be compared
+ * with other sources' addresses. District names repeat ("Hoang Mai"): of the provinces that have
+ * one, the pin must lie in exactly one.
+ */
+export function withProvince(
+  address: string,
+  at: { lat: number; lng: number } | null | undefined,
+): string {
+  if (!address || !at || statedProvince(address)) return address
+  const district = placeKey(address.split(',').at(-1)!)
+  const fits = allAreas().filter(
+    (a) =>
+      a.kind !== 'district' &&
+      a.localities.some((l) => placeKey(l) === district) &&
+      kmOutside(a, at) === 0,
+  )
+  return fits.length === 1 ? `${address}, ${fits[0]!.name}` : address
+}
+
 function kmOutside(area: Area, at: { lat: number; lng: number }): number {
   const { south, west, north, east } = area.bbox
   const dLat = Math.max(south - at.lat, 0, at.lat - north)

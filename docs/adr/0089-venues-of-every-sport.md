@@ -47,7 +47,7 @@ We have not seen the text of it, so nothing more is claimed here.
   its name. It is computed with the facts, not stored as an observation.
 
 - Most venues of the directories have no map pin, and a name alone never merges. The same house
-  number, street and province under nearly the same name now counts as being at the same place
+  number, street and province under nearly the same name, or one name inside the other, now counts as being at the same place
   (`er-v4`). Ward and district are left out of that comparison, because sources mix the units of
   before and after July 2025.
 

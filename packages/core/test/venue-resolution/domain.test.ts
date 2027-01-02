@@ -647,7 +647,11 @@ describe('the same front door (ADR 0089)', () => {
   test('the key is number, street and province, whatever the ward', () => {
     expect(same.map(streetKeyOf)).toEqual(['66b|trieu khuc|ha noi', '66b|trieu khuc|ha noi'])
     expect(streetKeyOf('Hall 2, 12 Duong Le Loi, Q.1, TP.HCM')).toBe('12|le loi|ho chi minh')
-    for (const a of ['Trieu Khuc, Ha Noi', '12/3 Le Loi, Ha Noi', '12 Le Loi', '']) {
+    // A number in an alley is a door of its own, not number 262.
+    expect(streetKeyOf('262/13/2 D. Luy Ban Bich, Ho Chi Minh 70000, Vietnam')).toBe(
+      '262/13/2|luy ban bich|ho chi minh',
+    )
+    for (const a of ['Trieu Khuc, Ha Noi', '12 Le Loi', '']) {
       expect(streetKeyOf(a)).toBeNull()
     }
   })
@@ -670,6 +674,13 @@ describe('the same front door (ADR 0089)', () => {
       { ...at(same[1]), names: ['Hoa Mai 2'] },
     )
     expect(halls.band).not.toBe('auto_merge')
+    // One name inside the other, also with pins side by side; never with another number.
+    const long = { ...at(same[1]), names: ['Hoa Mai Thanh Xuan Bac Trieu Khuc'] }
+    expect(score(at(same[0]), long)).toMatchObject({ band: 'auto_merge', vetoes: [] })
+    expect(
+      score({ ...at(same[0]), names: ['Hoa Mai 2'] }, { ...long, names: ['Hoa Mai 3 Trieu Khuc'] })
+        .band,
+    ).not.toBe('auto_merge')
     // Two pins decide by themselves.
     const pins = feat(
       { ...at(same[0]), location: north(0) },

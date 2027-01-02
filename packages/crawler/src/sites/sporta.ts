@@ -5,7 +5,7 @@ import { detectSports } from '../normalize/sport'
 import type { MapResult } from '../sources/types'
 import { placeKey } from './common'
 import { provinceSlugs, walkLists } from './lists'
-import { pinContradicts, statedProvince } from './place'
+import { pinContradicts, statedProvince, withProvince } from './place'
 import { onlyStructured, readVenueLd } from './structured'
 import type { SiteParser } from './types'
 import { sportFacts } from './zidosport'
@@ -119,6 +119,7 @@ export const sportaParser: SiteParser = {
     // Without a pin only a province by name places a venue: district names repeat.
     if (!location && !statedProvince(address ?? '')) return skip('ambiguous_district')
     if (pinContradicts(address ?? '', location)) return skip('pin_contradicts_address')
+    address = withProvince(address ?? '', location)
     const hours = typeof ld.openingHours === 'string' ? ld.openingHours : ''
     const range = /^Mo-Su (\d\d:\d\d-\d\d:\d\d)$/.exec(hours)?.[1]
     const venue = {

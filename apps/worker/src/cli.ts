@@ -594,7 +594,11 @@ export async function main(
         maxRequests: geocodeRequests,
       })
     }
-    if (args.dedupe) report.dedupe = await runVenueDedupe(rt.db, DEDUPE_ACTOR)
+    if (args.dedupe)
+      report.dedupe = await runVenueDedupe(rt.db, DEDUPE_ACTOR, {
+        // The scheduler merges a capped number per pass; a dry run shows where that ends.
+        maxAutoMerges: Number.MAX_SAFE_INTEGER,
+      })
     if (args.verify || args['verify-dump'] || args.judge) {
       // After merges: every live venue's verdicts as of now.
       await recomputeVenueTruth(rt.db, DRY_RUN_ACTOR, { now: new Date() })

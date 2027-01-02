@@ -235,6 +235,14 @@ describe('sporta', () => {
       expect(page('12 Le Loi, Dong Da', ...quangNgai).candidates).toHaveLength(1)
       expect(page('12 Le Loi, Quang Ngai', ...quangNgai).candidates).toHaveLength(1)
     })
+
+    test('a district and a pin that agree give the address its province', () => {
+      const of = (lat: number, lng: number) =>
+        values(page('12 Le Loi, Hoang Mai', lat, lng).candidates[0]!, 'address')[0] as string
+      expect(parseAddress(of(20.98, 105.86)).provinceId).toBe('ha-noi')
+      expect(of(20.98, 105.86)).not.toBe('12 Le Loi, Hoang Mai')
+      expect(of(15.1114, 108.7943)).toBe('12 Le Loi, Hoang Mai')
+    })
   })
 })
 
