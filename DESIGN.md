@@ -141,7 +141,7 @@ The parts (`components/layout/parts.tsx`, `styles/layout.css`; all on `/gallery/
   every panel with a heading one short sentence, what it is for or what comes next, unless it would repeat the content. Whole sentences with a subject,
   no slang, no exclamation marks. One that would be false or empty is left out (`agendaLead`, `lineUpSay`); a day in a
   sentence is `whenPhrase` (`lib/when.ts`). Facts people compare (time, price, places left) stay large and apart.
-- **Tabs and one choice of a few** stand on a `RubberTrack` (`components/rubber`, `styles/rubber.css`, ADR 0092), also inside `Segmented`, `Choice` and
+- **Tabs and one choice of a few** stand on a `RubberTrack` (`components/rubber`, `styles/rubber.css`, ADR 0093), also inside `Segmented`, `Choice` and
   `DayStrip`: a green thumb (`--thumb`) with cream words in Saira 800, which stretches to the new slot and can be dragged. At rest it is CSS. Several answers
   and calendar days are no track: they keep the folded corner.
 - **A day** is a sheet of a tear-off calendar (`DateBlock`): the week's dots from Monday, the weekday, the number. Today is tomato, a
@@ -220,7 +220,7 @@ CSS in `styles/schedule.css`.
 - **Dashboard:** CSS transitions for hover/press/expand (`duration-fast` 120ms, `duration-base`
   200ms, `ease-out`). Radix data-state animations for dialogs and sheets. Skeletons match the
   final layout so nothing jumps (CLS).
-- **The thumb of tabs and choices** (ADR 0092) is the one place with framer-motion, loaded after the page and not with reduced motion.
+- **The thumb of tabs and choices** (ADR 0093) is the one place with framer-motion, loaded after the page and not with reduced motion.
 - **One celebration moment:** the MVP result reveal after a match. It may be expressive (confetti,
   scoreboard flip). Nothing else celebrates.
 - `prefers-reduced-motion: reduce` sets all durations to 0 (done in `tokens.css`); every animation

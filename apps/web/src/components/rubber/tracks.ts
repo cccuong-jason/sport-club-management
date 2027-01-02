@@ -1,4 +1,4 @@
-/** Finding the parts of a track in the page (ADR 0092). */
+/** Finding the parts of a track in the page (ADR 0093). */
 
 export const TRACK = '.rubber:not([data-rubber-copy])'
 export const SLOT = '.rubber-slot'

@@ -1,5 +1,5 @@
 /*
- * The moving thumb (ADR 0092). Adapted from RubberSegment of React Bits (https://reactbits.dev, commit 4c1952cc),
+ * The moving thumb (ADR 0093). Adapted from RubberSegment of React Bits (https://reactbits.dev, commit 4c1952cc),
  * Copyright (c) 2026 David Haz, MIT + Commons Clause: LICENSE-react-bits.md.
  * Changed: it serves every track of the page from one place and follows what the page says is chosen, so links,
  * buttons and radios stay what they are; the thumb exists only while it moves; two axes; framer-motion's own parts.

@@ -336,7 +336,7 @@ export function DateBlock({
 }
 
 /**
- * One of two to four views, on a rubber track (ADR 0092). Links by default; in a client part give `onPick` and it
+ * One of two to four views, on a rubber track (ADR 0093). Links by default; in a client part give `onPick` and it
  * is a row of toggle buttons.
  */
 export function Segmented<Id extends string>({

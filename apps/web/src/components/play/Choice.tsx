@@ -12,7 +12,7 @@ export type ChoiceOption<Id extends string> = {
 
 /**
  * One of a few answers, as native radio buttons (arrow keys come with them). Up to four short ones stand
- * in a bar; more, or answers with a picture, are tiles. The chosen one is the rubber thumb (ADR 0092). With `onPick` a form holds the answer, else `initial` starts it.
+ * in a bar; more, or answers with a picture, are tiles. The chosen one is the rubber thumb (ADR 0093). With `onPick` a form holds the answer, else `initial` starts it.
  */
 export function Choice<Id extends string>({
   name,

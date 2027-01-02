@@ -1,5 +1,5 @@
 /*
- * Tabs and one choice of a few (ADR 0092; components/rubber): the chosen slot is the green thumb. At rest it is
+ * Tabs and one choice of a few (ADR 0093; components/rubber): the chosen slot is the green thumb. At rest it is
  * the slot's own ground, so it is in place without code; while it moves, a copy of the whole track in
  * the chosen colours lies over it, cut to the thumb's edges, and the slots below show none chosen.
  */

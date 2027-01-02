@@ -4,7 +4,7 @@ import type { ComponentPropsWithoutRef, ElementType } from 'react'
 export const RUBBER_SLOT = 'rubber-slot'
 
 /**
- * The track of tabs or of one choice (ADR 0092): a row, column or grid whose chosen slot is green, and whose
+ * The track of tabs or of one choice (ADR 0093): a row, column or grid whose chosen slot is green, and whose
  * thumb stretches from the old slot to the new one. Only markup, so a server component can draw it. What is
  * in it stays what it is: links with `aria-current`, buttons with `aria-pressed` or `aria-selected`, or labels around
  * radios, each with the class `RUBBER_SLOT`. The thumb at rest is CSS alone (styles/rubber.css), so it is in place before any code;

@@ -3,7 +3,7 @@ import { expectNoSeriousA11yViolations } from './a11y'
 import { stubMapTiles } from './map-tiles'
 import { msg } from './messages'
 
-// The rubber thumb of tabs and choices (ADR 0092): one part, moved by a tap, a drag, a flick or a key.
+// The rubber thumb of tabs and choices (ADR 0093): one part, moved by a tap, a drag, a flick or a key.
 const vi = (key: string) => msg('vi', key)
 const open = (page: Page, next: string, as = 'e2e_admin') =>
   page.goto(`/api/test-auth?as=${as}&next=${encodeURIComponent(next)}`)

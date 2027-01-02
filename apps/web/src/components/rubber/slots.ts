@@ -1,5 +1,5 @@
 /*
- * The sums behind the rubber thumb (ADR 0092). Adapted from RubberSegment of React Bits
+ * The sums behind the rubber thumb (ADR 0093). Adapted from RubberSegment of React Bits
  * (https://reactbits.dev, commit 4c1952cc), Copyright (c) 2026 David Haz, MIT + Commons Clause: LICENSE-react-bits.md.
  * Changed: two axes in place of one, so the thumb also moves in a column and a grid. No DOM here.
  */
