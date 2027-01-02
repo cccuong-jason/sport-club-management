@@ -2,11 +2,10 @@
 
 import type { GamePosition } from '@scm/contract'
 import { useLocale, useTranslations } from 'next-intl'
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createGameAction } from '@/app/[locale]/(main)/games/actions'
 import { Icon } from '@/components/icons/Icon'
-import type { IconId } from '@/components/icons/icons'
 import { Dock } from '@/components/layout/parts'
 import { Choice } from '@/components/play/Choice'
 import { Field } from '@/components/play/Field'
@@ -20,7 +19,6 @@ import type { ActionResult } from '@/lib/action-result'
 import type { Point } from '@/lib/distance'
 import { formatDayMonth, formatVnd, formatWeekdayName } from '@/lib/format'
 import { clock, endOf } from '@/lib/play-time'
-import { Count } from './Count'
 import { FormPanel } from './FormPanel'
 import {
   clashOf,
@@ -50,10 +48,13 @@ import { useSteps } from './use-steps'
 const LeaveDialog = lazy(() => import('./LeaveDialog'))
 
 const later = () => import('./later-steps')
+const Answer = lazy(() => later().then((m) => ({ default: m.Answer })))
+const Count = lazy(() => later().then((m) => ({ default: m.Count })))
 const LineUp = lazy(() => later().then((m) => ({ default: m.LineUp })))
 const LevelPick = lazy(() => later().then((m) => ({ default: m.LevelPick })))
 const GamePreview = lazy(() => later().then((m) => ({ default: m.GamePreview })))
 const PositionCourt = lazy(() => later().then((m) => ({ default: m.PositionCourt })))
+const RulesPanel = lazy(() => later().then((m) => ({ default: m.RulesPanel })))
 const VenueStep = lazy(() => later().then((m) => ({ default: m.VenueStep })))
 const WhenStep = lazy(() => later().then((m) => ({ default: m.WhenStep })))
 
@@ -505,85 +506,12 @@ export function CreateGameForm({
                     ))}
                 </FormPanel>
 
-                <details className="panel more-rules group">
-                  <summary>
-                    <span className="min-w-0">
-                      <span className="panel-title block">{t('rules')}</span>
-                      <span className="panel-say block">{t('rulesHint')}</span>
-                    </span>
-                    <Icon
-                      name="down"
-                      className="size-6 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                    />
-                  </summary>
-                  <div className="form-panel mt-5">
-                    <h3 className="form-label">{t('genderMix')}</h3>
-                    <Choice
-                      name="genderMix"
-                      label={t('genderMix')}
-                      look="tiles"
-                      value={draft.gender || 'any'}
-                      onPick={(g) => change({ gender: g === 'any' ? '' : g })}
-                      options={(['any', 'mixed', 'men', 'women'] as const).map((g) => ({
-                        id: g,
-                        label: t(`gender.${g}`),
-                      }))}
-                    />
-                    <h3 className="form-label">{t('joinMode')}</h3>
-                    <Choice
-                      name="joinMode"
-                      label={t('joinMode')}
-                      look="tiles"
-                      value={draft.joinMode}
-                      onPick={(joinMode) => change({ joinMode })}
-                      options={(['instant', 'request'] as const).map((m) => ({
-                        id: m,
-                        label: t(`joinModes.${m}`),
-                        hint: t(`joinModeHints.${m}`),
-                      }))}
-                    />
-                    <h3 className="form-label">{t('visibility')}</h3>
-                    <Choice
-                      name="visibility"
-                      label={t('visibility')}
-                      look="tiles"
-                      value={draft.visibility}
-                      onPick={(visibility) => change({ visibility })}
-                      options={(['public', 'unlisted'] as const).map((v) => ({
-                        id: v,
-                        label: t(`visibilities.${v}`),
-                      }))}
-                    />
-                    <div>
-                      <label htmlFor="cutoff" className="form-label">
-                        {t('cutoff')}
-                      </label>
-                      <Count
-                        id="cutoff"
-                        value={draft.cutoff}
-                        onChange={(cutoff) => change({ cutoff })}
-                        min={0}
-                        max={limits.cutoffMax}
-                        less={t('fewer', { what: t('hours') })}
-                        more={t('more', { what: t('hours') })}
-                        describedBy="cutoff-hint"
-                      />
-                      <p id="cutoff-hint" className="field-hint">
-                        {t('cutoffHint')}
-                      </p>
-                    </div>
-                    {club && (
-                      <label className="check">
-                        <input
-                          type="checkbox"
-                          checked={draft.forClub}
-                          onChange={(e) => change({ forClub: e.target.checked })}
-                        />
-                        {t('forClub', { club: club.name })}
-                      </label>
-                    )}
-                  </div>
-                </details>
+                <RulesPanel
+                  draft={draft}
+                  cutoffMax={limits.cutoffMax}
+                  club={club}
+                  onChange={change}
+                />
               </>
             )}
 
@@ -693,31 +621,5 @@ export function CreateGameForm({
         </Suspense>
       )}
     </form>
-  )
-}
-
-function Answer({
-  icon,
-  label,
-  value,
-  onEdit,
-}: {
-  icon: IconId | ReactNode
-  label: string
-  value: string
-  onEdit: () => void
-}) {
-  const t = useTranslations('GameForm')
-  return (
-    <li>
-      {typeof icon === 'string' ? <Icon name={icon as IconId} upright /> : icon}
-      <p>
-        <small>{label}</small>
-        <b>{value}</b>
-      </p>
-      <button type="button" aria-label={t('editWhat', { what: label })} onClick={onEdit}>
-        {t('edit')}
-      </button>
-    </li>
   )
 }
