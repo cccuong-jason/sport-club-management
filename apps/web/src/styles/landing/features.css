@@ -18,7 +18,6 @@
   z-index: -1;
   top: 4.5rem;
   height: 20.625rem;
-  filter: brightness(0.34);
 }
 .lp-features h2 {
   font-size: clamp(2.5rem, 4.3vw, 4.75rem);
@@ -48,16 +47,20 @@
 }
 .lp-features li[data-door='find'] {
   --door: var(--flat-pitch);
+  --torn: url('/landing/edge-pitch.v1.webp');
 }
 .lp-features li[data-door='create'] {
   --door: var(--flat-blue);
+  --torn: url('/landing/edge-blue.v1.webp');
 }
 .lp-features li[data-door='calendar'] {
   --door: var(--flat-sun);
+  --torn: url('/landing/edge-sun.v1.webp');
   color: hsl(var(--flat-ink));
 }
 .lp-features li[data-door='team'] {
   --door: var(--wall-tennis);
+  --torn: url('/landing/edge-teal.v1.webp');
 }
 .lp-kit {
   position: absolute;
@@ -273,7 +276,7 @@
     bottom: 0;
     height: auto;
     clip-path: inset(0 0 calc(var(--w) * 64%));
-    mask: none;
+    background: hsl(var(--door));
   }
   .lp-features h3 > a {
     top: 0.875rem;

@@ -16,7 +16,7 @@
   top: calc(440 * var(--u));
   height: calc(226 * var(--u));
   background-size: auto calc(360 * var(--u));
-  filter: brightness(0.62);
+  background-image: url('/landing/crowd-team.v1.webp');
 }
 .lp-squad {
   position: absolute;
@@ -171,6 +171,9 @@
   }
 }
 @media (max-width: 56.25em) {
+  .lp-team .lp-crowd {
+    background-image: url('/landing/crowd-team-small.v1.webp');
+  }
   .lp-team .lp-say {
     top: 4.75rem;
     right: var(--lp-edge);

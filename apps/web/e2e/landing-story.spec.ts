@@ -112,7 +112,7 @@ test('no section ends in a straight line, and the two held ones stand still belo
       const before = parts[i - 1]
       if (!i || el.matches('.lp-edge')) return []
       const painted =
-        brush(el) ||
+        brush(el, '::before') ||
         brush(before!, '::before') ||
         brush(before!, '::after') ||
         el.querySelector(':scope > svg')
@@ -536,7 +536,8 @@ test('the scroll carries the five jobs over and back, then the sports are played
   const done = async (part: number) => {
     await carry(page, part)
     await after(1)
-    await expect(page.locator('.lp-reel')).toBeInViewport({ ratio: 0.9 })
+    // At the very start its first strip lies under the painted edge and is cut off.
+    await expect(page.locator('.lp-reel')).toBeInViewport({ ratio: part ? 0.9 : 0.85 })
     return Number(await handoff(page).getAttribute('data-done'))
   }
   const there = []

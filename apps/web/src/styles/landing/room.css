@@ -11,28 +11,28 @@
   touch-action: pan-y;
 }
 .lp-room[data-sport='football'] {
-  --wall: var(--wall-football);
+  --paint: var(--paint-football);
 }
 .lp-room[data-sport='badminton'] {
-  --wall: var(--wall-badminton);
+  --paint: var(--paint-badminton);
 }
 .lp-room[data-sport='pickleball'] {
-  --wall: var(--wall-pickleball);
+  --paint: var(--paint-pickleball);
 }
 .lp-room[data-sport='basketball'] {
-  --wall: var(--wall-basketball);
+  --paint: var(--paint-basketball);
 }
 .lp-room[data-sport='tennis'] {
-  --wall: var(--wall-tennis);
+  --paint: var(--paint-tennis);
 }
 .lp-room[data-sport='volleyball'] {
-  --wall: var(--wall-volleyball);
+  --paint: var(--paint-volleyball);
 }
 .lp-room[data-sport='futsal'] {
-  --wall: var(--wall-futsal);
+  --paint: var(--paint-futsal);
 }
 .lp-room[data-sport='table_tennis'] {
-  --wall: var(--wall-table-tennis);
+  --paint: var(--paint-table-tennis);
 }
 
 /* ---- the words --------------------------------------------------------------------------------------- */
@@ -69,7 +69,6 @@
   --spot: 1900;
 }
 .lp-back,
-.lp-lit,
 .lp-paint {
   position: absolute;
   inset: 0;
@@ -77,12 +76,25 @@
 .lp-back {
   transform: scale(1.015);
 }
-/* The lit room shows where the brushed light falls. */
-.lp-lit {
-  mask: url('/landing/brush-spot.v1.webp') no-repeat;
-  mask-position: calc((var(--gx) - var(--spot) * var(--field) / 2) * var(--u))
-    calc((var(--gy) - var(--spot) * var(--field) / 2) * var(--u));
-  mask-size: calc(var(--spot) * var(--field) * var(--u)) calc(var(--spot) * var(--field) * var(--u));
+/* The dark, with the brushed light as a hole in it: only its place changes (effects/room.ts). */
+.lp-dark {
+  position: absolute;
+  top: calc(var(--spot) / -2 * var(--u));
+  left: calc(var(--spot) / -2 * var(--u));
+  width: calc(var(--spot) * var(--u));
+  max-width: none;
+  height: calc(var(--spot) * var(--u));
+  /* As a border's picture: a shade is no content, and would count as the page's largest picture. */
+  border: 0 solid;
+  border-image: url('/landing/room-shade.v1.webp') 0 fill / 0 stretch;
+  box-shadow: 0 0 0 max(200vw, 200vh) hsl(var(--flat-unlit) / 0.343);
+  transform: translate(calc(var(--gx) * var(--u)), calc(var(--gy) * var(--u)));
+}
+.lp-lamps {
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--flat-unlit) / 0.343);
+  opacity: 0;
   animation: lp-lamps 0.33s step-end 0.14s backwards;
 }
 @keyframes lp-lamps {
@@ -90,17 +102,21 @@
     opacity: 0.5;
   }
   21% {
-    opacity: 0.1;
+    opacity: 0.9;
   }
   45% {
-    opacity: 0.8;
+    opacity: 0.2;
   }
   64% {
-    opacity: 0.25;
+    opacity: 0.75;
   }
 }
+/* No sport, no colour: nothing to blend. */
+.lp-room:not([data-sport]) .lp-paint:not([data-old]) {
+  display: none;
+}
 .lp-paint {
-  background-color: hsl(var(--wall, 0 0% 0% / 0));
+  background-color: hsl(var(--paint, 0 0% 0% / 0));
   mix-blend-mode: color;
   opacity: 0.84;
   clip-path: polygon(
@@ -127,11 +143,35 @@
   left: calc(var(--x) * var(--u));
   width: calc(var(--w) * var(--u));
   height: calc(var(--h) * var(--u));
-  filter: brightness(0.75);
   transform-origin: calc(var(--hx) * var(--u)) calc(var(--hy) * var(--u));
 }
+/* How dark a thing is: its own shape in black over it. */
+.lp-dim,
+.lp-dim > img {
+  position: absolute;
+  inset: 0;
+}
+.lp-shirt > .lp-dim > img {
+  opacity: var(--dim, 0.25);
+}
 .lp-shirt[data-waiting] {
-  filter: none;
+  --dim: 0;
+}
+i.lp-dim {
+  /* The air around the ball in its picture. */
+  inset: 2.6%;
+  background: hsl(var(--flat-black));
+  border-radius: 50%;
+  opacity: var(--dim, 0);
+}
+/* Two that are not round. */
+i.lp-dim:is([data-ball='badminton'], [data-ball='table_tennis']) {
+  inset: 0;
+  background: url('/landing/shade-badminton.v1.webp') var(--frame, 0 0) / 400% 400%;
+  border-radius: 0;
+}
+i.lp-dim[data-ball='table_tennis'] {
+  background-image: url('/landing/shade-table-tennis.v1.webp');
 }
 .lp-number {
   position: absolute;
@@ -173,7 +213,7 @@
 
 /* An open question may reach over the next section: a sheet of a phone. */
 .lp-room:has(.lp-part[open]) {
-  z-index: 2;
+  z-index: 3;
 }
 
 /* ---- the bar ------------------------------------------------------------------------------------------ */

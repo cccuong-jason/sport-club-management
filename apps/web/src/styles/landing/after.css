@@ -32,7 +32,6 @@
   z-index: -1;
   top: 11.875rem;
   height: 20.625rem;
-  filter: brightness(0.38);
 }
 .lp-after > .lp-beams {
   --drift: -0.34;

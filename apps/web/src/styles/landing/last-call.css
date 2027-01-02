@@ -8,7 +8,7 @@
   top: calc(420 * var(--u));
   height: calc(246 * var(--u));
   background-size: auto calc(380 * var(--u));
-  filter: brightness(0.74);
+  background-image: url('/landing/crowd-last.v1.webp');
 }
 .lp-last > .lp-crowd {
   display: none;
@@ -39,23 +39,19 @@
 .lp-row > [data-who='wave'] {
   left: 59%;
   height: 24svh;
-  filter: brightness(0.5);
 }
 .lp-row > [data-who='dive'] {
   bottom: 16svh;
   left: 66%;
   height: 17svh;
-  filter: brightness(0.5);
 }
 .lp-row > [data-who='dash'] {
   left: 35%;
   height: 38svh;
-  filter: brightness(0.78);
 }
 .lp-row > [data-who='lunge'] {
   left: 62%;
   height: 32svh;
-  filter: brightness(0.78);
 }
 .lp-row > [data-who='wheel'] {
   left: 48%;
@@ -109,6 +105,9 @@
   }
 }
 @media (max-width: 56.25em) {
+  .lp-last .lp-crowd {
+    background-image: url('/landing/crowd-last-small.v1.webp');
+  }
   .lp-last > .lp-say {
     width: auto;
     padding: 4.5rem 1rem 55svh;

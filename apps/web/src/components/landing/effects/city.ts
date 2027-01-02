@@ -15,6 +15,7 @@ type Court = {
   spot: HTMLElement
   ground: HTMLElement
   pin: HTMLElement | null
+  dim: HTMLElement | null
   /** Radius in pixels. */
   r: number
   /** How lit it is, and how lit it will be. */
@@ -43,6 +44,7 @@ export function startCity(city: HTMLElement, calm: boolean): CityEffects {
     spot,
     ground: city.querySelector<HTMLElement>(`[data-court='${spot.dataset.pin}']`)!,
     pin: null,
+    dim: null,
     r: 0,
     on: 0,
     to: 0,
@@ -73,6 +75,7 @@ export function startCity(city: HTMLElement, calm: boolean): CityEffects {
   function dress(c: Court) {
     const pin = c.spot.querySelector<HTMLElement>('.lp-pin')
     c.pin = pin
+    c.dim = pin?.querySelector<HTMLElement>('.lp-dim') ?? null
     const { sport, lit } = c.spot.dataset
     if (!pin || !sport || lit === undefined || !c.r || !seenOnce) return
     void sheetOf(sport, true).then(
@@ -165,10 +168,13 @@ export function startCity(city: HTMLElement, calm: boolean): CityEffects {
       const idle = c.on > 0.5 && c.y === 0 ? Math.sin(now / 700 + i) * c.r * 0.05 : 0
       c.turn += dt * (c === held ? 3.4 : c.on * 0.35)
       const { position, rest } = turned(c.turn, c.pin.offsetWidth)
-      if (c.pin.dataset.turns !== undefined) c.pin.style.backgroundPosition = position
+      if (c.pin.dataset.turns !== undefined) {
+        c.pin.style.backgroundPosition = position
+        c.dim?.style.setProperty('--frame', position)
+      }
       c.spot.style.transform = `translate(${lean.x * 30}px, ${lean.y * 14}px)`
       c.pin.style.transform = `translateY(${c.y + idle}px) rotate(${c.pin.dataset.turns === undefined ? 0 : rest}rad)`
-      c.pin.style.filter = `brightness(${(0.42 + 0.58 * c.on).toFixed(2)})`
+      if (c.dim) c.dim.style.opacity = (0.58 * (1 - c.on)).toFixed(2)
     })
     if (!pen) return
     pen.clearRect(0, 0, canvas.width, canvas.height)

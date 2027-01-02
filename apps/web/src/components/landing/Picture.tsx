@@ -36,17 +36,23 @@ export function Picture({
   )
 }
 
+/** Three lights, each in its own box (styles/landing/story.css). */
+const BEAMS = ['M72.7 0L0 100H100Z', 'M72 0L0 100H100Z', 'M44 0L0 100H100Z'] as const
+
 /** Light that falls from above, and the people on the stands. Decoration. */
 export function Stands({ beams = true }: { beams?: boolean }) {
   return (
     <>
       <div className="lp-crowd" aria-hidden />
       {beams && (
-        <svg className="lp-beams" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden>
-          <path d="M1500 -60L1180 1180H1620Z" />
-          <path d="M420 -60L60 1180H560Z" />
-          <path d="M980 -60L760 1180H1260Z" />
-        </svg>
+        <div className="lp-beams" aria-hidden>
+          {BEAMS.map((d) => (
+            // A picture each, so that the browser only slants it and never draws it again.
+            <svg key={d} viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path d={d} />
+            </svg>
+          ))}
+        </div>
       )}
     </>
   )

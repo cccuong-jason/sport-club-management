@@ -3,7 +3,7 @@
 
 import { useRef, type ReactNode } from 'react'
 import { COURTS, WIDE_ONLY, type CourtId } from '@/lib/courts'
-import { ballPicture, CITY, cityPicture, type Form } from './art'
+import { ballPicture, CITY, cityPicture, courtPicture, TALL, type Form } from './art'
 import { both, Plate } from './Scene'
 import { useChange, useEffects } from './use-effects'
 import { plain, type Link } from './use-finder'
@@ -19,6 +19,32 @@ type PinWords = Record<'leftOne' | 'leftMany' | 'courts', string>
 
 const placesLeft = (left: number, words: PinWords) =>
   left === 1 ? words.leftOne : fill(words.leftMany, { count: left })
+
+/** A court's own piece of the lit city. The one that a tall picture lacks is not displayed there. */
+function CourtLight({ id }: { id: CourtId }) {
+  const [wide, tall] = [CITY.wide.courts[id], CITY.tall.courts[id]]
+  return (
+    <picture>
+      {tall && (
+        <source
+          media={TALL}
+          srcSet={courtPicture('tall', id)}
+          width={tall.lit[2]}
+          height={tall.lit[3]}
+        />
+      )}
+      <img
+        src={courtPicture('wide', id)}
+        width={wide!.lit[2]}
+        height={wide!.lit[3]}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+      />
+    </picture>
+  )
+}
 
 function CityScene({
   lit,
@@ -42,15 +68,15 @@ function CityScene({
     const court = CITY[form].courts[id]
     if (!court) return undefined
     const [bx, by] = court.ball
-    const [x, y] = court.at
-    return { bx, by, r: court.r, x, y: y - court.r * 0.9, reach: court.reach * 1.6 }
+    const [x, y, w, h] = court.lit
+    return { bx, by, r: court.r, x, y, w, h }
   }
   return (
     <div className="lp-scene">
       <div className="lp-plates" data-plates>
         <div className="lp-stage" data-stage>
           <div className="lp-night" aria-hidden>
-            <Plate picture={(form) => cityPicture(form, 'dark')} size={CITY} lazy />
+            <Plate picture={cityPicture} size={CITY} lazy />
             {COURTS.map(({ id }) => (
               <div
                 key={id}
@@ -60,7 +86,7 @@ function CityScene({
                 data-wide={id === WIDE_ONLY || undefined}
                 style={both({ wide: at(id)('wide'), tall: at(id)('tall') })}
               >
-                <Plate picture={(form) => cityPicture(form, 'lit')} size={CITY} lazy />
+                <CourtLight id={id} />
               </div>
             ))}
             <canvas />
@@ -114,6 +140,7 @@ function CityScene({
                   {/* A new sport is a new ball: nothing of the turning one stays behind. */}
                   <span key={sport} className="lp-pin" aria-hidden>
                     <img src={ballPicture(sport)} width={192} height={192} alt="" loading="lazy" />
+                    <i className="lp-dim" data-ball={sport} />
                   </span>
                   {card}
                 </div>

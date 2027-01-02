@@ -6,7 +6,13 @@ import type { Form } from './art'
  */
 
 /** Files never change under one name: what was drawn again has the next number. */
-const AGAIN = new Set(['pitch-wide', 'pitch-tall', 'skill-pace'])
+const AGAIN = new Set([
+  'pitch-wide',
+  'pitch-tall',
+  'skill-pace',
+  // As dark as they stand in the last section.
+  ...['wave', 'dive', 'dash', 'lunge'].flatMap((who) => [`last-${who}`, `last-${who}-small`]),
+])
 const file = (name: string) => `/landing/${name}.v${AGAIN.has(name) ? 2 : 1}.webp`
 
 export type Art = { src: string; srcSet?: string; width: number; height: number }

@@ -33,21 +33,58 @@
   content: none;
 }
 
-/* A section that begins with a picture is torn itself: a strip of paint before it would end in a straight line. */
+/*
+ * A section that begins with a picture reaches under the strokes: they have the colour its picture begins with, and the
+ * section itself is cut off straight below them. The brush is a strip, never a mask over a whole section (ADR 0097).
+ */
 .lp-city,
 .lp-after,
-.lp-showcase,
 .lp-handoff {
-  margin-top: calc(-1 * var(--edge));
-  mask:
-    url('/landing/brush-edge.v1.webp') 50% 0 / auto var(--edge) repeat-x,
-    linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink))) 0 calc(var(--edge) - 1px) / 100%
-      100% no-repeat;
+  clip-path: inset(calc(var(--edge) - 1px) 0 0);
 }
-/* Things stand close behind this edge: no loose strokes before them. */
+.lp-edge:is([data-to='city'], [data-to='after'], [data-to='handoff']) {
+  margin-top: calc(-1 * var(--edge));
+}
+.lp-edge:is([data-to='city'], [data-to='after'], [data-to='handoff'])::before {
+  top: 0;
+  bottom: auto;
+}
+.lp-edge[data-to='city'] {
+  --next: var(--flat-sky);
+}
+/* The colour behind the words begins in the strokes. */
+.lp-edge[data-to='city']::before {
+  background: url('/landing/city-veil.v1.webp') 0 0 / 40% calc(max(100svh, 660px) + var(--edge))
+    no-repeat hsl(var(--next));
+}
+.lp-edge[data-to='after'] {
+  --next: var(--flat-stands);
+}
+.lp-edge[data-to='handoff'] {
+  --next: var(--flat-teal);
+}
+/* The picture there has two halves (effects/handoff-scene.ts); on a small screen the second one begins under the words. */
+@media (min-width: 900px) {
+  .lp-edge[data-to='handoff']:has(+ .lp-handoff[data-live])::before {
+    background: linear-gradient(90deg, hsl(var(--flat-teal)) 66%, hsl(var(--flat-sun)) 66%);
+  }
+}
+/* Things stand close behind this edge, and the ground above it has one colour: that is painted down over them. */
 .lp-showcase {
-  mask-image:
-    url('/landing/brush-clean.v1.webp'), linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink)));
+  margin-top: calc(-1 * var(--edge));
+}
+.lp-showcase::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: var(--edge);
+  content: '';
+  background: hsl(var(--flat-pitch-deep));
+  mask:
+    url('/landing/brush-clean.v1.webp') 50% 0 / auto 100% repeat-x,
+    linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink)));
+  mask-composite: exclude;
+  pointer-events: none;
 }
 /* The room is as much longer as the city covers, and its floor goes on: the same picture, turned over. */
 .lp-room .lp-scene {
@@ -75,13 +112,12 @@
   bottom: -1px;
   left: 0;
   height: var(--edge);
-  background: hsl(var(--flat-sand-shade));
-  mask: url('/landing/brush-edge.v1.webp') 20% 0 / auto 100% repeat-x;
+  background: url('/landing/edge-sand.v1.webp') 20% 0 / auto 100% repeat-x;
   translate: 0 -70%;
 }
 .lp-edge[data-to='last'] > i + i {
-  background: hsl(var(--flat-shade));
-  mask-position: 75% 0;
+  background-image: url('/landing/edge-shade.v1.webp');
+  background-position: 75% 0;
   translate: 0 -35%;
 }
 
@@ -89,7 +125,7 @@
   .lp-edge[data-to='sports'] {
     margin-top: -100svh;
   }
-  .lp-after {
+  .lp-edge[data-to='after'] {
     margin-top: calc(-100svh - var(--edge));
   }
 }
@@ -144,5 +180,11 @@
 @keyframes lp-stroke {
   from {
     translate: 0 0;
+  }
+}
+
+@media (max-width: 56.25em) and (max-aspect-ratio: 1) {
+  .lp-edge[data-to='city']::before {
+    background: hsl(var(--flat-pitch));
   }
 }

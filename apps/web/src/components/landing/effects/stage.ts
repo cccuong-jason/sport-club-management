@@ -57,6 +57,7 @@ export function whileSeen(
   }
   const wake = () => {
     const run = frame !== null && inView && !held && !document.hidden
+    section.toggleAttribute('data-moves', run)
     if (run && !asked) {
       last = performance.now()
       asked = requestAnimationFrame(tick)
@@ -80,6 +81,7 @@ export function whileSeen(
   signal.addEventListener('abort', () => {
     view.disconnect()
     cancelAnimationFrame(asked)
+    section.removeAttribute('data-moves')
   })
   return {
     get inView() {

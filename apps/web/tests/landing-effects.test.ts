@@ -2,12 +2,16 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   ballPicture,
+  CITY,
   cityPicture,
   closePicture,
+  courtPicture,
   PANELS,
   playerPicture,
+  ROOM_SHADE,
   roomPicture,
   shirtPicture,
+  shirtShade,
   TALL,
   turnSheet,
 } from '@/components/landing/art'
@@ -21,6 +25,7 @@ import {
 } from '@/components/landing/effects/balls'
 import { STRIPS, stripFile, type StripId } from '@/components/landing/effects/handoff-art'
 import { turned } from '@/components/landing/effects/turning'
+import type { CourtId } from '@/lib/courts'
 import { FINDER_SPORTS } from '@/lib/finder'
 
 const space: Space = {
@@ -62,8 +67,13 @@ const storyFiles = [
     ...['brush-edge', 'sideline-far', 'sideline-pitch', 'sideline-bench', 'gym'].map(
       (n) => `/landing/${n}.v1.webp`,
     ),
-    '/landing/crowd.v2.webp',
-    '/landing/crowd-small.v2.webp',
+    ...['far', 'team', 'last'].flatMap((n) => [
+      `/landing/crowd-${n}.v1.webp`,
+      `/landing/crowd-${n}-small.v1.webp`,
+    ]),
+    ...['pitch', 'blue', 'sun', 'tomato', 'teal', 'sand', 'shade'].map(
+      (n) => `/landing/edge-${n}.v1.webp`,
+    ),
   ]),
 ]
 const overWords = (b: { x: number; y: number; r: number }) => {
@@ -136,10 +146,15 @@ describe('the files of the landing', () => {
       ]),
     ),
     ...(['wide', 'tall'] as const).flatMap((form) => [
-      ...(['lit', 'dark'] as const).flatMap((l) => [roomPicture(form, l), cityPicture(form, l)]),
-      ...[0, 1, 2].map((i) => shirtPicture(form, i)),
+      roomPicture(form),
+      cityPicture(form),
+      ...Object.keys(CITY[form].courts).map((id) => courtPicture(form, id as CourtId)),
+      ...[0, 1, 2].flatMap((i) => [shirtPicture(form, i), shirtShade(form, i)]),
     ]),
-    '/landing/brush-spot.v1.webp',
+    ROOM_SHADE,
+    '/landing/shade-badminton.v1.webp',
+    '/landing/shade-table-tennis.v1.webp',
+    '/landing/city-veil.v1.webp',
     '/landing/brush-wipe.v1.webp',
     '/landing/brush-clean.v1.webp',
     ...storyFiles,
@@ -159,14 +174,12 @@ describe('the files of the landing', () => {
   })
   test('the first screen of a phone is light', () => {
     const first = [
-      roomPicture('tall', 'dark'),
-      roomPicture('tall', 'lit'),
-      ...[0, 1, 2].map((i) => shirtPicture('tall', i)),
-      '/landing/brush-spot.v1.webp',
-      '/landing/brush-wipe.v1.webp',
+      roomPicture('tall'),
+      ROOM_SHADE,
+      ...[0, 1, 2].flatMap((i) => [shirtPicture('tall', i), shirtShade('tall', i)]),
     ]
     const bytes = first.reduce((sum, f) => sum + statSync(join(root, f)).size, 0)
-    expect(bytes).toBeLessThan(200_000)
+    expect(bytes).toBeLessThan(120_000)
   })
   test('the stylesheets change pictures at the same width as the page', () => {
     for (const f of ['room', 'city'])

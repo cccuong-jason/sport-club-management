@@ -543,7 +543,8 @@ test('the search scrolls to the city, the courts light up and a ball shows its g
   await page.goto('/vi')
   await moving(page)
   await page.locator('.lp-go').click()
-  await expect(city(page)).toBeInViewport({ ratio: 0.8 })
+  // Its first strip lies under the painted edge and is cut off.
+  await expect(city(page)).toBeInViewport({ ratio: 0.7 })
   await expect(city(page).locator('h2')).toBeFocused()
   await expect(city(page)).not.toHaveAttribute('data-lighting')
   const light = () =>
