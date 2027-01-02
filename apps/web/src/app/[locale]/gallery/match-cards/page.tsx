@@ -12,6 +12,7 @@ import {
   nextMatchSamples,
 } from '@/components/match/fixtures'
 import { DateBlock, Dock, Panel, Segmented, Stage, StatRow } from '@/components/layout/parts'
+import { RubberMotion } from '@/components/rubber/RubberMotion'
 import { MatchCourtCard, MatchGrid } from '@/components/match/MatchCard'
 import { NextMatchHero } from '@/components/match/NextMatchHero'
 import { Tag } from '@/components/match/Tag'
@@ -120,12 +121,7 @@ async function Parts({ now }: { now: Date }) {
                 </button>
               </div>
               <div className="mt-3">
-                <Segmented
-                  on="attention"
-                  label={t('parts.switch')}
-                  options={views}
-                  current="gamesOpen"
-                />
+                <Segmented label={t('parts.switch')} options={views} current="gamesOpen" />
               </div>
             </Panel>
             <Panel tone="past" title={t('parts.past')}>
@@ -351,6 +347,7 @@ export default async function MatchCardGalleryPage() {
   const now = new Date()
   return (
     <main id="main" className="min-h-screen bg-background">
+      <RubberMotion />
       <header className="space-y-1 p-4 lg:p-6">
         <h1 className="page-title">{t('title')}</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">{t('subtitle')}</p>

@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { Logo } from '@/components/brand/Logo'
 import { OpsNav } from '@/components/ops/OpsNav'
 import { AppProviders } from '@/components/providers/AppProviders'
+import { RubberMotion } from '@/components/rubber/RubberMotion'
 import { Badge } from '@/components/ui/badge'
 import { Link } from '@/i18n/routing'
 import { getDb } from '@/lib/server/db'
@@ -22,6 +23,7 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
   const tBrand = await getTranslations('Brand')
   return (
     <AppProviders>
+      <RubberMotion />
       <div className="flex min-h-screen flex-col">
         <header className="sticky top-0 z-10 border-b bg-background">
           <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-4">

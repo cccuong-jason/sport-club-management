@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { RUBBER_SLOT, RubberTrack } from '@/components/rubber/Rubber'
 
 export type ChoiceOption<Id extends string> = {
   id: Id
@@ -10,9 +11,8 @@ export type ChoiceOption<Id extends string> = {
 }
 
 /**
- * One of a few answers, as native radio buttons (arrow keys come with them). Up to four short ones slide
- * in a track; more, or answers with a picture, are tiles. The chosen one is pale green with the
- * calendar sheet's folded corner. With `onPick` a form holds the answer, else `initial` starts it.
+ * One of a few answers, as native radio buttons (arrow keys come with them). Up to four short ones stand
+ * in a bar; more, or answers with a picture, are tiles. The chosen one is the rubber thumb (ADR 0092). With `onPick` a form holds the answer, else `initial` starts it.
  */
 export function Choice<Id extends string>({
   name,
@@ -38,18 +38,16 @@ export function Choice<Id extends string>({
   /** On the ground, where there is no panel behind it, the track is white. */
   on?: 'ground'
 }) {
-  const at = options.findIndex((o) => o.id === (value ?? initial))
   return (
-    <div
+    <RubberTrack
       role="radiogroup"
       aria-label={label}
       data-on={on}
-      className={look === 'track' ? 'choice' : 'choice-tiles'}
-      style={{ '--n': options.length, '--at': at } as CSSProperties}
+      touch={look === 'track' ? 'x' : undefined}
+      className={look === 'track' ? 'rubber-bar choice' : 'choice-tiles'}
     >
-      {look === 'track' && onPick && at >= 0 && <i aria-hidden className="choice-thumb folded" />}
       {options.map((o) => (
-        <label key={o.id}>
+        <label key={o.id} className={RUBBER_SLOT}>
           <input
             type="radio"
             name={name}
@@ -66,6 +64,6 @@ export function Choice<Id extends string>({
           </span>
         </label>
       ))}
-    </div>
+    </RubberTrack>
   )
 }
