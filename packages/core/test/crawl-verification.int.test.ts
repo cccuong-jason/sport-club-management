@@ -38,6 +38,7 @@ import { llmJudgeCache, llmJudgeRuns, llmJudgeVerdicts } from '../src/db/crawl-v
 import { venuePages } from '../src/db/seo-schema'
 import { observations, venues } from '../src/db/venue-schema'
 import { withOpsRole } from '../src/ops/repository/tx'
+import { mergeInTx } from '../src/venue-resolution/repository/merges'
 import { DEFAULT_VENUE_TRUTH_CONFIG, priorOf } from '../src/venue-truth/domain'
 import {
   ingestCandidate,
@@ -255,6 +256,30 @@ describe('corroboration verdicts', () => {
     expect(items[0]!.snapshots.every((s) => s.objectRefs?.join() === s.sourceRef)).toBe(true)
     expect(items[0]!.observations.every((o) => 'evidenceHash' in o)).toBe(true)
     expect(items[0]!.observations.length).toBeGreaterThanOrEqual(7)
+  })
+
+  test('a venue brings the evidence of the venues merged into it', async () => {
+    const kept = await conflictingVenue('Arena Kept')
+    const gone = await conflictingVenue('Arena Gone')
+    await withVenueWriter(t.db, service, (tx) =>
+      mergeInTx(tx, {
+        fromVenueId: gone.venueId,
+        intoVenueId: kept.venueId,
+        pairId: null,
+        reason: 'operator',
+        actor: service,
+        score: null,
+        matcherVersion: null,
+        now: NOW,
+      }),
+    )
+    const ids = [kept.venueId, gone.venueId]
+    const items = []
+    for await (const e of venueEvidence(t.db, service, { venueIds: ids })) items.push(e)
+    expect(items.map((i) => i.venueId)).toEqual([kept.venueId])
+    expect(items[0]!.snapshots.map((s) => s.key).sort()).toEqual(
+      [kept.dirKey, kept.osmKey, gone.dirKey, gone.osmKey].sort(),
+    )
   })
 })
 
