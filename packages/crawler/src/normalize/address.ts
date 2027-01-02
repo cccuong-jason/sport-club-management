@@ -95,9 +95,16 @@ function stripMarker(seg: string, folded: string, markers: RegExp[]): string | n
   return null
 }
 
-function splitSegments(raw: string): { text: string; folded: string }[] {
+function splitSegments(raw: string, index: ProvinceIndex): { text: string; folded: string }[] {
   const out: { text: string; folded: string }[] = []
-  const parts = raw.split(/\s*[,;\n]\s*|\s+-\s+/)
+  // A dash separates parts too, except inside a province's own name ("Ba Ria - Vung Tau").
+  const isProvince = (s: string) => {
+    const k = addressKey(s)
+    return index.names.has(k) || index.names.has(k.replace(PROVINCE_PREFIX, ''))
+  }
+  const parts = raw
+    .split(/\s*[,;\n]\s*/)
+    .flatMap((part) => (isProvince(part) ? [part] : part.split(/\s+-\s+/)))
   // Markers inside a segment split it only when the address has (almost) no commas: in a
   // comma-separated address a street such as "Xa lo Ha Noi" must stay whole.
   const inner = parts.length <= 2
@@ -130,7 +137,8 @@ export function parseAddress(raw: string, index: ProvinceIndex = defaultIndex())
     legacyProvince: null,
     country: null,
   }
-  const segs = splitSegments(raw.replace(/\s+\d{5,6}\s*$/, ''))
+  const segs = splitSegments(raw.replace(/\s+\d{5,6}\s*$/, ''), index)
+  const accented = fold(raw) !== raw.toLowerCase().replace(/\s+/g, ' ').trim()
   // Country and postcode at the end.
   while (segs.length) {
     const k = addressKey(segs.at(-1)!.text)
@@ -168,7 +176,9 @@ export function parseAddress(raw: string, index: ProvinceIndex = defaultIndex())
       out.ward = ward
       continue
     }
-    const district = out.district === null ? stripMarker(s.text, s.folded, DISTRICT) : null
+    // In an address written with accents, a plain "Quan" is a name ("Quan Hoa"), not the marker.
+    const name = accented && /^quan\s/i.test(s.text)
+    const district = out.district === null && !name ? stripMarker(s.text, s.folded, DISTRICT) : null
     if (district) {
       out.district = district
       continue

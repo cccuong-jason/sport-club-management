@@ -190,6 +190,47 @@ export async function pointsInArea(
   return points.map((_, i) => inside.has(i))
 }
 
+/**
+ * For each point the metres to the nearest of the areas `codes` (0 inside one), null when none of
+ * them has an outline; and the codes without one (ADR 0098).
+ */
+export async function distancesToAreas(
+  db: Database,
+  codes: readonly string[],
+  points: readonly { lat: number; lng: number }[],
+): Promise<{ distancesM: (number | null)[]; missing: string[] }> {
+  const known = [...new Set(codes)].filter((c) => AreaCode.safeParse(c).success)
+  const none = points.map(() => null)
+  if (known.length === 0) return { distancesM: none, missing: [...codes] }
+  const list = JSON.stringify(points.map((p, i) => ({ i, lat: p.lat, lng: p.lng })))
+  const among = sql.join(
+    known.map((c) => sql`${c}`),
+    sql`, `,
+  )
+  return withDiscoveryReader(db, async (tx) => {
+    const drawn = new Set(
+      rowsOf<{ code: string }>(
+        await tx.execute(
+          sql`select code from map_areas where code in (${among}) and outline is not null`,
+        ),
+      ).map((r) => r.code),
+    )
+    const missing = codes.filter((c) => !drawn.has(c))
+    if (drawn.size === 0 || points.length === 0) return { distancesM: none, missing }
+    const rows = rowsOf<{ i: number | string; m: number | string }>(
+      await tx.execute(sql`
+        select p.i, min(ST_Distance(a.outline::geography,
+          ST_SetSRID(ST_MakePoint(p.lng, p.lat), 4326)::geography)) as m
+        from jsonb_to_recordset(${list}::jsonb) as p(i int, lat float8, lng float8)
+        join map_areas a on a.code in (${among}) and a.outline is not null
+        group by p.i`),
+    )
+    const distancesM: (number | null)[] = [...none]
+    for (const r of rows) distancesM[Number(r.i)] = Number(r.m)
+    return { distancesM, missing }
+  })
+}
+
 /** SQL: the point lies in the outline of `code`. An area without an outline holds nothing. */
 export const insideArea = (code: string, lat: SQL, lng: SQL): SQL =>
   sql`exists (select 1 from map_areas ma where ma.code = ${code}

@@ -8,19 +8,24 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { refreshVenueSearch } from '../src/discovery'
 import {
+  geocodeCacheStore,
   keepVenueMatchSeparate,
+  listGeocodesToRejudge,
   listVenueMatches,
   listVenueMatchLabels,
   mergeVenueMatch,
   rebuildVenueMerges,
+  recordGeocode,
   runVenueDedupe,
   splitVenueMergeDecision,
   VenueResolutionError,
+  type GeocodeRecord,
 } from '../src/venue-resolution'
 import {
   getVenueBySlug,
   ingestCandidate,
   listVenues,
+  recomputeVenueTruth,
   withVenueReader,
   withVenueWriter,
   type VenueActor,
@@ -480,6 +485,100 @@ describe('concurrency', () => {
     const r = await runVenueDedupe(t.db, service, { now: NOW, maxAutoMerges: 0 })
     expect(r).toMatchObject({ merged: 0, mergeDeferred: 1 })
     expect(await mergedInto('capB')).toBeNull()
+  })
+})
+
+describe('geocodes in effect (ADR 0098)', () => {
+  const KEY = 'c'.repeat(64)
+  const pin = (lat: number): GeocodeRecord => ({
+    status: 'geocoded',
+    lat,
+    lng: 106.9,
+    level: 'house',
+    accuracyM: 20,
+    confidence: 0.8,
+    provider: 'nominatim',
+    cacheKey: KEY,
+    fetchedAt: NOW.toISOString(),
+    requests: 1,
+  })
+  const v2 = { judgeVersion: 2, queryVersion: 2 }
+  const lat = async (key: string) =>
+    (
+      await scalar<{ lat: number | null }>(
+        sql`select ST_Y(location::geometry) as lat from venues where id = ${ids[key]}`,
+      )
+    )?.lat ?? null
+  const seed = (key: string, name: string) =>
+    ingest(key, candidate('directory_site', `https://d.example/${key}`, [['name', name]]))
+
+  beforeAll(() =>
+    geocodeCacheStore(t.db, service).put({
+      key: KEY,
+      provider: 'nominatim',
+      query: 'q',
+      status: 'found',
+      hits: [],
+      attribution: 'ODbL',
+      fetchedAt: NOW.toISOString(),
+    }),
+  )
+
+  test('a new outcome replaces the pin before it; a failure leaves it', async () => {
+    await seed('geoA', 'Geo Alpha')
+    await recordGeocode(t.db, service, ids.geoA!, 'a', pin(10.1), { now: NOW })
+    expect(await lat('geoA')).toBeCloseTo(10.1)
+    await recordGeocode(
+      t.db,
+      service,
+      ids.geoA!,
+      'a',
+      { status: 'failed', requests: 1, errorCode: 'busy' },
+      { now: NOW },
+    )
+    expect(await lat('geoA')).toBeCloseTo(10.1)
+    const moved = await recordGeocode(t.db, service, ids.geoA!, 'b', pin(10.2), { now: NOW })
+    expect(moved).toMatchObject({ insertedObservations: 1, lostLocation: false })
+    expect(await lat('geoA')).toBeCloseTo(10.2)
+    // The first pin again: its observation exists already and counts once more.
+    const back = await recordGeocode(t.db, service, ids.geoA!, 'a', pin(10.1), { now: NOW })
+    expect(back).toMatchObject({ insertedObservations: 0 })
+    expect(await lat('geoA')).toBeCloseTo(10.1)
+    const none = await recordGeocode(
+      t.db,
+      service,
+      ids.geoA!,
+      'c',
+      { status: 'no_match', requests: 1 },
+      { now: NOW },
+    )
+    expect(none).toMatchObject({ recorded: true, lostLocation: true })
+    expect(await lat('geoA')).toBeNull()
+  })
+
+  test('judging again reaches the pin of a venue merged since, once', async () => {
+    await seed('geoB', 'Geo Beta')
+    await seed('geoC', 'Geo Gamma')
+    await recordGeocode(t.db, service, ids.geoC!, 'x', pin(10.3), { now: NOW })
+    await t.raw.execute(sql`update venues set merged_into_id = ${ids.geoB} where id = ${ids.geoC}`)
+    await recomputeVenueTruth(t.db, service, { now: NOW })
+    expect(await lat('geoB')).toBeCloseTo(10.3)
+    // An ordinary outcome for a merged venue is dropped; judging again is not.
+    const gone: GeocodeRecord = { status: 'no_match', requests: 0 }
+    expect(
+      await recordGeocode(t.db, service, ids.geoC!, 'x', gone, { now: NOW, versions: v2 }),
+    ).toMatchObject({ recorded: false })
+    const due = await listGeocodesToRejudge(t.db, service, { judgeVersion: 2 })
+    expect(due).toContainEqual({ venueId: ids.geoC, address: 'x', name: 'Geo Gamma' })
+    const again = { now: NOW, versions: v2, rejudge: true }
+    expect(await recordGeocode(t.db, service, ids.geoC!, 'x', gone, again)).toMatchObject({
+      recorded: true,
+      lostLocation: true,
+    })
+    expect(await lat('geoB')).toBeNull()
+    expect(await recordGeocode(t.db, service, ids.geoC!, 'x', gone, again)).toMatchObject({
+      recorded: false,
+    })
   })
 })
 

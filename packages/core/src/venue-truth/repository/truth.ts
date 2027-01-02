@@ -21,6 +21,15 @@ import {
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex')
 export const valueHashOf = (value: unknown) => sha256(canonicalJson(value))
 
+/**
+ * SQL: the observation counts. A geocoder's pin does only while it is its venue's geocode in
+ * effect (venue_geocodes.observation_id, ADR 0098): judged again and found wrong, or made from a
+ * former address, it stays in the log and says nothing any more. Every other source always counts.
+ */
+const geocodeInEffect = sql`(${observations.source} <> 'geocoder' or not exists (
+  select 1 from venue_geocodes g
+  where g.venue_id = ${observations.venueId} and g.observation_id is distinct from ${observations.id}))`
+
 export type RecomputeResult = {
   facts: number
   statusBefore: string
@@ -88,7 +97,12 @@ export async function recomputeVenue(
       origin: observations.origin,
     })
     .from(observations)
-    .where(or(eq(observations.venueId, venueId), inArray(observations.venueId, members)))
+    .where(
+      and(
+        or(eq(observations.venueId, venueId), inArray(observations.venueId, members)),
+        geocodeInEffect,
+      ),
+    )
 
   const truth = computeVenueTruth(
     obs,
@@ -127,6 +141,16 @@ export async function recomputeVenue(
           updatedAt: sql`excluded.updated_at`,
         },
       })
+  }
+
+  // A withdrawn geocode (ADR 0098) may leave a venue without any word on where it is.
+  if (
+    (!opts.fields || opts.fields.includes('location')) &&
+    !truth.facts.some((f) => f.field === 'location')
+  ) {
+    await tx
+      .delete(venueFacts)
+      .where(and(eq(venueFacts.venueId, venueId), eq(venueFacts.field, 'location')))
   }
 
   await writeFieldVerdicts(tx, venueId, truth, cfg, now)

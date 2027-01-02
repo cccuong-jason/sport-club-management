@@ -1,3 +1,7 @@
 export * from './geocoder'
 export * from './geocode'
 export * from './normalize'
+export * from './place'
+export { matchRoad, roadKey } from './road'
+export { splitStreet } from './street'
+export { sameVenueName, venueNameQuery } from './venue-name'

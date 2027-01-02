@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2027-01-01_
+_Last updated: 2027-01-03_
 
 ## Where we are
 
@@ -709,6 +709,14 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     rules: 0.87). CI fails below 0.98.
   - **Try it:**
     `GEOCODER=nominatim pnpm --filter @scm/worker crawl --area hcmc-district-7 --sources thegioithethao,toplist --dry-run --geocode 20 --dedupe`.
+- **Geocoded pins lie where the address says** (`geocode-place`, ADR 0098, migrations 0085-0086):
+  - **Why:** one of the first three exact pins in production was 6 km off; the geocoder is off.
+  - **Rules:** an exact pin needs the road, the number and the place to agree: inside a present ward
+    on the land of the ward in the address, or within 100 m. A road or a name alone is never exact.
+  - **Judged again** from the cache, without requests: `worker geocode-rejudge`. A wrong pin stops
+    counting; no observation is deleted.
+  - **Measured offline** on 630 addresses: 130 exact pins, 96.9 % within 500 m. A live sample of 40
+    gave 10 exact pins; 8 of the 9 that could be compared are within 500 m.
 - **Dataset sources: OSM extract and Common Crawl** (`feat/crawler-osm-extract-commoncrawl`,
   ADR 0038, migrations 0037-0038): sources that work from a host that Overpass, DuckDuckGo and
   the Common Crawl index server refuse. `osm_extract` reads Geofabrik's Vietnam extract (md5
@@ -849,7 +857,8 @@ These are outside the code and need the owner's accounts or authority:
    `scm_social_operator`. When `/health/jobs` alerts, read `GET /internal/social/sources`, clear
    the checkpoint by hand in a real browser with that profile, then resume.
 
-10. **Geocoding** (ADR 0037): keep `GEOCODER=nominatim` on one worker at the default pace
+10. **Geocoding** (ADR 0037, 0098): run `worker geocode-rejudge` once after the deploy of ADR 0098
+    and before `GEOCODER` goes on again. Keep `GEOCODER=nominatim` on one worker at the default pace
     for the public instance; for the whole country, run a self-hosted Nominatim or Photon (OSM
     Vietnam extract) and set `NOMINATIM_URL` (and `GEOCODE_INTERVAL_MS`, e.g. `0`). Show "©
     OpenStreetMap contributors" next to any map pin that came from OSM data. Review the venue

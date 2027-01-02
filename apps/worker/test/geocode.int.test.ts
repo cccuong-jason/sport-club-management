@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import { ingestCandidate, type Database } from '@scm/core'
+import { ingestCandidate, recomputeVenueTruth, recordGeocode, type Database } from '@scm/core'
 import type { ObservationInput, VenueCandidate } from '@scm/contract'
 import {
   CrawlError,
   fakeGeocoder,
+  geocodeCacheKey,
   geocodeQueries,
   memoryHostLimiter,
   normalizeAddress,
@@ -12,7 +13,14 @@ import {
   type Geocoder,
 } from '@scm/crawler'
 import { loadEnv } from '../src/env'
-import { dbGeocodeCache, geocodeHandlers, geocoderFromEnv, runGeocodeTick } from '../src/geocode'
+import {
+  dbGeocodeCache,
+  geocodeHandlers,
+  geocoderFromEnv,
+  rejudgeGeocodes,
+  runGeocodeTick,
+} from '../src/geocode'
+import { geocodeRejudgeMain } from '../src/geocode-rejudge-cli'
 import { createRuntime, memoryContentStore, type Runtime } from '../src/runtime'
 
 /** Vietnamese test input from code points: `{1ed9}` is U+1ED9 (no Vietnamese letters in source files). */
@@ -29,7 +37,7 @@ const noNetwork: FetchLike = async () => {
 // Vietnamese input as escapes (no Vietnamese letters in source files).
 const HCM = vi('Th{e0}nh ph{1ed1} H{1ed3} Ch{ed} Minh')
 const LE_LOI = vi('L{ea} L{1ee3}i')
-const WARD = vi('T{e2}n Phong')
+const WARD = vi('T{e2}n H{1b0}ng')
 
 let rt: Runtime
 let db: Database
@@ -54,6 +62,24 @@ function candidate(ref: string, fields: [ObservationInput['field'], unknown][]):
   }
 }
 
+/** The house of the address, as the geocoder gives it. */
+const houseHit = (over: Partial<GeocodeHit> = {}) =>
+  hit({
+    placeRank: 30,
+    category: 'place',
+    type: 'house',
+    addressType: 'place',
+    name: null,
+    address: {
+      house_number: '12',
+      road: LE_LOI,
+      suburb: vi(`Ph{1b0}{1edd}ng ${WARD}`),
+      city: HCM,
+    },
+    bbox: null,
+    ...over,
+  })
+
 const hit = (over: Partial<GeocodeHit>): GeocodeHit => ({
   lat: 10.73,
   lng: 106.72,
@@ -72,7 +98,8 @@ const hit = (over: Partial<GeocodeHit>): GeocodeHit => ({
 const addrStreet = `12 ${LE_LOI}, P. ${WARD}, TP.HCM`
 const addrWard = vi(`Ph{1b0}{1edd}ng ${WARD}, ${HCM}`)
 const addrNone = '99 Nowhere Road, P. Nowhere Ward, TP.HCM'
-const addrBusy = '1 Busy Road, P. Busy Ward, TP.HCM'
+const addrBusy = `1 Busy Road, P. ${WARD}, TP.HCM`
+const addrRoad = `14 ${LE_LOI}, P. ${WARD}, TP.HCM`
 
 /** Raw reads through the PGlite client (the worker has no query builder of its own). */
 async function rows<T>(text: string, params: unknown[] = []): Promise<T[]> {
@@ -106,6 +133,7 @@ beforeAll(async () => {
   }
   await seed('street', 'Hoa Mai Arena', addrStreet)
   await seed('ward', 'Phuong Nam Sports', addrWard)
+  await seed('road', 'Minh Khai', addrRoad)
   await seed('none', 'Kim Ngan', addrNone)
   await seed('busy', 'Bao Long', addrBusy)
   await seed('pinned', 'Sao Mai', addrStreet, [
@@ -126,9 +154,15 @@ describe('runGeocodeTick', () => {
   test('geocodes every due venue, records levels, and leaves precise venues alone', async () => {
     const street = ladder(addrStreet, 'Hoa Mai Arena')
     const ward = ladder(addrWard, 'Phuong Nam Sports')
+    const road = ladder(addrRoad, 'Minh Khai')
     const base = fakeGeocoder(
       {
-        [street[1]!]: [hit({})],
+        [street[1]!]: [houseHit()],
+        // The road is known, the house is not; the next answer has the number on another road.
+        [road[1]!]: [hit({})],
+        [road[2]!]: [
+          houseHit({ address: { house_number: '14', road: 'Hai Ba Trung', city: HCM } }),
+        ],
         [ward[1]!]: [
           hit({
             category: 'boundary',
@@ -153,14 +187,17 @@ describe('runGeocodeTick', () => {
     })
     const r = await runGeocodeTick(db, geocoder, { now, maxRequests: 50 })
     expect(r).toMatchObject({
-      targets: 4,
-      geocoded: 2,
+      targets: 5,
+      geocoded: 3,
       noMatch: 1,
       failed: 1,
       deferred: 0,
       skipped: 0,
     })
-    expect(r.levels).toEqual({ street: 1, ward: 1 })
+    expect(r.levels).toEqual({ house: 1, street: 1, ward: 1 })
+    expect(r.rejected).toEqual({ road_differs: 1 })
+    // No outlines in this database: the ward named in the answer decided.
+    expect(r.placedByName).toBe(3)
 
     const g = await rows<{
       venue_id: string
@@ -173,7 +210,7 @@ describe('runGeocodeTick', () => {
       'select venue_id, status, level, attempts, last_error_code, next_attempt_at from venue_geocodes',
     )
     const by = Object.fromEntries(g.map((x) => [x.venue_id, x]))
-    expect(by[ids.street!]).toMatchObject({ status: 'geocoded', level: 'street' })
+    expect(by[ids.street!]).toMatchObject({ status: 'geocoded', level: 'house' })
     expect(by[ids.ward!]).toMatchObject({ status: 'geocoded', level: 'ward' })
     expect(by[ids.none!]).toMatchObject({ status: 'no_match', level: null })
     expect(by[ids.busy!]).toMatchObject({
@@ -184,14 +221,15 @@ describe('runGeocodeTick', () => {
     expect(by[ids.pinned!]).toBeUndefined()
   })
 
-  test('a street pin becomes the venue location; a ward pin stays a fact only', async () => {
+  test('a house becomes the venue location; a street or ward pin stays a fact only', async () => {
     const v = await rows<{ id: string; has_location: boolean }>(
-      'select id, location is not null as has_location from venues where id in ($1, $2)',
-      [ids.street!, ids.ward!],
+      'select id, location is not null as has_location from venues where id in ($1, $2, $3)',
+      [ids.street!, ids.ward!, ids.road!],
     )
     const loc = Object.fromEntries(v.map((x) => [x.id, x.has_location]))
     expect(loc[ids.street!]).toBe(true)
     expect(loc[ids.ward!]).toBe(false)
+    expect(loc[ids.road!]).toBe(false)
     const obs = await rows<{
       source: string
       extractor: string
@@ -203,7 +241,7 @@ describe('runGeocodeTick', () => {
     expect(obs).toHaveLength(1)
     expect(obs[0]).toMatchObject({
       source: 'geocoder',
-      extractor: 'geocode:nominatim@v1',
+      extractor: 'geocode:nominatim@v2',
       value: { method: 'geocode', level: 'ward' },
     })
     expect(obs[0]!.value.accuracyM).toBeGreaterThanOrEqual(500)
@@ -275,6 +313,171 @@ describe('runGeocodeTick', () => {
     })
     expect(await cache.get('a'.repeat(64))).toBeNull()
     expect(await cache.get('b'.repeat(64))).toBeNull()
+  })
+})
+
+describe('judging again (ADR 0098)', () => {
+  // The first wrong pin in production: house 69 of another road, six kilometres away.
+  const DUC_THANG = vi('{110}{1ee9}c Th{1eaf}ng')
+  const HANOI = vi('H{e0} N{1ed9}i')
+  const address = vi(
+    `69 {110}. ${DUC_THANG}, Ph{1b0}{1edd}ng ${DUC_THANG}, Qu{1ead}n B{1eaf}c T{1eeb} Li{ea}m, ${HANOI}`,
+  )
+  const query = vi(`69 {110}. ${DUC_THANG}, ${DUC_THANG}, ${HANOI}`)
+  const wrong = houseHit({
+    lat: 21.0365,
+    lng: 105.7828,
+    osm: 'way/1507590268',
+    address: {
+      house_number: '69',
+      road: vi('{110}{1b0}{1edd}ng Xu{e2}n Th{1ee7}y'),
+      suburb: vi('Ph{1b0}{1edd}ng C{1ea7}u Gi{1ea5}y'),
+      city: HANOI,
+    },
+  })
+  const key = geocodeCacheKey('nominatim', query)
+  const actor = { kind: 'service' as const, id: 'seed' }
+  const geocodes = { kind: 'service' as const, id: 'geocode' }
+  const made: string[] = []
+  const located = async (id: string) =>
+    (
+      await rows<{ lat: number | null }>(
+        'select ST_Y(location::geometry) as lat from venues where id = $1',
+        [id],
+      )
+    )[0]!.lat
+  const count = async (text: string, params: unknown[] = []) =>
+    (await rows<{ n: number }>(`select count(*)::int as n from ${text}`, params))[0]!.n
+
+  beforeAll(async () => {
+    await dbGeocodeCache(db).put({
+      key,
+      provider: 'nominatim',
+      query,
+      status: 'found',
+      hits: [wrong],
+      attribution: 'ODbL',
+      fetchedAt: NOW.toISOString(),
+    })
+    for (const ref of ['wrong-pin', 'two-pins']) {
+      const r = await ingestCandidate(
+        db,
+        actor,
+        candidate(ref, [
+          ['name', `${ref} arena`],
+          ['address', address],
+        ]),
+        { now: NOW },
+      )
+      made.push(r.venueId!)
+      // As the first rules recorded it.
+      const rec = await recordGeocode(
+        db,
+        geocodes,
+        r.venueId!,
+        address,
+        {
+          status: 'geocoded',
+          lat: wrong.lat,
+          lng: wrong.lng,
+          level: 'house',
+          accuracyM: 15,
+          confidence: 0.3,
+          provider: 'nominatim',
+          cacheKey: key,
+          fetchedAt: NOW.toISOString(),
+          requests: 2,
+        },
+        { now: NOW },
+      )
+      expect(rec).toMatchObject({ recorded: true, insertedObservations: 1 })
+    }
+    await ingestCandidate(
+      db,
+      actor,
+      candidate('two-pins', [
+        ['name', 'two-pins arena'],
+        ['location', { lat: 21.0722, lng: 105.7763, accuracyM: 20 }],
+      ]),
+      { now: NOW },
+    )
+  })
+
+  test('a dry run says what would happen and writes nothing', async () => {
+    expect(await located(made[0]!)).toBeCloseTo(21.0365, 4)
+    const out: string[] = []
+    const code = await geocodeRejudgeMain(
+      ['--dry-run'],
+      { DATABASE_URL: 'pglite://memory' },
+      { out: (x) => out.push(x), err: () => {} },
+      { open: async () => ({ db, close: async () => {} }), now },
+    )
+    expect(code).toBe(0)
+    expect(JSON.parse(out.join(''))).toMatchObject({
+      dryRun: true,
+      judged: 2,
+      noMatch: 2,
+      rejected: { road_differs: 2 },
+    })
+    expect(await located(made[0]!)).toBeCloseTo(21.0365, 4)
+  })
+
+  test('the wrong pin stops counting, without a request and without deleting a word', async () => {
+    const observations = await count('observations')
+    const cached = await count('geocode_cache')
+    const r = await rejudgeGeocodes(db, { now })
+    expect(r).toMatchObject({
+      judged: 2,
+      geocoded: 0,
+      noMatch: 2,
+      lostLocation: 1,
+      toAskAgain: 2,
+      skipped: 0,
+      rejected: { road_differs: 2 },
+    })
+    expect(await located(made[0]!)).toBeNull()
+    expect(await count("venue_facts where field = 'location' and venue_id = $1", [made[0]!])).toBe(
+      0,
+    )
+    // The other source's pin stays, and is the only one left.
+    expect(await located(made[1]!)).toBeCloseTo(21.0722, 4)
+    expect(await count('observations')).toBe(observations)
+    expect(await count('geocode_cache')).toBe(cached)
+  })
+
+  test('a second run finds nothing, and the daily recompute does not bring the pin back', async () => {
+    expect(await rejudgeGeocodes(db, { now })).toMatchObject({ judged: 0, lostLocation: 0 })
+    await recomputeVenueTruth(db, actor, { now: NOW })
+    expect(await located(made[0]!)).toBeNull()
+    expect(await located(made[1]!)).toBeCloseTo(21.0722, 4)
+  })
+
+  test('with the geocoder on again, the venue is asked about with the new queries', async () => {
+    const asked = ladder(address, 'wrong-pin arena')
+    const right = houseHit({
+      lat: 21.0725,
+      lng: 105.776,
+      address: {
+        house_number: '69',
+        road: vi(`{110}{1b0}{1edd}ng ${DUC_THANG}`),
+        suburb: vi('Ph{1b0}{1edd}ng {110}{f4}ng Ng{1ea1}c'),
+        city: HANOI,
+      },
+    })
+    const g = fakeGeocoder({ [asked[1]!]: [right] }, 'nominatim')
+    await runGeocodeTick(db, g, { now, maxRequests: 50 })
+    expect(g.calls).toEqual(expect.arrayContaining(asked.slice(0, 2)))
+    expect(await located(made[0]!)).toBeCloseTo(21.0725, 4)
+  })
+
+  test('usage errors do not open the database', async () => {
+    const err: string[] = []
+    const io = { out: () => {}, err: (x: string) => err.push(x) }
+    const open = async () => {
+      throw new Error('opened')
+    }
+    expect(await geocodeRejudgeMain(['--nope'], {}, io, { open })).toBe(2)
+    expect(await geocodeRejudgeMain(['--help'], {}, io, { open })).toBe(0)
   })
 })
 

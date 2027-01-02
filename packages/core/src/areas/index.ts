@@ -12,3 +12,4 @@ export {
   type MapAreaInput,
 } from './repository'
 export { AREA_TABLES } from '../db/areas-schema'
+export { distancesToAreas } from './repository'
