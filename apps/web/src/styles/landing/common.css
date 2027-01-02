@@ -63,9 +63,22 @@ html:has(.landing-page) {
 }
 
 @media (max-width: 56.25em) {
+  .lp-lead {
+    margin-top: 0.625rem;
+    font-size: 1.0625rem;
+  }
   html:has(.landing-page) {
     scroll-padding-top: clamp(60px, 16vw, 3.75rem);
   }
+}
+
+/* The sentence under a title. */
+.lp-lead {
+  max-width: 32ch;
+  margin-top: 1rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  text-wrap: pretty;
 }
 
 /* ---- stops what moves by itself ---- */

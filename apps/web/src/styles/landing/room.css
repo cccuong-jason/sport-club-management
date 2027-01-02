@@ -1,4 +1,4 @@
-/* The landing's changing room with its three questions (ADR 0081; components/landing/Hero, Scene, effects/room.ts). */
+/* The landing's changing room with its four questions (ADR 0081; components/landing/Hero, Scene, effects/room.ts). */
 
 .lp-room {
   display: flex;
@@ -171,6 +171,11 @@
   pointer-events: none;
 }
 
+/* An open question may reach over the next section: a sheet of a phone. */
+.lp-room:has(.lp-part[open]) {
+  z-index: 2;
+}
+
 /* ---- the bar ------------------------------------------------------------------------------------------ */
 
 .lp-bar {
@@ -199,9 +204,10 @@
   display: flex;
   width: 100%;
   height: 100%;
+  flex-wrap: wrap;
   flex-direction: column;
   justify-content: center;
-  padding: 0.5rem 1.375rem;
+  padding: 0.5rem 0.5rem 0.5rem 4.75rem;
   cursor: pointer;
   border-radius: var(--flat-corner);
   list-style: none;
@@ -216,9 +222,64 @@
 }
 .lp-part > summary > strong {
   font-family: var(--font-display), var(--font-body), sans-serif;
-  font-size: 1.5625rem;
+  font-size: 1.375rem;
   font-weight: 800;
   line-height: 1.15;
+}
+/* Its own small picture, in front of its name. */
+.lp-pic {
+  position: absolute;
+  top: calc(50% - 1.625rem);
+  left: 0.75rem;
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  transition: transform 0.25s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.lp-pic > :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.lp-part > summary:hover > .lp-pic {
+  transform: rotate(-6deg) scale(1.08);
+}
+/* Three balls for every sport, as a heap. */
+.lp-pic > img:not(:only-child) {
+  position: absolute;
+  width: 56%;
+  height: 56%;
+}
+.lp-pic > img:nth-child(1):not(:only-child) {
+  top: 0;
+  left: 22%;
+}
+.lp-pic > img:nth-child(2) {
+  bottom: 2%;
+  left: -4%;
+}
+.lp-pic > img:nth-child(3) {
+  right: -4%;
+  bottom: 2%;
+}
+.level-picture {
+  overflow: visible;
+}
+.lp-bar .force-ground {
+  fill: none;
+  stroke: hsl(var(--flat-pitch));
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.lp-bar .force-air {
+  fill: hsl(var(--flat-teal));
+}
+.lp-bar .force-warm {
+  fill: hsl(var(--ball-orange));
+}
+.lp-bar .force-sun {
+  fill: hsl(var(--flat-sun-deep));
 }
 .lp-part > summary:hover,
 .lp-part[open] > summary {
@@ -231,7 +292,7 @@
 .lp-go {
   position: relative;
   display: grid;
-  flex: 0 0 15.625rem;
+  flex: 0 0 12.5rem;
   place-items: center;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 1.6875rem;
@@ -287,17 +348,25 @@
   outline-color: hsl(var(--flat-ink));
   outline-offset: -3px;
 }
-.lp-pop img {
+.lp-pop > a > :is(img, svg) {
   width: 4rem;
   height: 4rem;
   margin-bottom: 0.25rem;
   transition: transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
 }
-.lp-pop a:hover > img {
+.lp-pop a:hover > :is(img, svg) {
   transform: translateY(-10px) rotate(24deg) scale(1.22);
 }
-.lp-part[data-part='day'] .lp-pop a {
+.lp-part[data-part='day'] .lp-pop > a {
   min-width: 5rem;
+}
+/* Under its own question, not at the left end of the bar. */
+.lp-part[data-part='level'] .lp-pop {
+  right: 12.5rem;
+  left: auto;
+}
+.lp-part[data-part='level'] .lp-pop > a {
+  min-width: 6.5rem;
 }
 .lp-part[data-part='day'] b {
   font-family: var(--font-display), var(--font-body), sans-serif;
@@ -358,11 +427,17 @@
     flex-wrap: wrap;
   }
   .lp-part {
-    flex: 1 1 30%;
+    flex: 1 1 40%;
   }
   .lp-part > summary {
-    justify-content: flex-start;
-    padding: 0.375rem 0.5rem;
+    min-height: 3.25rem;
+    padding: 0.25rem 0.25rem 0.25rem 3.25rem;
+  }
+  .lp-pic {
+    top: calc(50% - 1.25rem);
+    left: 0.375rem;
+    width: 2.5rem;
+    height: 2.5rem;
   }
   .lp-part > summary > small {
     font-size: 0.8125rem;
@@ -372,13 +447,15 @@
   }
   .lp-go {
     flex: 1 0 100%;
-    min-height: 3.625rem;
+    min-height: 3.25rem;
     font-size: 1.5rem;
   }
-  .lp-pop {
+  .lp-pop,
+  .lp-part[data-part='level'] .lp-pop {
     right: 0;
+    left: 0;
   }
-  .lp-part[data-part='sport'] .lp-pop {
+  .lp-part:is([data-part='sport'], [data-part='level']) .lp-pop {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
   }
@@ -390,14 +467,14 @@
     width: auto;
     grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
   }
-  .lp-part[data-part='day'] .lp-pop a {
+  .lp-part .lp-pop > a {
     min-width: 0;
   }
   .lp-pop :is(a, button) {
     padding: 0.375rem 0.25rem;
     font-size: 0.9375rem;
   }
-  .lp-pop img {
+  .lp-pop > a > :is(img, svg) {
     width: 3.25rem;
     height: 3.25rem;
   }
@@ -412,10 +489,34 @@
     --ax: 0.2;
   }
 }
-/* The longest name of a sport has to fit in a third of the bar. */
-@media (max-width: 24em) {
+/* The four questions beside each other on a small computer. */
+@media (min-width: 56.3125em) and (max-width: 75em) {
   .lp-part > summary {
-    padding-inline: 0.25rem;
+    padding-left: 3.75rem;
+  }
+  .lp-pic {
+    left: 0.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    top: calc(50% - 1.375rem);
+  }
+  .lp-part > summary > strong {
+    font-size: 1.125rem;
+  }
+  .lp-go {
+    flex-basis: 10rem;
+    font-size: 1.5rem;
+  }
+}
+/* The longest name of a city has to fit in half of the bar. */
+@media (max-width: 27em) {
+  .lp-part > summary {
+    padding: 0.25rem 0 0.25rem 2.75rem;
+  }
+  .lp-pic {
+    left: 0.25rem;
+    width: 2.25rem;
+    height: 2.25rem;
   }
   .lp-part > summary > strong {
     font-size: 1rem;
@@ -434,8 +535,13 @@
   }
 }
 @media (max-width: 56.25em) and (max-aspect-ratio: 1) {
+  .lp-room {
+    min-height: max(100svh, 640px);
+  }
+  /* The shirts hang between the headline and the scoreboard; the bar stands where the bench ends. */
   .lp-room .lp-scene {
-    --ay: 0.62;
+    --ay: 0.5;
+    bottom: 10.5rem;
   }
   .lp-room .lp-stage {
     --pw: 877.5;

@@ -74,22 +74,24 @@ const props = (over: Partial<Props> = {}): Props => ({
   sports: Object.fromEntries(FINDER_SPORTS.map((id) => [id, en.Sports[id]])),
   days: daysOf(...DAYS),
   week: 7,
-  level: null,
+  levels,
   areas: AREAS.map((a) => ({ ...a, label: areas[a.id as keyof typeof areas] })),
   copy,
   ui,
   sportsTitle: 'Sports',
+  sportsBody: 'Body',
   ...over,
 })
 const city = () => document.getElementById('city')!
 const count = () => city().querySelector('[data-count]')?.textContent ?? null
 const card = () => city().querySelector<HTMLElement>('[data-show]')
-const part = (name: 'sport' | 'day' | 'area') =>
+const part = (name: 'sport' | 'day' | 'area' | 'level') =>
   document.querySelector<HTMLDetailsElement>(`[data-part='${name}']`)!
-const said = (name: 'sport' | 'day' | 'area') => part(name).querySelector('strong')!.textContent
-const answerLink = (name: 'sport' | 'day' | 'area', text: string | RegExp) =>
+const said = (name: 'sport' | 'day' | 'area' | 'level') =>
+  part(name).querySelector('strong')!.textContent
+const answerLink = (name: 'sport' | 'day' | 'area' | 'level', text: string | RegExp) =>
   within(part(name)).getByRole('link', { name: text, hidden: true })
-const pick = async (name: 'sport' | 'day' | 'area', text: string | RegExp) => {
+const pick = async (name: 'sport' | 'day' | 'area' | 'level', text: string | RegExp) => {
   part(name).open = true
   const link = answerLink(name, text)
   await act(async () => void fireEvent.click(link))
@@ -102,11 +104,7 @@ beforeEach(() => {
 })
 
 test('every choice is a link that says the whole choice, so it works without JavaScript', () => {
-  render(
-    <Finder
-      {...props({ level: levels[2], choices: { ...NO_CHOICES, sport: 'tennis', level: 2 } })}
-    />,
-  )
+  render(<Finder {...props({ choices: { ...NO_CHOICES, sport: 'tennis', level: 2 } })} />)
   expect(answerLink('sport', 'Football')).toHaveAttribute('href', '/en?sport=football&level=2')
   expect(answerLink('sport', /^Tennis/)).toHaveAttribute('aria-current', 'true')
   // Every answer can be taken back.
@@ -115,7 +113,10 @@ test('every choice is a link that says the whole choice, so it works without Jav
     'href',
     '/en?sport=tennis&area=quan-7&level=2',
   )
-  // The bar does not ask for a level; an address that has one says so and can drop it.
+  expect(said('level')).toBe(levels[2])
+  expect(answerLink('level', levels[4])).toHaveAttribute('href', '/en?sport=tennis&level=4')
+  expect(answerLink('level', ui.allLevel)).toHaveAttribute('href', '/en?sport=tennis')
+  // The list says it too, and can drop it.
   expect(city()).toHaveTextContent(ui.level.replace('{level}', levels[2]))
   expect(within(city()).getByRole('link', { name: ui.allLevels })).toHaveAttribute(
     'href',
@@ -215,7 +216,57 @@ test('games that did not load are never told as zero', () => {
   expect(part('day')).not.toHaveTextContent(ui.dayFree)
 })
 
-test('the day: seven to pick, several from an address, the number on the shirts', async () => {
+test('a level answers in place, and goes along to the game', async () => {
+  const games = [game('a'), game('b', { levelMin: 4, levelMax: 5 })]
+  render(<Finder {...props({ games })} />)
+  expect(count()).toBe('2')
+  await pick('level', levels[4])
+  expect(said('level')).toBe(levels[4])
+  expect(part('level')).not.toHaveAttribute('open')
+  expect(count()).toBe('1')
+  expect(location.search).toBe('?level=4')
+  expect(within(card()!).getByRole('link')).toHaveAttribute(
+    'href',
+    `/en/sign-up?redirect_url=${encodeURIComponent('/en/games/b?level=4')}`,
+  )
+  await pick('level', ui.allLevel)
+  expect(count()).toBe('2')
+  expect(location.search).toBe('')
+})
+
+test('the calendar comes when its question is opened: several days, and only days there are', async () => {
+  const days = daysOf(...Array.from({ length: 31 }, (_, i) => `2026-12-${10 + i}`).slice(0, 22))
+  render(<Finder {...props({ days })} />)
+  expect(document.querySelector('.lp-month')).toBeNull()
+  part('day').open = true
+  fireEvent.focusIn(part('day').querySelector('summary')!)
+  await waitFor(() => expect(document.querySelector('.lp-month')).toBeInTheDocument())
+  const sheet = () => within(document.querySelector<HTMLElement>('.lp-month')!)
+  const day = (key: string) => sheet().getByRole('button', { name: new RegExp(`^Full ${key}`) })
+  // Monday first: December 2026 starts on a Tuesday. What is over is no button.
+  expect(document.querySelectorAll('.lp-month tbody tr:first-child td')[0]).toBeEmptyDOMElement()
+  expect(sheet().getAllByRole('button', { name: /^Full/ })).toHaveLength(22)
+  expect(day('2026-12-10')).toHaveAttribute('data-today')
+  // A day with a game shows its ball and says so.
+  expect(day(DAYS[0]!)).toHaveAccessibleName(`Full ${DAYS[0]}, ${ui.dayBusy}`)
+  expect(day('2026-12-12')).toHaveAccessibleName(`Full 2026-12-12, ${ui.dayFree}`)
+  fireEvent.click(day('2026-12-29'))
+  fireEvent.click(day(DAYS[0]!))
+  expect(part('day')).toHaveAttribute('open')
+  expect(said('day')).toBe('25, 29')
+  expect(location.search).toBe(`?days=${DAYS[0]},2026-12-29`)
+  expect(day(DAYS[0]!)).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(day('2026-12-29'))
+  expect(said('day')).toBe(`Short ${DAYS[0]}`)
+  // One stop for the Tab key, the arrows walk.
+  day(DAYS[0]!).focus()
+  fireEvent.keyDown(day(DAYS[0]!), { key: 'ArrowDown' })
+  expect(day('2026-12-25')).toHaveAttribute('tabindex', '0')
+  fireEvent.click(sheet().getByRole('button', { name: ui.done }))
+  expect(part('day')).not.toHaveAttribute('open')
+})
+
+test('the day: a week to pick without the calendar, several from an address, the number on the shirts', async () => {
   const week = daysOf(...Array.from({ length: 7 }, (_, i) => `2026-12-${25 + i}`))
   const far = daysOf('2027-01-20')
   const view = render(
@@ -224,16 +275,16 @@ test('the day: seven to pick, several from an address, the number on the shirts'
     />,
   )
   expect(said('day')).toBe('Short 2027-01-20')
-  expect(within(part('day')).getAllByRole('link', { hidden: true })).toHaveLength(8)
+  expect(within(part('day')).getAllByRole('link', { hidden: true })).toHaveLength(11)
   const digits = () => view.container.querySelectorAll('.lp-number path')
   expect(digits()).toHaveLength(4)
-  await pick('day', ui.allDays)
-  expect(said('day')).toBe(ui.allDays)
-  expect(digits()).toHaveLength(2)
   // A day without a game can still be asked for, and says it.
   expect(answerLink('day', /Full 2026-12-27/)).toHaveAccessibleName(
     `Full 2026-12-27, ${ui.dayFree}`,
   )
+  await pick('day', ui.allDays)
+  expect(said('day')).toBe(ui.allDays)
+  expect(digits()).toHaveLength(2)
   view.unmount()
   for (const [days, text] of [
     [['2026-12-26', '2026-12-27'], ui.weekend],
@@ -265,7 +316,17 @@ test('a list that was cut never says "none", and asks the server for the day or 
   const answered = { ...NO_CHOICES, days: [DAYS[1]!] }
   rerender(<Finder {...props({ ...cut, choices: answered, read: [DAYS[1]!] })} />)
   expect(city()).not.toHaveTextContent('Friday')
-  await pick('day', new RegExp(`Full ${DAYS[1]}`))
+  // The calendar is there by now: off, and on again.
+  await waitFor(() => expect(document.querySelector('.lp-month')).toBeInTheDocument())
+  for (const left of ['', `?days=${DAYS[1]}`]) {
+    fireEvent.click(
+      within(part('day')).getByRole('button', {
+        name: new RegExp(`Full ${DAYS[1]}`),
+        hidden: true,
+      }),
+    )
+    expect(location.search).toBe(left)
+  }
   expect(replace).not.toHaveBeenCalled()
   await pick('sport', 'Tennis')
   expect(replace).toHaveBeenCalledWith(`/en?sport=tennis&days=${DAYS[1]}`, { scroll: false })

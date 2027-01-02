@@ -17,6 +17,7 @@ export async function Gallery() {
   return (
     <section id="gallery" className="lp-section lp-gallery" aria-labelledby="gallery-title">
       <h2 id="gallery-title">{t('title')}</h2>
+      <p className="lp-lead">{t('body')}</p>
       {BANDS.map((names) => (
         <div key={names[0]} className="lp-band" aria-hidden>
           {names.map((name) => (

@@ -38,7 +38,8 @@ const count = (page: Page) => city(page).locator('[data-count]')
 /** Without a game there are words in the place of the number. */
 const total = async (page: Page) =>
   (await count(page).count()) ? Number(await count(page).textContent()) : 0
-type Part = 'sport' | 'day' | 'area'
+const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
+type Part = 'sport' | 'day' | 'area' | 'level'
 const part = (page: Page, name: Part) => page.locator(`.lp-part[data-part=${name}]`)
 /** Open a question of the bar, then press an answer. */
 async function pick(page: Page, name: Part, answer: string | RegExp) {
@@ -53,13 +54,16 @@ async function answerOf(page: Page, path: string) {
 /** The effects are running: the room has its balls. */
 const moving = (page: Page) => expect(page.locator('.lp-ball').first()).toBeAttached()
 
-test('the first screen holds the headline, three questions and the search', async ({ page }) => {
+test('the first screen holds the headline, the numbers, four questions and the search', async ({
+  page,
+}) => {
   await page.goto('/vi')
   const { width, height } = page.viewportSize()!
   for (const part of [
     page.locator('#landing-title'),
     page.locator('.lp-part').first(),
-    page.locator('.lp-part').nth(2),
+    page.locator('.lp-board'),
+    page.locator('.lp-part').nth(3),
     page.locator('.lp-go'),
   ]) {
     const box = (await part.boundingBox())!
@@ -99,7 +103,7 @@ test('the words are readable on the pictures behind them, in both themes', async
     await expectNoSeriousA11yViolations(page)
   }
   // The open questions and the card's words, on the widest list.
-  for (const name of ['sport', 'day', 'area'] as const) {
+  for (const name of ['sport', 'day', 'area', 'level'] as const) {
     await part(page, name).locator('summary').click()
     expect(await cardTextContrast(page, `[data-part=${name}] .lp-pop`), name).toEqual([])
     await expectNoSeriousA11yViolations(page)
@@ -256,15 +260,47 @@ test('a day, and the week there is to pick, in Vietnam also for somebody abroad'
   const page = await context.newPage()
   await page.goto('/vi')
   await part(page, 'day').locator('summary').click()
-  const links = part(page, 'day').getByRole('link')
-  await expect(links).toHaveCount(8)
-  for (let i = 0; i < 7; i++)
-    await expect(links.nth(i + 1)).toHaveAttribute('href', `/vi?days=${dayKey(i)}`)
-  await links.nth(3).click()
+  const quick = part(page, 'day').getByRole('link')
+  await expect(quick).toHaveCount(4)
+  for (const i of [0, 1])
+    await expect(quick.nth(i + 1)).toHaveAttribute('href', `/vi?days=${dayKey(i)}`)
+  const day = (i: number) => part(page, 'day').locator(`[data-day='${dayKey(i)}']`)
+  await expect(day(0)).toHaveAttribute('data-today')
+  await expect(day(-1)).toHaveCount(0)
+  // Two days from today may stand on the next sheet.
+  if (!(await day(2).count()))
+    await part(page, 'day')
+      .getByRole('button', { name: msg('vi', 'Landing.ui.nextMonth') })
+      .click()
+  await day(2).click()
+  await expect(page).toHaveURL(new RegExp(`days=${dayKey(2)}$`))
   await expect(part(page, 'day').locator('strong')).toContainText(
     String(Number(dayKey(2).slice(8))),
   )
   await context.close()
+})
+
+test('the calendar is a sheet at the lower edge of a phone, and its shade closes it', async ({
+  page,
+}) => {
+  await still(page)
+  await page.goto('/vi')
+  await part(page, 'day').locator('summary').click()
+  const sheet = part(page, 'day').locator('.lp-pop')
+  await expect(page.locator('.lp-month')).toBeVisible()
+  const { width, height } = page.viewportSize()!
+  const box = (await sheet.boundingBox())!
+  if (width < 600) {
+    expect(box.width).toBe(width)
+    expect(box.y + box.height).toBe(height)
+  } else expect(box.y).toBeGreaterThan(64)
+  // Several days stay chosen while it is open.
+  const days = page.locator('.lp-month [data-day]')
+  await days.nth(0).click()
+  await days.nth(1).click()
+  await expect(page.locator(".lp-month [aria-pressed='true']")).toHaveCount(2)
+  await page.mouse.click(width / 2, 80)
+  await expect(part(page, 'day')).not.toHaveAttribute('open')
 })
 
 test('a return path out of the app is dropped', async ({ page }) => {
@@ -290,6 +326,12 @@ test('without JavaScript a choice is a link, and the games it asks for are a lis
   await expect(list.first()).toHaveAttribute('href', /\/vi\/sign-up\?redirect_url=/)
   await pick(page, 'day', /./)
   await expect(page).toHaveURL(/\?sport=football$/)
+  await pick(page, 'level', msg('vi', 'Landing.levels.3'))
+  await expect(page).toHaveURL(/\?sport=football&level=3$/)
+  await expect(part(page, 'level').locator('strong')).toHaveText(msg('vi', 'Landing.levels.3'))
+  // The week stands there as links: each its day, and three quick answers.
+  await part(page, 'day').locator('summary').click()
+  await expect(part(page, 'day').getByRole('link')).toHaveCount(11)
   await context.close()
 })
 
@@ -313,7 +355,7 @@ test('the bar: one question at a time, by keyboard too, as large as a finger', a
   await expect(part(page, 'area')).not.toHaveAttribute('open')
   for (const width of [page.viewportSize()!.width, 320]) {
     await page.setViewportSize({ width, height: 740 })
-    for (const name of ['sport', 'day', 'area'] as const) {
+    for (const name of ['sport', 'day', 'area', 'level'] as const) {
       await summary(name).click()
       const small = await page
         .locator('.lp-bar :is(a, button, summary)')

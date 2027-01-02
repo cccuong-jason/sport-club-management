@@ -212,6 +212,8 @@ export type Scene = {
   H: number
   /** Where the title ends, to the right and below: nobody and no box stands on it. */
   title: { right: number; bottom: number }
+  /** And the sentence under it, which is there only as long as the boxes are. */
+  lead: { right: number; bottom: number }
   /** The reader's text size, 1 when it is the usual one. */
   text: number
   calm: boolean
@@ -736,10 +738,14 @@ export function drawHandoff(s: Scene, t: number) {
   const px = W * (small ? mix(0.29, 0.46, wide) : mix(0.51, 0.46, wide))
   const px0 = W * (small ? 0.29 : 0.51)
   const most = Math.min(W * (small ? 0.44 : 0.19), H * 0.285)
-  const beside = px0 - most * grow * 0.56 > title.right + 16
+  const over = [title, s.lead].filter((w) => px0 - most * grow * 0.56 <= w.right + 16)
+  const beside = over.length === 0
   // With less motion the boxes are at the other side already, and only the person is below the title.
   const tower = s.calm ? 2.1 : 0.99 + 0.315 * grow * JOBS + 0.1
-  const m = Math.max(60, beside ? most : Math.min(most, (floor - title.bottom - 24) / tower))
+  const m = Math.max(
+    60,
+    beside ? most : Math.min(most, (floor - Math.max(...over.map((w) => w.bottom)) - 24) / tower),
+  )
   const waving = () => {
     const free = t - DONE + 0.55
     const hop = s.calm ? 0 : Math.abs(Math.sin(free * 5)) * Math.exp(-free * 1.3) * m * 0.14

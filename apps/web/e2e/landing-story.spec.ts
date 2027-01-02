@@ -10,12 +10,12 @@ const QUESTIONS = ['cost', 'alone', 'leave', 'names', 'position', 'where'] as co
 /** What a heading shows: its other words are not displayed. */
 const shown = { useInnerText: true }
 const SECTIONS = [
+  '.lp-board',
   '.lp-team',
   '.lp-after',
   '.lp-features',
   '.lp-gallery',
   '.lp-showcase',
-  '.lp-numbers',
   '.lp-handoff',
   '.lp-questions',
   '.lp-last',
@@ -503,33 +503,21 @@ test('the five jobs are text: for a screen reader, without motion and without co
   await bare.close()
 })
 
-test('three numbers come in once, end where the server said, and move nothing', async ({
+test('each title of the night pitch has its sentence, and the button stays where it is', async ({
   page,
 }) => {
   await page.goto('/vi')
-  const band = page.locator('.lp-numbers')
-  const items = band.locator('li')
-  await expect(items).toHaveCount(3)
-  // The final numbers are in the page from the start, once for a screen reader.
-  const values = () => band.locator('[data-value]').allInnerTexts()
-  const last = await band.locator('b > .sr-only').allTextContents()
-  expect(last.every((n) => Number(n.replace(/\D/g, '')) > 0)).toBe(true)
-  expect(await values()).toEqual(last)
-  await expect(items.nth(1)).toContainText(msg('vi', 'Landing.numbers.sports'))
-
+  const team = page.locator('.lp-team')
+  const at = async (part: number, now: 'short' | 'full', other: 'short' | 'full') => {
+    await scrollInto(page, '#team', part)
+    await expect(team.getByText(msg('vi', `Landing.team.${now}Body`))).toBeVisible()
+    await expect(team.getByText(msg('vi', `Landing.team.${other}Body`))).toBeHidden()
+    return (await team.locator('.lp-btn').boundingBox())!.y
+  }
   await expect(async () => {
-    await scrollInto(page, '#showcase', 0.5)
-    await expect(band).toHaveAttribute('data-move', 'wait', { timeout: 500 })
+    await scrollInto(page, '#team', 0.5)
+    await expect(team).toHaveAttribute('data-full', { timeout: 500 })
   }).toPass()
-  const height = await band.evaluate((el) => el.clientHeight)
-  await scrollInto(page, '#numbers', 0.5)
-  await expect(band).toHaveAttribute('data-move', 'go')
-  expect(await band.evaluate((el) => el.clientHeight)).toBe(height)
-  for (const i of [0, 1, 2]) await expect(items.nth(i)).toHaveCSS('opacity', '1')
-  await expect.poll(values).toEqual(last)
-  // Once: coming back does not start it again.
-  await scrollInto(page, '#showcase', 0)
-  await scrollInto(page, '#numbers', 0.5)
-  expect(await values()).toEqual(last)
-  await expect(items.first()).toHaveCSS('opacity', '1')
+  const before = await at(0.1, 'short', 'full')
+  expect(await at(0.9, 'full', 'short')).toBeCloseTo(before, 0)
 })

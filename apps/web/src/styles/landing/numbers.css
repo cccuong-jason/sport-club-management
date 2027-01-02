@@ -1,108 +1,89 @@
 /*
- * Three numbers on sand (ADR 0085; components/landing/Numbers). A calm band: it comes in once (`data-move`, set by
- * effects/numbers.ts) and then stands still.
+ * The three numbers (ADR 0085; components/landing/Numbers): the changing room's scoreboard, joined to the top of the
+ * search bar. It comes up once with the page.
  */
 
-.lp-numbers {
-  padding: 5.5rem var(--lp-edge);
-  color: hsl(var(--flat-ink));
-  background: hsl(var(--flat-sand));
+.lp-board {
+  position: relative;
+  z-index: 5;
+  align-self: flex-start;
+  padding: 0.625rem 1.5rem 0.75rem;
+  margin-left: var(--flat-corner-bar);
+  background: hsl(var(--flat-ink));
+  border-radius: var(--flat-corner-bar) var(--flat-corner-bar) 0 0;
+  pointer-events: none;
+  animation: lp-board 0.45s ease-out;
 }
-.lp-numbers ul {
+@keyframes lp-board {
+  from {
+    transform: translateY(0.75rem);
+  }
+}
+.lp-board + .lp-bar {
+  margin-top: 0;
+}
+.lp-board > p {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: hsl(var(--flat-mist));
+}
+.lp-board > ul {
+  display: flex;
+  gap: 1.75rem;
+}
+.lp-board li {
   display: grid;
-  max-width: 1180px;
-  margin: auto;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2.5rem;
+  grid-template-columns: 2.75rem auto;
+  column-gap: 0.625rem;
+  align-items: center;
 }
-.lp-numbers li > :is(img, .lp-balls) {
-  width: auto;
-  height: 190px;
-  margin-bottom: 1.25rem;
-}
-.lp-balls {
-  display: grid;
-  grid-template-columns: repeat(4, clamp(44px, 4.9vw, 62px));
-  gap: 22px 14px;
-  place-content: center start;
-  place-items: center;
-}
-.lp-balls img {
-  width: clamp(42px, 4.7vw, 60px);
-  height: clamp(42px, 4.7vw, 60px);
+.lp-board img {
+  width: 2.75rem;
+  height: 2.75rem;
+  grid-row: 1 / 3;
   object-fit: contain;
 }
-.lp-numbers p > span {
-  display: block;
-  margin-top: 0.75rem;
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-/* As large as the number has room for: a figure of the face is about 0.62 of its size wide. */
-.lp-numbers b {
-  --room: calc((min(100vw, 1292px) - 192px) / 3);
-  display: block;
+.lp-board b {
   font-family: var(--font-display), var(--font-body), sans-serif;
-  font-size: min(clamp(4rem, 8.4vw, 7.5rem), calc(var(--room) / var(--chars) / 0.62));
+  font-size: 1.75rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  line-height: 0.95;
-  white-space: nowrap;
-  color: hsl(var(--flat-pitch));
+  line-height: 1;
+  color: hsl(var(--flat-sun));
+}
+.lp-board li > span {
+  font-size: 0.9375rem;
+  line-height: 1.2;
 }
 
-@media (max-width: 43.75em) {
-  .lp-numbers {
-    padding-block: 3.25rem;
+@media (max-width: 56.25em) {
+  .lp-board {
+    align-self: stretch;
+    padding: 0.375rem 0.75rem;
+    margin-inline: 0.625rem;
   }
-  .lp-numbers ul {
-    grid-template-columns: 1fr;
-    gap: 2.125rem;
+  .lp-board > p {
+    font-size: 0.75rem;
   }
-  .lp-numbers li {
-    display: grid;
-    grid-template-columns: 116px 1fr;
-    column-gap: 18px;
+  .lp-board > ul {
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .lp-board li {
+    grid-template-columns: 1.5rem 1fr;
+    gap: 0 0.375rem;
     align-items: center;
   }
-  .lp-numbers li > :is(img, .lp-balls) {
-    width: 116px;
-    height: auto;
-    margin: 0;
+  .lp-board img {
+    width: 1.5rem;
+    height: 1.5rem;
+    grid-row: 1;
   }
-  .lp-balls {
-    grid-template-columns: repeat(4, 24px);
-    gap: 12px 6px;
+  .lp-board b {
+    font-size: 1.375rem;
   }
-  .lp-balls img {
-    width: 24px;
-    height: 24px;
-  }
-  .lp-numbers b {
-    --room: calc(100vw - 2 * var(--lp-edge) - 136px);
-    font-size: min(4.125rem, calc(var(--room) / var(--chars) / 0.62));
-  }
-  .lp-numbers p > span {
-    margin-top: 0.25rem;
-    font-size: 1.125rem;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .lp-numbers[data-move='wait'] li {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  .lp-numbers[data-move='go'] li {
-    transition:
-      opacity 0.6s ease-out,
-      transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-  .lp-numbers[data-move='go'] li:nth-child(2) {
-    transition-delay: 110ms;
-  }
-  .lp-numbers[data-move='go'] li:nth-child(3) {
-    transition-delay: 220ms;
+  .lp-board li > span {
+    grid-column: 1 / -1;
+    font-size: 0.75rem;
   }
 }

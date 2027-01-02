@@ -205,6 +205,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **The owner's review of the running landing** (`cccuong-jason/landing11`, ADR 0090, stacked on landing10), first part: new words and a sentence
+  under each title that did not explain itself; the search bar asks four questions with pictures and a calendar; the three numbers
+  moved into the first screen (ADR 0085).
 - **The landing stands upright** (`cccuong-jason/landing10`, ADR 0087, stacked on landing9): Saira 800 upright in place of 900 italic,
   straight edges and rounded corners on the landing and the empty states. The approved movements and the tilted wall stay. Waits for the
   owner's look.

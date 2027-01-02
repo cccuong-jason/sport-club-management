@@ -71,27 +71,30 @@
       "close": "Close the menu"
     },
     "sports": {
-      "title": "What do you play next week?"
+      "title": "What do you play next week?",
+      "body": "Pick a sport to see the games with a place left."
     },
     "gallery": {
-      "title": "Every court is waiting for you"
+      "title": "Every court is waiting for you",
+      "body": "Find a venue on the map and see the way there."
     },
     "showcase": {
-      "title": "The app is\nalready running",
-      "body": "You open it in the browser on a phone or a computer. There is nothing to install.",
+      "title": "A look around\n{brand}",
+      "body": "Use it right in your browser. Nothing to install.",
       "cta": "Open {brand}",
       "screens": "Screens of {brand}",
       "stop": "Stop the motion"
     },
     "numbers": {
-      "label": "In numbers",
+      "label": "On {brand} now",
       "games": "games finished",
       "provinces": "provinces and cities",
-      "sports": "sports to play",
+      "sports": "sports",
       "venues": "venues on the map"
     },
     "handoff": {
       "title": "You are carrying\ntoo many jobs",
+      "body": "{brand} helps you ask people, count them, find a venue and note who has paid.",
       "then": "Now you\njust play",
       "jobs": {
         "ask": "Ask everyone",
@@ -115,12 +118,18 @@
       "partSport": "Sport",
       "partDay": "Day",
       "partArea": "Area",
+      "partLevel": "Level",
       "allSports": "Every sport",
       "allDays": "Any day",
+      "allLevel": "Any level",
       "weekend": "Weekend",
       "manyDays": "{count} days",
       "chosen": "chosen",
       "dayFree": "no games yet",
+      "dayBusy": "has games",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "done": "Done",
       "search": "Find a game",
       "nearMe": "Near me",
       "everywhere": "All of {city}",
@@ -163,17 +172,19 @@
       "fromMe": "you"
     },
     "team": {
-      "short": "One player\nmissing",
-      "full": "The team\nis full"
+      "short": "One player\nshort",
+      "full": "Full team,\ngame on",
+      "shortBody": "Someone posts a game with a free place. Players nearby see it and join in.",
+      "fullBody": "When your group is short of players, create a game to find them."
     },
     "after": {
-      "title": "Your teammates\nchoose your\nstrengths",
-      "body": "The strengths they choose show on your player card.",
+      "title": "Your strengths,\nseen by your team",
+      "body": "After a game, your teammates pick what you did best for your player card.",
       "label": "Strengths",
       "you": "You"
     },
     "features": {
-      "title": "All your games in one place",
+      "title": "From finding a game to running a team",
       "screen": "Screen: {feature}",
       "find": {
         "title": "Find games near you",
@@ -239,7 +250,8 @@
       "faq": "Common questions",
       "about": "© {brand}, a non-profit sports project.",
       "map": "Map © OpenMapTiles © OpenStreetMap"
-    }
+    },
+    "toTop": "Back to top"
   },
   "Dates": {
     "dateTime": "{time} on {date}",

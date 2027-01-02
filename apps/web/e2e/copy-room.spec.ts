@@ -23,7 +23,7 @@ const broken = (page: Page) =>
     const wide = document.documentElement.clientWidth
     const all = [
       ...document.querySelectorAll<HTMLElement>(
-        '.lp-head :is(a, button), .lp-say :is(h1, h2, p, a), .lp-part summary > *, .lp-go, .lp-part[open] .lp-pop :is(a, button), .lp-card[data-show] > *, .lp-sports h2, .lp-panel > b, .lp-foot p',
+        '.lp-head :is(a, button), .lp-say :is(h1, h2, p, a), .lp-part summary > *, .lp-go, .lp-part[open] .lp-pop :is(a, button), .lp-card[data-show] > *, .lp-sports h2, .lp-lead, .lp-board :is(p, b, span), .lp-panel > b, .lp-foot p',
       ),
     ].filter((el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('dialog'))
     const boxes = all.map((el) => {
@@ -48,7 +48,7 @@ const broken = (page: Page) =>
       )
       .filter(({ el }) => getComputedStyle(el).display !== 'inline')
       .map(({ el }) => `cut ${name(el)}`)
-    const group = ['.lp-head', '.lp-room .lp-say, .lp-bar', '.lp-city .lp-say, .lp-card']
+    const group = ['.lp-head', '.lp-room .lp-say, .lp-board, .lp-bar', '.lp-city .lp-say, .lp-card']
     const over = group.flatMap((css) => {
       const here = boxes.filter(({ el, box }) => el.closest(css) && box.width > 1)
       return here.flatMap((a, i) =>
@@ -96,8 +96,9 @@ for (const locale of ['vi', 'en'] as const) {
             await expect(page.locator('h1')).toHaveCount(1)
             expect.soft(await broken(page), `${size.width} ${query}`).toEqual([])
           }
-          for (const part of ['sport', 'day', 'area']) {
+          for (const part of ['sport', 'day', 'area', 'level']) {
             await page.locator(`[data-part=${part}] > summary`).click()
+            if (part === 'day') await expect(page.locator('.lp-month')).toBeVisible()
             expect.soft(await broken(page), `${size.width} ${part}`).toEqual([])
             // The answers fit between the top bar and the questions, or stand under theirs.
             const room = await page.evaluate((part) => {
@@ -105,6 +106,8 @@ for (const locale of ['vi', 'en'] as const) {
                 document.querySelector(css)!.getBoundingClientRect().height
               const pop = document.querySelector(`[data-part=${part}] .lp-pop`)!
               if (getComputedStyle(pop).position === 'static') return 0
+              // A sheet at the lower edge has the whole window.
+              if (getComputedStyle(pop).position === 'fixed') return pop.getBoundingClientRect().top
               const bars = height('.lp-head') + height('.lp-bar')
               return innerHeight - bars - height(`[data-part=${part}] .lp-pop`)
             }, part)

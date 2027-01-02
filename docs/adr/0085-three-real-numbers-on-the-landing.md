@@ -25,11 +25,15 @@ be real, and a small number of games does not speak for the product yet.
   the counts cannot be read, the page says what the code knows: sports and provinces. Never a zero, never an error.
 - **The page stays as it was for caches.** It is drawn for each visit already (sign-in and the choices in the address), so the numbers
   add no new reason; a visit waits for a count only when none is kept yet.
-- **Motion once.** The final numbers are in the HTML. When the band comes near it is hidden, and it fades in and counts once. Without
-  JavaScript, with less motion, or when it is in view already, it just stands there. A screen reader gets each number once.
+- **In the first screen, not in a band of their own** (owner, 2 January 2027, landing11). The numbers are the changing room's
+  scoreboard, joined to the top of the search bar: a strip under the lead covered the balls and, at 1024 px, the second
+  shirt. On a phone they are one row of three and the shirts hang between the headline and the board. The heading over them
+  says where they come from ("On {brand} now").
+- **No counting.** The numbers are text in the HTML and only the board rises a little with the page.
 
 ## Consequences
 
 - A number can be ten minutes old, and the web and the API may differ for that long.
-- The pictures are those of the empty states (ADR 0083): the trophy for games, the magnifier over a pitch for provinces, the pin for venues.
+- The pictures are those of the empty states (ADR 0083): the trophy for games, the magnifier over a pitch for provinces, the pin for venues;
+  a football stands for the sports.
 - The count reads every finished game. With 50,000 games and 400,000 places it took 48 ms on PGlite; seeded data takes 3 ms.

@@ -41,6 +41,7 @@ function paletteOf(section: HTMLElement) {
 
 export function startHandoff(section: HTMLElement, calm: boolean): { stop(): void } {
   const title = section.querySelector<HTMLElement>('h2')!
+  const lead = section.querySelector<HTMLElement>('.lp-lead')!
   const then = section.querySelector<HTMLElement>('.lp-then')!
   const button = section.querySelector<HTMLButtonElement>('.lp-stop')!
   const canvas = document.createElement('canvas')
@@ -58,6 +59,7 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
     W: 0,
     H: 0,
     title: { right: 0, bottom: 0 },
+    lead: { right: 0, bottom: 0 },
     text: 1,
     calm,
     font: getComputedStyle(title).fontFamily,
@@ -92,14 +94,18 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
     scene.H = section.clientHeight
     const box = section.getBoundingClientRect()
     const words = document.createRange()
-    const lines = (calm ? [title, then] : [title]).map((el) => {
-      words.selectNodeContents(el)
-      return words.getBoundingClientRect()
-    })
-    scene.title = {
-      right: Math.max(...lines.map((l) => l.right)) - box.left,
-      bottom: Math.max(...lines.map((l) => l.bottom)) - box.top,
+    const ends = (...all: HTMLElement[]) => {
+      const lines = all.map((el) => {
+        words.selectNodeContents(el)
+        return words.getBoundingClientRect()
+      })
+      return {
+        right: Math.max(...lines.map((l) => l.right)) - box.left,
+        bottom: Math.max(...lines.map((l) => l.bottom)) - box.top,
+      }
     }
+    scene.title = ends(title, ...(calm ? [then] : []))
+    scene.lead = ends(lead)
     scene.text = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16
     scale = Math.min(2, devicePixelRatio || 1)
     canvas.width = Math.round(scene.W * scale)

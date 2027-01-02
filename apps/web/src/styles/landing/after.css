@@ -34,8 +34,10 @@
   font-size: clamp(2.75rem, 4.5vw, 4.875rem);
 }
 .lp-after .lp-say > p {
-  max-width: 30ch;
-  margin-top: 1.125rem;
+  max-width: 32ch;
+  margin-top: 1rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
 }
 .lp-mates {
   display: flex;
@@ -199,7 +201,7 @@
     top: 3.75rem;
   }
   .lp-after h2 {
-    font-size: min(2.625rem, 10.8vw);
+    font-size: min(2.25rem, 9.2vw);
   }
   .lp-after .lp-say > p {
     margin-top: 0.5rem;

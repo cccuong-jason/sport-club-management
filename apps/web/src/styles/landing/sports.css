@@ -21,6 +21,9 @@
 .lp-sports h2 {
   font-size: clamp(2.75rem, 4.6vw, 4.75rem);
 }
+.lp-sports .lp-lead {
+  max-width: none;
+}
 .lp-sports > ul {
   display: grid;
   gap: 6.5rem 2rem;

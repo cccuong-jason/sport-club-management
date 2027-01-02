@@ -30,7 +30,7 @@ export async function Showcase() {
     <section id="showcase" className="lp-section lp-showcase" aria-labelledby="showcase-title">
       <div className="lp-say">
         <h2 id="showcase-title">
-          <Lines text={t('title')} />
+          <Lines text={t('title', { brand })} />
         </h2>
         <p>{t('body')}</p>
         <a href={signInHref(locale, '/home')} className="lp-btn" data-tone="main">

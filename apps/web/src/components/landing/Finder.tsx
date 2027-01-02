@@ -20,6 +20,7 @@ export type FinderProps = {
   locale: string
   title: string
   lead: string
+  board?: ReactNode
   choices: Choices
   city: CityId
   cities: { id: CityId; label: string }[]
@@ -35,11 +36,12 @@ export type FinderProps = {
   sports: Record<string, string>
   days: DayView[]
   week: number
-  level: string | null
+  levels: Record<string, string>
   areas: AreaView[]
   copy: Copy
   ui: HeroWords & CityWords
   sportsTitle: string
+  sportsBody: string
   /** Between the city and the sports, and after them: sections the server draws. */
   story?: ReactNode
   end?: ReactNode
@@ -74,6 +76,9 @@ export function Finder(props: FinderProps) {
         <Hero
           title={props.title}
           lead={props.lead}
+          board={props.board}
+          locale={props.locale}
+          levels={props.levels}
           choices={choices}
           city={city}
           cities={props.cities}
@@ -87,6 +92,7 @@ export function Finder(props: FinderProps) {
           note={finder.note}
           onNear={finder.nearMe}
           link={link}
+          onDays={(days) => choose({ days })}
           answer={answer}
           onSearch={toCity}
           ui={props.ui}
@@ -101,7 +107,7 @@ export function Finder(props: FinderProps) {
           whole={finder.whole}
           lookedTo={finder.until?.label ?? null}
           failed={props.failed}
-          level={choices.level && props.level}
+          level={choices.level && props.levels[choices.level]!}
           areas={props.areas}
           gameHref={finder.gameHref}
           again={answer}
@@ -116,6 +122,7 @@ export function Finder(props: FinderProps) {
         {props.story}
         <Panels
           title={props.sportsTitle}
+          body={props.sportsBody}
           names={props.sports}
           link={(sport) => ({
             href: `${hrefOf({ sport })}#city`,

@@ -12,12 +12,16 @@
 }
 .lp-gallery h2 {
   padding-inline: var(--lp-edge);
-  margin-bottom: 2.75rem;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: clamp(2.75rem, 4.9vw, 5.5rem);
   font-weight: 800;
   line-height: 1.12;
   text-wrap: balance;
+}
+/* Its left edge is the title's. */
+.lp-gallery .lp-lead {
+  max-width: none;
+  margin: 1rem var(--lp-edge) 2.75rem;
 }
 .lp-band {
   display: flex;
@@ -64,7 +68,6 @@
     padding-block: 4.5rem;
   }
   .lp-gallery h2 {
-    margin-bottom: 2rem;
     font-size: min(2.625rem, 10.6vw);
   }
 }

@@ -28,7 +28,7 @@ export function DayKeys({ children }: { children: ReactNode }) {
     if (e.key === 'PageUp' || e.key === 'PageDown') {
       e.preventDefault()
       const side = e.key === 'PageUp' ? 'left' : 'right'
-      const sheet = e.currentTarget.closest('.month-sheet, .schedule')
+      const sheet = e.currentTarget.closest('.month-sheet, .schedule, [data-month-sheet]')
       return sheet?.querySelector<HTMLElement>(`[data-turn='${side}']`)?.click()
     }
     if (to === null) return

@@ -1,6 +1,8 @@
 import '@/styles/landing/common.css'
 import '@/styles/landing/header.css'
 import '@/styles/landing/room.css'
+import '@/styles/landing/days.css'
+import '@/styles/landing/numbers.css'
 import '@/styles/landing/city.css'
 import '@/styles/landing/story.css'
 import '@/styles/landing/team.css'
@@ -9,7 +11,6 @@ import '@/styles/landing/features.css'
 import '@/styles/landing/sports.css'
 import '@/styles/landing/gallery.css'
 import '@/styles/landing/showcase.css'
-import '@/styles/landing/numbers.css'
 import '@/styles/landing/handoff.css'
 import '@/styles/landing/questions.css'
 import '@/styles/landing/last-call.css'
@@ -38,13 +39,13 @@ import { routing } from '@/i18n/locales'
 import { AREAS, DRAWN } from '@/lib/cities'
 import { CITY_SHAPES } from '@/lib/city-shapes'
 import { isClerkConfigured } from '@/lib/clerk-env'
-import { CITY_IDS, defaultCity, FINDER_SPORTS, isRead, parseChoices } from '@/lib/finder'
+import { CITY_IDS, defaultCity, FINDER_SPORTS, isRead, LEVELS, parseChoices } from '@/lib/finder'
 import { finderDays } from '@/lib/finder-days'
 import { formatFullDate, formatWeekday } from '@/lib/format'
 import { dayDate } from '@/lib/games-map'
 import { loadLandingDays, loadLandingGames } from '@/lib/server/landing'
 
-/** The bar offers this many days; the address may ask for any of the thirty-one. */
+/** The bar offers this many days as links; its calendar, and the address, any of the thirty-one. */
 const WEEK = 7
 
 type Props = {
@@ -101,12 +102,8 @@ export default async function LandingPage({ params, searchParams }: Props) {
   }))
   // Templates, filled in by the finder.
   const { copy, ui } = (messages as { Landing: { copy: Copy; ui: FinderProps['ui'] } }).Landing
-  const dayViews: DayView[] = [
-    ...days.slice(0, WEEK),
-    ...days.slice(WEEK).filter((d) => choices.days.includes(d)),
-  ].map((key) => {
+  const dayViews: DayView[] = days.map((key, i) => {
     const date = dayDate(key)
-    const i = days.indexOf(key)
     const weekday = formatWeekday(date, locale)
     // Another month than today's says so: "Sat 2/1".
     const month = key.slice(0, 7) === days[0]!.slice(0, 7) ? '' : `/${Number(key.slice(5, 7))}`
@@ -127,6 +124,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
         locale={locale}
         title={t('title')}
         lead={t('lead')}
+        board={<Numbers />}
         choices={choices}
         city={choices.city ?? defaultCity(games)}
         cities={CITY_IDS.map((id) => ({ id, label: t(`cities.${id}`) }))}
@@ -139,11 +137,12 @@ export default async function LandingPage({ params, searchParams }: Props) {
         sports={Object.fromEntries(FINDER_SPORTS.map((id) => [id, tSports(id)]))}
         days={dayViews}
         week={WEEK}
-        level={choices.level && t(`levels.${choices.level}`)}
+        levels={Object.fromEntries(LEVELS.map(({ id }) => [id, t(`levels.${id}`)]))}
         areas={areas}
         copy={copy}
         ui={ui}
         sportsTitle={t('sports.title')}
+        sportsBody={t('sports.body')}
         story={
           <>
             <Seam ball="football" />
@@ -156,7 +155,6 @@ export default async function LandingPage({ params, searchParams }: Props) {
           <>
             <Gallery />
             <Showcase />
-            <Numbers />
             <Handoff />
             <Questions />
             <LastCall />

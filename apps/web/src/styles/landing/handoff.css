@@ -73,7 +73,7 @@
   left: 0;
 }
 .lp-handoff[data-live='moving'][data-scene='jobs'] .lp-then,
-.lp-handoff[data-live='moving'][data-scene='play'] h2 {
+.lp-handoff[data-live='moving'][data-scene='play'] :is(h2, .lp-lead) {
   opacity: 0;
 }
 .lp-handoff[data-live='still'] .lp-then {

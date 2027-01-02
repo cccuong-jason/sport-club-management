@@ -44,6 +44,7 @@ function paper(W: number, H: number, over: Partial<Scene> = {}) {
     W,
     H,
     title: { right: W * 0.38, bottom: 190 },
+    lead: { right: W * 0.3, bottom: 250 },
     text: 1,
     calm: false,
     font: 'x',

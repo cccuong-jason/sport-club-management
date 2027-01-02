@@ -91,6 +91,7 @@ supersedes the old one and update the old one's status line.
 | 0085 | [Three real numbers on the landing, from one public count](0085-three-real-numbers-on-the-landing.md) | Proposed |
 | 0086 | [One inbox for a person, and a reminder before a game](0086-one-inbox-for-a-person-and-a-reminder-before-a-game.md) | Proposed |
 | 0087 | [The common flat style stands upright](0087-the-common-flat-style-stands-upright.md) | Proposed |
+| 0090 | [The landing's search bar asks four questions, and its days are a calendar](0090-the-search-bar-asks-four-questions.md) | Proposed |
 
 Template:
 

@@ -9,14 +9,14 @@ import { between, clamp, stageOf, whileSeen } from './stage'
  * that is painted over (ADR 0081).
  */
 
-/** `f`: where it comes to lie, as a share of what is in view. */
+/** `f`: where it comes to lie, as a share of what is in view; beside the scoreboard, not behind it. */
 type Plan = readonly { sport: FinderSport; f: number }[]
 const OPENING: Record<'wide' | 'tall', Plan> = {
   wide: [
-    { sport: 'football', f: 0.5 },
-    { sport: 'tennis', f: 0.6 },
-    { sport: 'pickleball', f: 0.86 },
-    { sport: 'badminton', f: 0.3 },
+    { sport: 'football', f: 0.53 },
+    { sport: 'tennis', f: 0.72 },
+    { sport: 'pickleball', f: 0.9 },
+    { sport: 'badminton', f: 0.63 },
   ],
   tall: [
     { sport: 'football', f: 0.24 },
@@ -27,8 +27,8 @@ const OPENING: Record<'wide' | 'tall', Plan> = {
 /** The chosen sport's balls: where they drop, how large, after how long. */
 const CHOSEN = {
   wide: [
-    { f: 0.35, size: 1.08, wait: 0 },
-    { f: 0.5, size: 0.9, wait: 170 },
+    { f: 0.53, size: 1.08, wait: 0 },
+    { f: 0.68, size: 0.9, wait: 170 },
     { f: 0.86, size: 1.1, wait: 330 },
   ],
   tall: [

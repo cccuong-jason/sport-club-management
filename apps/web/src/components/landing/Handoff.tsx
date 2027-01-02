@@ -16,12 +16,13 @@ export async function Handoff() {
     getTranslations('Brand'),
     getTranslations('Sports'),
   ])
+  const brand = tBrand('name')
   return (
     <section
       id="handoff"
       className="lp-section lp-handoff"
       aria-labelledby="handoff-title"
-      data-tally={t('tally', { brand: tBrand('name'), n: '{n}' })}
+      data-tally={t('tally', { brand, n: '{n}' })}
       data-all={t('all')}
       data-sports={FINDER_SPORTS.map((id) => tSports(id)).join('|')}
     >
@@ -29,6 +30,7 @@ export async function Handoff() {
         <h2 id="handoff-title">
           <Lines text={t('title')} />
         </h2>
+        <p className="lp-lead">{t('body', { brand })}</p>
         <ul className="lp-pairs">
           {JOBS.map((id) => (
             <li key={id}>

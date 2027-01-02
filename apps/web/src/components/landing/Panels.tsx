@@ -15,10 +15,12 @@ import { useEffects } from './use-effects'
  */
 export function Panels({
   title,
+  body,
   names,
   link,
 }: {
   title: string
+  body: string
   names: Record<string, string>
   link: (sport: FinderSport) => { href: string; onClick: (e: MouseEvent) => void }
 }) {
@@ -40,6 +42,7 @@ export function Panels({
         <ellipse cx="790" cy="840" rx="330" ry="210" transform="rotate(-24 790 840)" />
       </svg>
       <h2 id="sports-title">{title}</h2>
+      <p className="lp-lead">{body}</p>
       <ul>
         {PANELS.map(({ sport, first, ...sizes }) => (
           <li key={sport}>
