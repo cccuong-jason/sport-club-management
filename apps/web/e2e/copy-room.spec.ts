@@ -23,7 +23,7 @@ const broken = (page: Page) =>
     const wide = document.documentElement.clientWidth
     const all = [
       ...document.querySelectorAll<HTMLElement>(
-        '.lp-head :is(a, button), .lp-say :is(h1, h2, p, a), .lp-part summary > *, .lp-go, .lp-part[open] .lp-pop :is(a, button), .lp-card[data-show] > *, .lp-sports h2, .lp-lead, .lp-board :is(p, b, span), .lp-panel > b, .lp-foot p',
+        '.lp-head :is(a, button), .lp-say :is(h1, h2, p, a), .lp-part summary > :not([aria-hidden]), .lp-go, .lp-part[open] .lp-pop :is(a, button), .lp-card[data-show] > *, .lp-sports h2, .lp-lead, .lp-board :is(p, b, span), .lp-panel > b, .lp-foot p',
       ),
     ].filter((el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('dialog'))
     const boxes = all.map((el) => {

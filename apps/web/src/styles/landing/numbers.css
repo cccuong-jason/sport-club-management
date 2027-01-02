@@ -87,3 +87,9 @@
     font-size: 0.75rem;
   }
 }
+/* Very large text on a small screen: one under the other. */
+@media (max-width: 17em) {
+  .lp-board > ul {
+    display: grid;
+  }
+}

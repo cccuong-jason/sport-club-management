@@ -183,3 +183,15 @@
     margin-bottom: 0.5rem;
   }
 }
+/* Every day as wide as a finger. */
+@media (max-width: 22em) {
+  .lp-part[data-part='day'] .lp-pop:has(.lp-month) {
+    padding-inline: 0.1875rem;
+  }
+  .lp-month > div:nth-child(2) {
+    padding-inline: 0;
+  }
+  .lp-month td {
+    padding-inline: 0;
+  }
+}

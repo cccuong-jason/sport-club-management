@@ -301,7 +301,9 @@ test('the two bands of photographs pass each other with the scroll, and name no 
 }) => {
   await page.goto('/vi')
   const gallery = page.locator('#gallery')
-  await expect(gallery).toHaveText(msg('vi', 'Landing.gallery.title'))
+  await expect(gallery).toHaveText(
+    msg('vi', 'Landing.gallery.title') + msg('vi', 'Landing.gallery.body'),
+  )
   for (const alt of await gallery
     .locator('img')
     .evaluateAll((all) => all.map((i) => i.getAttribute('alt'))))

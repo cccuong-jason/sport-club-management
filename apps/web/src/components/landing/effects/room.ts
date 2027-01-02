@@ -66,7 +66,8 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
   const tall = () => form.matches
   const art = () => ROOM[tall() ? 'tall' : 'wide']
   const stage = stageOf(room, () => art().w)
-  const board = room.querySelector<HTMLElement>('[data-stage]')!
+  const picture = room.querySelector<HTMLElement>('[data-stage]')!
+  const board = room.querySelector<HTMLElement>('.lp-board')
   const back = room.querySelector<HTMLElement>('.lp-back')!
   const lit = room.querySelector<HTMLElement>('.lp-lit')!
   const paint = room.querySelector<HTMLElement>('.lp-paint')!
@@ -94,7 +95,7 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
   let space: Space
   function measure() {
     stage.measure()
-    const { floor, unit } = art()
+    const { unit } = art()
     const left = -stage.x / stage.u
     const outer = room.getBoundingClientRect()
     const w = lead.getBoundingClientRect()
@@ -102,7 +103,8 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
     const inX = (x: number) => (x - outer.left - stage.x) / stage.u
     const inY = (y: number) => (y - outer.top - stage.y) / stage.u
     space = {
-      floor,
+      // On a phone the scoreboard hides the bench: they lie on top of it.
+      floor: tall() && board ? inY(board.getBoundingClientRect().top) : art().floor,
       unit,
       left,
       right: left + room.clientWidth / stage.u,
@@ -140,7 +142,7 @@ export function startRoom(room: HTMLElement, calm: boolean): RoomEffects {
     el.className = 'lp-ball'
     shade.className = 'lp-shade'
     el.style.backgroundImage = `url(${src})`
-    board.append(shade, el)
+    picture.append(shade, el)
     const drawn: Drawn = Object.assign(ball, { el, shade, size: 0 })
     balls.push(drawn)
     fit(drawn)

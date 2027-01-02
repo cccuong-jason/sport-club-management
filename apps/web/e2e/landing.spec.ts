@@ -274,7 +274,7 @@ test('a day, and the week there is to pick, in Vietnam also for somebody abroad'
       .click()
   await day(2).click()
   await expect(page).toHaveURL(new RegExp(`days=${dayKey(2)}$`))
-  await expect(part(page, 'day').locator('strong')).toContainText(
+  await expect(part(page, 'day').locator('summary strong')).toContainText(
     String(Number(dayKey(2).slice(8))),
   )
   await context.close()

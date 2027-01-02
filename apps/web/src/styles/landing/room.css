@@ -454,6 +454,8 @@
   .lp-part[data-part='level'] .lp-pop {
     right: 0;
     left: 0;
+    /* Between the top bar and the questions. */
+    max-height: max(9rem, 100svh - 18rem);
   }
   .lp-part:is([data-part='sport'], [data-part='level']) .lp-pop {
     display: grid;
@@ -538,10 +540,8 @@
   .lp-room {
     min-height: max(100svh, 640px);
   }
-  /* The shirts hang between the headline and the scoreboard; the bar stands where the bench ends. */
   .lp-room .lp-scene {
-    --ay: 0.5;
-    bottom: 10.5rem;
+    --ay: 1;
   }
   .lp-room .lp-stage {
     --pw: 877.5;
@@ -569,6 +569,13 @@
     --cx: var(--cx-tall);
     --cy: var(--cy-tall);
     --nw: 271.9;
+  }
+}
+/* Larger than the screen, so that the shirts hang between the headline and the scoreboard. The picture still covers the
+   screen: a smaller one would count as the largest paint, and the headline is that. */
+@media (max-width: 37.5em) and (max-aspect-ratio: 1) {
+  .lp-room .lp-stage {
+    --full: calc(1.25 * max(100cqw, 100cqh * var(--pw) / var(--ph)));
   }
 }
 @media (min-width: 37.5em) and (max-width: 56.25em) and (max-aspect-ratio: 1) {
