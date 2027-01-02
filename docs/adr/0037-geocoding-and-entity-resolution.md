@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-09
+- Amended by: [0098](0098-geocoded-pin-lies-where-the-address-says.md) (query ladder, judging a hit,
+  which geocode counts)
 - Builds on: [0014](0014-venue-truth-model.md) (observations and facts),
   [0015](0015-venue-data-access.md) (venue data is global), [0017](0017-venue-ingest-and-resolution.md)
   (ingest-time matching, replaced here), [0031](0031-scheduler-ops-and-result-free-fees.md)

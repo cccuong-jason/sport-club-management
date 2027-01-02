@@ -1,14 +1,23 @@
 import vocab from '../../config/geocode.vi.json'
 import { findArea, loadAreas, type Area } from '../area'
-import { addressKey, parseAddress, provinceIndex, type ProvinceIndex } from '../normalize/address'
-import { alternation, foldAligned } from '../text'
+import {
+  addressKey,
+  parseAddress,
+  provinceIndex,
+  type ParsedAddress,
+  type ProvinceIndex,
+} from '../normalize/address'
+import { defaultGazetteer, placeTarget, type Gazetteer } from './place'
+import { isCommonRoad, roadQuery } from './road'
+import { readStreet } from './street'
+import { venueNameQuery } from './venue-name'
 
 /*
- * Vietnamese addresses made ready for a geocoder (ADR 0037). `parseAddress` already reads the
- * markers and their abbreviations (P., Q., TP., TX., H., TT.) and maps a former province to
- * the current one (2025 merger, ADR 0035). On top of that this module splits the street part
- * into a house number and a road: "so 12-14" is house 12, "12/3A" is the alley at house 12,
- * "Ngo 5 Lang Ha" / "Ng. 5" / "hem" / "kiet" is the alley at house 5 of that road.
+ * Vietnamese addresses made ready for a geocoder (ADR 0037, 0098). `parseAddress` already reads
+ * the markers and their abbreviations (P., Q., TP., TX., H., TT.) and maps a former province to
+ * the current one (2025 merger, ADR 0035); street.ts reads the house number and the road. Here
+ * wards and districts written without a marker are recognised by the official lists, and the
+ * queries name the wards of today, because the map no longer has the former ones.
  */
 
 export type GeocodeAddress = {
@@ -18,6 +27,10 @@ export type GeocodeAddress = {
   houseNumber: string | null
   /** Road name without house number or alley marker, as written. */
   road: string | null
+  /** The house stands in an alley off the road ("12/3A", "hem 12"), not at the number itself. */
+  alley: boolean
+  /** In an alley of an alley ("53/564/32"): no pin for it can be exact. */
+  deep: boolean
   /** Ward, commune or special zone as written, without its marker. */
   ward: string | null
   /** True for a numbered ward ("P.12"): abolished in 2025, only meaningful with its district. */
@@ -33,50 +46,6 @@ export type GeocodeAddress = {
   foreign: boolean
 }
 
-const HOUSE_PREFIX = new RegExp(`^(?:${alternation(vocab.houseNumberPrefixes)})\\s+(?=\\d)`)
-const ALLEY = new RegExp(
-  `^(?:(?:${alternation(vocab.alleyMarkers)})\\s*|(?:${alternation(vocab.alleyAbbreviations)})\\.\\s*)(?=\\d)`,
-)
-/** "12", "12A", "12-14", "12 - 14B", "12/3A", "12/3/5": the first number is the one on the road. */
-const NUMBER = /^(\d{1,5}[a-z]?)(?:\s*[-/]\s*\d{1,5}[a-z]?)*(?:\s+|,\s*|$)/
-
-/** Splits one street segment into house number and road. */
-export function splitStreet(segment: string): { houseNumber: string | null; road: string | null } {
-  const { chars, folded } = foldAligned(segment.trim())
-  let at = 0
-  const prefix = HOUSE_PREFIX.exec(folded)
-  if (prefix) at = prefix[0].length
-  const alley = ALLEY.exec(folded.slice(at))
-  if (alley) at += alley[0].length
-  const num = NUMBER.exec(folded.slice(at))
-  if (!num) {
-    const road = chars.join('').trim()
-    return { houseNumber: null, road: road || null }
-  }
-  const houseNumber = chars
-    .slice(at, at + num[1]!.length)
-    .join('')
-    .toUpperCase()
-  const road = chars
-    .slice(at + num[0].length)
-    .join('')
-    .replace(/^[\s,.-]+/, '')
-    .trim()
-  return { houseNumber, road: road || null }
-}
-
-const STARTS_WITH_NUMBER = /^\s*\d/
-
-/** The street segment that names the road: one starting with a number or an alley, else the last. */
-function streetSegment(street: string): string {
-  const segs = street.split(/\s*,\s*/).filter(Boolean)
-  for (const s of segs) {
-    const f = foldAligned(s).folded
-    if (STARTS_WITH_NUMBER.test(f) || HOUSE_PREFIX.test(f) || ALLEY.test(f)) return s
-  }
-  return segs.at(-1) ?? street
-}
-
 let shared: { index: ProvinceIndex; areas: Area[] } | null = null
 const defaults = () => {
   if (!shared) {
@@ -86,19 +55,48 @@ const defaults = () => {
   return shared
 }
 
+/**
+ * "Quan Hoa, Cau Giay, Ha Noi": a ward and a district without their markers. Only the last
+ * segments count, only names the official lists know, and never the first segment, which is the
+ * street.
+ */
+function unmarkedUnits(p: ParsedAddress, g: Gazetteer): ParsedAddress {
+  if (!p.provinceId || !p.street) return p
+  const segs = p.street.split(/\s*,\s*/)
+  const out = { ...p }
+  const last = () => (segs.length > 1 ? segs.at(-1)! : null)
+  let s = last()
+  if (!out.district && s && !/^\d/.test(s) && g.district(p.provinceId, s).length > 0) {
+    out.district = s
+    segs.pop()
+  }
+  s = last()
+  if (!out.ward && s && !/^\d/.test(s)) {
+    const t = placeTarget({ provinceId: p.provinceId, ward: s, district: out.district }, g)
+    if (t?.basis === 'ward') {
+      out.ward = s
+      segs.pop()
+    }
+  }
+  out.street = segs.join(', ')
+  return out
+}
+
 /** Normalizes an address for geocoding. Unknown parts stay null; nothing is invented. */
 export function normalizeAddress(
   raw: string,
   opts: { index?: ProvinceIndex; areas?: Area[] } = {},
 ): GeocodeAddress {
   const d = opts.index && opts.areas ? { index: opts.index, areas: opts.areas } : defaults()
-  const p = parseAddress(raw, d.index)
-  const street = p.street ? splitStreet(streetSegment(p.street)) : { houseNumber: null, road: null }
+  const p = unmarkedUnits(parseAddress(raw, d.index), defaultGazetteer())
+  const street = readStreet(p.street)
   const area = p.provinceId ? findArea(d.areas, p.provinceId) : null
   return {
     raw,
     houseNumber: street.houseNumber,
     road: street.road,
+    alley: street.alley,
+    deep: street.deep,
     ward: p.ward,
     wardNumbered: p.ward !== null && /^\d+$/.test(p.ward.trim()),
     district: p.district,
@@ -120,64 +118,103 @@ export type GeocodeQuery = {
   level: GeocodeLevel
 }
 
-const NUMBERED = (word: string, n: string) => `${word} ${n.trim()}`
-
-/**
- * The query ladder, most precise first: the venue by name in its ward, then house + road,
- * road, ward, former district. Every rung names the province; an address without a province
- * gets no query (a road name alone matches all over the country). Identical queries are
- * dropped.
- */
-export function geocodeQueries(a: GeocodeAddress, venueName?: string | null): GeocodeQuery[] {
-  if (a.foreign || !a.provinceName) return []
-  const province = a.provinceName
-  const district = a.district
-    ? /^\d+$/.test(a.district.trim())
-      ? NUMBERED(vocab.query.numberedDistrict, a.district)
-      : a.district
-    : null
-  // A numbered ward needs its former district; a named ward stands on its own.
-  const ward = a.ward
-    ? a.wardNumbered
-      ? district
-        ? `${NUMBERED(vocab.query.numberedWard, a.ward)}, ${district}`
-        : null
-      : a.ward
-    : null
-  const join = (...parts: (string | null)[]) => parts.filter(Boolean).join(', ')
-  const out: GeocodeQuery[] = []
-  const name = venueName?.trim()
-  // The venue by name: in its named ward or former district (numbered wards are gone from the
-  // map since 2025), else in the province.
-  const namedDistrict = a.district && !/^\d+$/.test(a.district.trim()) ? a.district : null
-  const near = a.ward && !a.wardNumbered ? a.ward : namedDistrict
-  if (name) out.push({ q: join(name, near, province), kind: 'poi', level: 'house' })
-  if (a.houseNumber && a.road) {
-    if (ward)
-      out.push({
-        q: join(`${a.houseNumber} ${a.road}`, ward, province),
-        kind: 'address',
-        level: 'house',
-      })
-    else if (district)
-      out.push({
-        q: join(`${a.houseNumber} ${a.road}`, district, province),
-        kind: 'address',
-        level: 'house',
-      })
-  }
-  if (a.road) {
-    if (ward) out.push({ q: join(a.road, ward, province), kind: 'address', level: 'street' })
-    else if (district)
-      out.push({ q: join(a.road, district, province), kind: 'address', level: 'street' })
-  }
-  if (ward && !a.wardNumbered) out.push({ q: join(ward, province), kind: 'address', level: 'ward' })
-  if (district) out.push({ q: join(district, province), kind: 'address', level: 'district' })
+const isNumber = (s: string) => /^\d+$/.test(s.trim())
+const join = (...parts: (string | null)[]) => parts.filter(Boolean).join(', ')
+const unique = (list: GeocodeQuery[]) => {
   const seen = new Set<string>()
-  return out.filter((x) => {
+  return list.filter((x) => {
     const k = addressKey(x.q)
     if (seen.has(k)) return false
     seen.add(k)
     return true
   })
+}
+
+/**
+ * The query ladder, most precise first and at most four rungs (ADR 0098): the venue by name, the
+ * house on its road, the same without the ward, the ward. Every rung names the province; an address without one gets no query.
+ *
+ * Where the address's ward became one present ward, that name is asked for. A ward that was
+ * split, or only a district, is left out instead of guessed: the judging knows where the hit
+ * must lie. Identical queries are dropped.
+ */
+export function geocodeQueries(
+  a: GeocodeAddress,
+  venueName?: string | null,
+  g: Gazetteer = defaultGazetteer(),
+): GeocodeQuery[] {
+  if (a.foreign || !a.provinceName) return []
+  const province = a.provinceName
+  const target = placeTarget(a, g)
+  const names = target?.codes.map((c) => g.units.get(c)!.name) ?? []
+  const only =
+    names.length === 1
+      ? names[0]!
+      : // One of the wards it was split into kept its name: the likeliest.
+        (names.find((n) => a.ward && addressKey(n) === addressKey(a.ward)) ?? null)
+  const namedWard = a.ward && !a.wardNumbered ? a.ward : null
+  const district = a.district
+    ? isNumber(a.district)
+      ? `${vocab.query.numberedDistrict} ${a.district.trim()}`
+      : a.district
+    : null
+  const name = venueName?.trim()
+  const out: GeocodeQuery[] = []
+  // Without a target nothing precise can be accepted, so nothing precise is asked.
+  if (target) {
+    if (name) {
+      const near = only ?? namedWard ?? (district && !isNumber(a.district!) ? district : null)
+      out.push({ q: join(venueNameQuery(name), near, province), kind: 'poi', level: 'house' })
+    }
+    // Only a house is asked for: a road alone lies within 500 m of the venue half the time.
+    if (a.houseNumber && a.road && !a.deep && !isCommonRoad(a.road)) {
+      const house = `${a.houseNumber} ${roadQuery(a.road)}`
+      const near = only ?? district
+      if (near) out.push({ q: join(house, near, province), kind: 'address', level: 'house' })
+      out.push({ q: join(house, province), kind: 'address', level: 'house' })
+    }
+  }
+  if (only ?? namedWard) {
+    out.push({ q: join(only ?? namedWard, province), kind: 'address', level: 'ward' })
+  } else if (district) {
+    out.push({ q: join(district, province), kind: 'address', level: 'district' })
+  }
+  return unique(out)
+}
+
+/**
+ * The queries of the first version (ADR 0037). Asked no more; their answers are in the cache, and
+ * judging again reads them from there.
+ */
+export function formerGeocodeQueries(a: GeocodeAddress, venueName?: string | null): GeocodeQuery[] {
+  if (a.foreign || !a.provinceName) return []
+  const province = a.provinceName
+  const district = a.district
+    ? isNumber(a.district)
+      ? `${vocab.query.numberedDistrict} ${a.district.trim()}`
+      : a.district
+    : null
+  const ward = a.ward
+    ? a.wardNumbered
+      ? district && `${vocab.query.numberedWard} ${a.ward.trim()}, ${district}`
+      : a.ward
+    : null
+  const out: GeocodeQuery[] = []
+  const name = venueName?.trim()
+  const namedDistrict = a.district && !isNumber(a.district) ? a.district : null
+  const near = a.ward && !a.wardNumbered ? a.ward : namedDistrict
+  if (name) out.push({ q: join(name, near, province), kind: 'poi', level: 'house' })
+  const place = ward ?? district
+  if (a.road && place) {
+    if (a.houseNumber)
+      out.push({
+        q: join(`${a.houseNumber} ${a.road}`, place, province),
+        kind: 'address',
+        level: 'house',
+      })
+    out.push({ q: join(a.road, place, province), kind: 'address', level: 'street' })
+  }
+  if (ward && !a.wardNumbered) out.push({ q: join(ward, province), kind: 'address', level: 'ward' })
+  if (district) out.push({ q: join(district, province), kind: 'address', level: 'district' })
+  return unique(out)
 }

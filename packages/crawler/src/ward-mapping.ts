@@ -101,6 +101,12 @@ type Former = FormerUnit & { codes: Set<string>; split: boolean; resolution: str
 
 export type WardMapping = {
   /**
+   * Every former ward, commune or town of this name in the province, with all the present units
+   * that took over its land (several when it was split). It decides nothing: a caller that has a
+   * pin may check it against them (ADR 0098).
+   */
+  formers(provinceId: string, ward: string): { district: string | null; codes: string[] }[]
+  /**
    * The current unit a former ward, commune or town became, from an address's ward and former
    * district (both as written, without markers). Null when the name is unknown, when it fits
    * several former units (a numbered ward without its district, a name in two districts), or
@@ -153,8 +159,21 @@ export function wardMapping(
     if (list) list.push(f)
     else byName.set(k, [f])
   }
+  // The review list names every target of a split unit, also where a row was merged away.
+  for (const r of data.review) {
+    for (const f of byName.get(`${r.provinceId}|${nameKey(r.name)}`) ?? []) {
+      const same = (f.district ? districtKey(f.district) : '') === districtKey(r.district ?? '')
+      if (f.kind === r.kind && same) for (const c of r.codes) f.codes.add(c)
+    }
+  }
   return {
     size: formers.size,
+    formers(provinceId, ward) {
+      return (byName.get(`${provinceId}|${nameKey(ward)}`) ?? []).map((f) => ({
+        district: f.district,
+        codes: [...f.codes].sort(),
+      }))
+    },
     lookup(provinceId, ward, district) {
       const all = byName.get(`${provinceId}|${nameKey(ward)}`)
       if (!all) return null

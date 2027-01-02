@@ -21,6 +21,8 @@ import {
   NOMINATIM_PUBLIC_URL,
   type GeocodeHit,
   type GeocodeQuery,
+  type PlaceLocator,
+  type PlaceVerdict,
 } from '../src/geocode'
 import fixture from './fixtures/nominatim/search.json'
 import { fakeFetch, json, testHttp } from './helpers'
@@ -33,6 +35,7 @@ const vi = (s: string) =>
 const HCM = vi('Th{e0}nh ph{1ed1} H{1ed3} Ch{ed} Minh')
 const LE_LOI = vi('L{ea} L{1ee3}i')
 const TAN_PHONG = vi('T{e2}n Phong')
+const TAN_HUNG = vi('T{e2}n H{1b0}ng')
 const GO_VAP = vi('G{f2} V{1ea5}p')
 const LANG_HA = vi('L{e1}ng H{1ea1}')
 
@@ -55,7 +58,7 @@ describe('splitStreet', () => {
     ['12', '12', null],
     ['', null, null],
   ])('%s', (input, house, road) => {
-    expect(splitStreet(input)).toEqual({ houseNumber: house, road })
+    expect(splitStreet(input)).toMatchObject({ houseNumber: house, road })
   })
 
   test('property: never throws, a house number is digits with an optional letter', () => {
@@ -108,35 +111,35 @@ describe('normalizeAddress', () => {
 describe('geocodeQueries', () => {
   const q = (raw: string, name?: string) => geocodeQueries(normalizeAddress(raw), name)
 
-  test('the full ladder for a named ward, most precise first', () => {
+  test('name, house in the ward, house in the province, ward: at most four, no road alone', () => {
+    // The former ward is asked for by the one that took it over.
     expect(q(`12 ${LE_LOI}, P. ${TAN_PHONG}, Q.7, TP.HCM`, 'Hoa Mai')).toEqual([
-      { q: `Hoa Mai, ${TAN_PHONG}, ${HCM}`, kind: 'poi', level: 'house' },
-      { q: `12 ${LE_LOI}, ${TAN_PHONG}, ${HCM}`, kind: 'address', level: 'house' },
-      { q: `${LE_LOI}, ${TAN_PHONG}, ${HCM}`, kind: 'address', level: 'street' },
-      { q: `${TAN_PHONG}, ${HCM}`, kind: 'address', level: 'ward' },
-      { q: vi(`Qu{1ead}n 7, ${HCM}`), kind: 'address', level: 'district' },
+      { q: `Hoa Mai, ${TAN_HUNG}, ${HCM}`, kind: 'poi', level: 'house' },
+      { q: `12 ${LE_LOI}, ${TAN_HUNG}, ${HCM}`, kind: 'address', level: 'house' },
+      { q: `12 ${LE_LOI}, ${HCM}`, kind: 'address', level: 'house' },
+      { q: `${TAN_HUNG}, ${HCM}`, kind: 'address', level: 'ward' },
     ])
   })
 
-  test('a numbered ward only travels with its district; the name query skips it', () => {
-    expect(q(`12 ${LE_LOI}, P.12, Q. ${GO_VAP}, TP.HCM`, 'Hoa Mai').map((x) => x.q)).toEqual([
-      `Hoa Mai, ${GO_VAP}, ${HCM}`,
-      vi(`12 ${LE_LOI}, Ph{1b0}{1edd}ng 12, ${GO_VAP}, ${HCM}`),
-      vi(`${LE_LOI}, Ph{1b0}{1edd}ng 12, ${GO_VAP}, ${HCM}`),
-      `${GO_VAP}, ${HCM}`,
-    ])
-    expect(q(`12 ${LE_LOI}, P.12, TP.HCM`).map((x) => x.q)).toEqual([])
-    expect(q(`12 ${LE_LOI}, P.12, TP.HCM`, 'Hoa Mai').map((x) => x.q)).toEqual([`Hoa Mai, ${HCM}`])
+  test('no house is asked for on a numbered road, or deep in an alley', () => {
+    for (const street of ['12 QL13', vi('12 {110}{1b0}{1edd}ng s{1ed1} 8'), `12/3/4 ${LE_LOI}`]) {
+      expect(q(`${street}, P. ${TAN_PHONG}, Q.7, TP.HCM`).map((x) => x.level)).toEqual(['ward'])
+    }
   })
 
-  test('district without ward; nothing without a province; foreign gets nothing', () => {
-    expect(q(`12 ${LE_LOI}, Q. ${GO_VAP}, TP.HCM`).map((x) => x.level)).toEqual([
-      'house',
-      'street',
-      'district',
-    ])
+  test('nothing without a province; foreign gets nothing', () => {
     expect(q(`12 ${LE_LOI}`, 'Hoa Mai')).toEqual([])
     expect(q('1 Main St, Singapore', 'x')).toEqual([])
+  })
+
+  test('property: never more than four queries, each with the province', () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 30 }), fc.string({ maxLength: 20 }), (street, name) => {
+        const all = q(`${street}, P.12, Q. ${GO_VAP}, TP.HCM`, name)
+        expect(all.length).toBeLessThanOrEqual(4)
+        for (const x of all) expect(x.q).toContain(HCM)
+      }),
+    )
   })
 })
 
@@ -155,6 +158,17 @@ const hit = (over: Partial<GeocodeHit> = {}): GeocodeHit => ({
   ...over,
 })
 const addr = normalizeAddress(`12 ${LE_LOI}, P. ${TAN_PHONG}, Q.7, TP.HCM`)
+const IN: PlaceVerdict = { ok: true, by: 'outline' }
+const OUT: PlaceVerdict = { ok: false, by: 'outline' }
+const UNKNOWN: PlaceVerdict = { ok: false, by: 'none' }
+const house = (number: string, road: string, over: Partial<GeocodeHit> = {}) =>
+  hit({
+    category: 'place',
+    type: 'house',
+    name: null,
+    address: { house_number: number, road, city: HCM },
+    ...over,
+  })
 const rung = (kind: GeocodeQuery['kind'], level: GeocodeQuery['level']): GeocodeQuery => ({
   q: 'x',
   kind,
@@ -177,51 +191,93 @@ describe('judging hits', () => {
     ])
     expect(coarser('house', 'ward')).toBe('ward')
     expect(coarser('district', 'street')).toBe('district')
-    expect(judgeHit(hit({ placeRank: 18 }), addr, rung('address', 'district')).level).toBe(
+    expect(judgeHit(hit({ placeRank: 18 }), addr, rung('address', 'district'), IN).level).toBe(
       'district',
     )
   })
 
   test('accuracy from the bounding box, clamped per level', () => {
     expect(accuracyOf(hit(), 'house')).toBe(16)
-    expect(accuracyOf(hit({ bbox: null }), 'street')).toBe(50)
+    // One piece of a road says little about a house on it: never an exact place.
+    expect(accuracyOf(hit({ bbox: null }), 'street')).toBe(1500)
     expect(accuracyOf(hit({ bbox: { south: 10, north: 11, west: 106, east: 107 } }), 'ward')).toBe(
       5000,
     )
   })
 
-  test('a sports place by name, in the right ward and province, is confident', () => {
-    const j = judgeHit(hit(), addr, rung('poi', 'house'))
+  test('a sports place by name is exact on the road of the address, coarse elsewhere', () => {
+    const j = judgeHit(hit(), addr, rung('poi', 'house'), IN, 'Hoa Mai')
     expect(j).toMatchObject({ level: 'house', rejected: false, notes: [] })
     expect(j.confidence).toBeCloseTo(0.99, 2)
-  })
-
-  test('a name query that lands on something else is rejected', () => {
-    expect(
-      judgeHit(hit({ category: 'amenity', type: 'cafe' }), addr, rung('poi', 'house')),
-    ).toMatchObject({
-      rejected: true,
-      notes: ['not_a_sports_place'],
+    const elsewhere = hit({ address: { road: 'Other', city: HCM } })
+    expect(judgeHit(elsewhere, addr, rung('poi', 'house'), IN, 'Hoa Mai')).toMatchObject({
+      level: 'street',
+      rejected: false,
     })
-    expect(
-      judgeHit(hit({ category: 'sport', type: 'soccer' }), addr, rung('poi', 'house')).rejected,
-    ).toBe(false)
   })
 
-  test('another province is rejected; an unknown province, ward or road costs confidence', () => {
-    expect(
-      judgeHit(hit({ address: { city: vi('H{e0} N{1ed9}i') } }), addr, rung('address', 'house')),
-    ).toMatchObject({ rejected: true, notes: expect.arrayContaining(['other_province']) })
-    const unknown = judgeHit(
-      hit({ placeRank: 26, category: 'highway', address: { road: 'Other', suburb: 'Elsewhere' } }),
-      addr,
-      rung('address', 'street'),
-    )
-    expect(unknown.notes).toEqual(['province_unknown', 'ward_differs', 'road_differs'])
-    expect(unknown.confidence).toBeCloseTo(0.65 * 0.7 * 0.6 * 0.5, 3)
-    expect(judgeHit(hit({ address: { city: HCM } }), addr, rung('address', 'house')).notes).toEqual(
-      ['road_differs'],
-    )
+  test('a name query: another kind of place, another name or another place is rejected', () => {
+    const poi = rung('poi', 'house')
+    const cafe = hit({ category: 'amenity', type: 'cafe' })
+    expect(judgeHit(cafe, addr, poi, IN, 'Hoa Mai').notes).toEqual(['not_a_sports_place'])
+    expect(judgeHit(hit(), addr, poi, IN, 'Hoa Sen').notes).toEqual(['other_name'])
+    expect(judgeHit(hit(), addr, poi, OUT, 'Hoa Mai')).toMatchObject({
+      rejected: true,
+      notes: ['other_place'],
+    })
+    expect(judgeHit(hit(), addr, poi, UNKNOWN, 'Hoa Mai').notes).toEqual(['place_unknown'])
+  })
+
+  test('a house: the road, the number, the place and the province must agree', () => {
+    const at = rung('address', 'house')
+    expect(judgeHit(house('12', LE_LOI), addr, at, IN)).toMatchObject({
+      level: 'house',
+      rejected: false,
+    })
+    const marked = vi(`{110}{1b0}{1edd}ng ${LE_LOI}`)
+    expect(judgeHit(house('12', marked), addr, at, IN).rejected).toBe(false)
+    expect(judgeHit(house('12', GO_VAP), addr, at, IN).notes).toEqual(['road_differs'])
+    expect(judgeHit(house('14', LE_LOI), addr, at, IN).notes).toEqual(['house_differs'])
+    expect(judgeHit(house('12', LE_LOI), addr, at, OUT).notes).toEqual(['other_place'])
+    expect(judgeHit(house('12', LE_LOI), addr, at, UNKNOWN).notes).toEqual(['place_unknown'])
+    const hanoi = house('12', LE_LOI, {
+      address: { house_number: '12', road: LE_LOI, city: vi('H{e0} N{1ed9}i') },
+    })
+    expect(judgeHit(hanoi, addr, at, IN).notes).toEqual(['other_province'])
+  })
+
+  test('the house at the mouth of an alley is not the venue in it; the alley itself is', () => {
+    const inAlley = normalizeAddress(`12/3 ${LE_LOI}, P. ${TAN_PHONG}, Q.7, TP.HCM`)
+    const at = rung('address', 'house')
+    expect(judgeHit(house('12', LE_LOI), inAlley, at, IN)).toMatchObject({
+      level: 'street',
+      rejected: false,
+    })
+    const alley = hit({
+      category: 'highway',
+      type: 'service',
+      placeRank: 27,
+      name: vi(`H{1ebb}m 12 ${LE_LOI}`),
+      address: { road: vi(`H{1ebb}m 12 ${LE_LOI}`), city: HCM },
+    })
+    const j = judgeHit(alley, inAlley, at, IN)
+    expect(j).toMatchObject({ level: 'house', rejected: false })
+    expect(j.accuracyM).toBeGreaterThanOrEqual(150)
+  })
+
+  test('a ward only must not contradict; an unknown place or province costs confidence', () => {
+    const ward = hit({
+      category: 'boundary',
+      type: 'administrative',
+      placeRank: 12,
+      addressType: 'suburb',
+      address: {},
+    })
+    const at = rung('address', 'ward')
+    expect(judgeHit(ward, addr, at, OUT).rejected).toBe(true)
+    const j = judgeHit(ward, addr, at, UNKNOWN)
+    expect(j).toMatchObject({ rejected: false, notes: ['province_unknown', 'place_unknown'] })
+    expect(j.confidence).toBeLessThan(judgeHit(ward, addr, at, IN).confidence)
   })
 })
 
@@ -320,32 +376,83 @@ describe('nominatim adapter', () => {
 describe('geocodeAddress', () => {
   const NOW = () => new Date('2026-12-09T00:00:00Z')
   const ladder = geocodeQueries(addr, 'Hoa Mai').map((x) => x.q)
+  const inside: PlaceLocator = {
+    locate: async (points) => ({ distancesM: points.map(() => 0), missing: [] }),
+  }
+  const wardHit = hit({
+    placeRank: 12,
+    category: 'boundary',
+    type: 'administrative',
+    addressType: 'suburb',
+    address: { suburb: vi(`Ph{1b0}{1edd}ng ${TAN_PHONG}`), city: HCM },
+  })
 
-  test('walks the ladder to the first accepted hit and caches every answer', async () => {
-    const g = fakeGeocoder({
-      [ladder[2]!]: [hit({ placeRank: 26, category: 'highway', type: 'residential' })],
-    })
+  test('walks the ladder to the first exact hit and caches every answer', async () => {
+    const g = fakeGeocoder({ [ladder[2]!]: [house('12', LE_LOI)] })
     const cache = memoryGeocodeCache()
-    const r = await geocodeAddress(addr, 'Hoa Mai', { geocoder: g, cache, now: NOW })
+    const opts = { geocoder: g, cache, locator: inside, now: NOW }
+    const r = await geocodeAddress(addr, 'Hoa Mai', opts)
     expect(r).toMatchObject({
       status: 'geocoded',
-      level: 'street',
+      level: 'house',
+      placeBy: 'outline',
       query: ladder[2],
       requests: 3,
       tried: 3,
+      complete: true,
       provider: 'fake',
       fetchedAt: '2026-12-09T00:00:00.000Z',
     })
     expect(g.calls).toEqual(ladder.slice(0, 3))
-    expect([...cache.entries.values()].map((e) => e.status)).toEqual([
-      'not_found',
-      'not_found',
-      'found',
-    ])
     // A second run is answered from the cache: no request.
-    const again = await geocodeAddress(addr, 'Hoa Mai', { geocoder: g, cache, now: NOW })
-    expect(again).toMatchObject({ status: 'geocoded', requests: 0, tried: 3 })
+    expect(await geocodeAddress(addr, 'Hoa Mai', opts)).toMatchObject({ requests: 0, tried: 3 })
     expect(g.calls).toHaveLength(3)
+  })
+
+  test('a house on another road is refused and the walk goes on to the ward', async () => {
+    const g = fakeGeocoder({
+      [ladder[1]!]: [house('12', GO_VAP)],
+      [ladder[3]!]: [wardHit],
+    })
+    const r = await geocodeAddress(addr, 'Hoa Mai', {
+      geocoder: g,
+      cache: memoryGeocodeCache(),
+      locator: inside,
+    })
+    expect(r).toMatchObject({ status: 'geocoded', level: 'ward', rejected: { road_differs: 1 } })
+  })
+
+  test('a coarse pin does not end the search for a finer one', async () => {
+    const road = hit({
+      placeRank: 26,
+      category: 'highway',
+      type: 'residential',
+      address: { road: LE_LOI, city: HCM },
+    })
+    const answers = { [ladder[1]!]: [road], [ladder[2]!]: [house('12', LE_LOI)] }
+    const run = (a: Record<string, GeocodeHit[]>) =>
+      geocodeAddress(addr, null, {
+        geocoder: fakeGeocoder(a),
+        cache: memoryGeocodeCache(),
+        locator: inside,
+      })
+    expect(await run(answers)).toMatchObject({ level: 'house', query: ladder[2] })
+    expect(await run({ [ladder[1]!]: [road] })).toMatchObject({ level: 'street', requests: 2 })
+  })
+
+  test('without a geocoder only the cache speaks, and what is missing is said', async () => {
+    const cache = memoryGeocodeCache()
+    const none = await geocodeAddress(addr, 'Hoa Mai', { geocoder: null, provider: 'fake', cache })
+    expect(none).toMatchObject({ status: 'no_match', requests: 0, reason: 'not_asked' })
+    const g = fakeGeocoder({ [ladder[3]!]: [wardHit] })
+    await geocodeAddress(addr, null, { geocoder: g, cache, locator: inside })
+    const cached = await geocodeAddress(addr, 'Hoa Mai', {
+      geocoder: null,
+      provider: 'fake',
+      cache,
+      locator: inside,
+    })
+    expect(cached).toMatchObject({ status: 'geocoded', level: 'ward', complete: false })
   })
 
   test('stops at the request budget; nothing to ask is no_query', async () => {
@@ -355,40 +462,37 @@ describe('geocodeAddress', () => {
       cache: memoryGeocodeCache(),
       maxRequests: 2,
     })
-    expect(r).toEqual({ status: 'no_match', requests: 2, tried: 2, reason: 'no_hit' })
+    expect(r).toMatchObject({ status: 'no_match', requests: 2, tried: 2, reason: 'not_asked' })
     expect(
       await geocodeAddress(normalizeAddress('nowhere'), null, {
         geocoder: g,
         cache: memoryGeocodeCache(),
       }),
-    ).toEqual({ status: 'no_match', requests: 0, tried: 0, reason: 'no_query' })
+    ).toMatchObject({ status: 'no_match', requests: 0, tried: 0, reason: 'no_query' })
   })
 
-  test('a generic name matching sports places far apart places none; one place mapped twice does', async () => {
-    const far = fakeGeocoder({
-      [ladder[0]!]: [hit(), hit({ lat: 10.75, osm: 'way/2' })],
+  test('a name matching places far apart places none; one place mapped twice does', async () => {
+    const run = (hits: GeocodeHit[]) =>
+      geocodeAddress(addr, 'Hoa Mai', {
+        geocoder: fakeGeocoder({ [ladder[0]!]: hits }),
+        cache: memoryGeocodeCache(),
+        locator: inside,
+      })
+    expect(await run([hit(), hit({ lat: 10.75, osm: 'way/2' })])).toMatchObject({
+      status: 'no_match',
+      rejected: { ambiguous: 1 },
     })
-    const r = await geocodeAddress(addr, 'Hoa Mai', {
-      geocoder: far,
-      cache: memoryGeocodeCache(),
-      maxRequests: 1,
+    expect(await run([hit(), hit({ lat: 10.7305, osm: 'node/2' })])).toMatchObject({
+      status: 'geocoded',
+      level: 'house',
+      osm: 'way/1',
     })
-    expect(r.status).toBe('no_match')
-    const twice = fakeGeocoder({ [ladder[0]!]: [hit(), hit({ lat: 10.7305, osm: 'node/2' })] })
-    expect(
-      await geocodeAddress(addr, 'Hoa Mai', { geocoder: twice, cache: memoryGeocodeCache() }),
-    ).toMatchObject({ status: 'geocoded', level: 'house', osm: 'way/1' })
   })
 
-  test('rejected and weak hits are skipped; geocoder errors propagate', async () => {
-    const g = fakeGeocoder({
-      [ladder[1]!]: [hit({ address: { city: vi('H{e0} N{1ed9}i') } })],
-      [ladder[3]!]: [
-        hit({ placeRank: 18, category: 'boundary', type: 'administrative', address: {} }),
-      ],
-    })
+  test('weak hits are skipped; geocoder errors propagate', async () => {
+    const weak = hit({ placeRank: 18, category: 'boundary', type: 'administrative', address: {} })
     const r = await geocodeAddress(addr, null, {
-      geocoder: g,
+      geocoder: fakeGeocoder({ [ladder[3]!]: [weak] }),
       cache: memoryGeocodeCache(),
       minConfidence: 0.3,
     })
@@ -451,20 +555,21 @@ describe('recorded Nominatim answers (fixture, ODbL)', () => {
       answer('street').q.replace(/^12 /, '12 ').replace(', S', vi(', Ph{1b0}{1edd}ng S')),
     )
     const r = await geocodeAddress(a, null, { geocoder: replay(), cache: memoryGeocodeCache() })
-    expect(r).toMatchObject({ status: 'geocoded', level: 'street', requests: 1 })
+    expect(r).toMatchObject({ status: 'geocoded', level: 'street', requests: 2 })
     if (r.status !== 'geocoded') throw new Error('unreachable')
-    expect(r.confidence).toBeGreaterThan(0.65)
-    expect(r.accuracyM).toBeLessThanOrEqual(500)
+    expect(r.confidence).toBeCloseTo(0.65, 2)
+    expect(r.accuracyM).toBeGreaterThanOrEqual(1500)
   })
 
   test('end to end: the stadium by name, its ward found in the display name', async () => {
     const q = answer('stadium').q
     const [name, ward, province] = q.split(', ')
-    const a = normalizeAddress(vi(`Ph{1b0}{1edd}ng ${ward}, ${province}`))
+    const road = vi('L{ea} {110}{1ee9}c Th{1ecd}')
+    const a = normalizeAddress(vi(`${road}, Ph{1b0}{1edd}ng ${ward}, ${province}`))
     const r = await geocodeAddress(a, name!, { geocoder: replay(), cache: memoryGeocodeCache() })
     expect(r).toMatchObject({ status: 'geocoded', level: 'house', query: q })
     if (r.status !== 'geocoded') throw new Error('unreachable')
-    expect(r.confidence).toBeGreaterThan(0.9)
+    expect(r.confidence).toBeCloseTo(0.9, 2)
   })
 
   test('a ward query: the ward itself wins over a neighbourhood of the same name elsewhere', async () => {

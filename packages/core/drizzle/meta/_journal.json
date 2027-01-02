@@ -596,6 +596,20 @@
       "when": 1798835438024,
       "tag": "0084_public_stats_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1798911315247,
+      "tag": "0085_geocode_judging",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798911357826,
+      "tag": "0086_geocode_judging_rls",
+      "breakpoints": true
     }
   ]
 }

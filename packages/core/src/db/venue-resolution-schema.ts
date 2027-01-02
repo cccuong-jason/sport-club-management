@@ -13,7 +13,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import { jsonb } from './json'
 import { uuidv7 } from './uuidv7'
-import { venues } from './venue-schema'
+import { observations, venues } from './venue-schema'
 
 /*
  * Venue entity resolution and geocoding (ADR 0037). Global venue data like venue-schema.ts:
@@ -191,10 +191,21 @@ export const venueGeocodes = pgTable(
     attempts: integer('attempts').notNull().default(1),
     lastErrorCode: text('last_error_code'),
     nextAttemptAt: tstz('next_attempt_at'),
+    /** The rules this outcome was judged by, and the queries that were asked (ADR 0098). */
+    judgeVersion: integer('judge_version').notNull().default(1),
+    queryVersion: integer('query_version').notNull().default(1),
+    /**
+     * The geocoder observation in effect. Observations are never deleted, so an earlier pin that
+     * is judged wrong stays in the log and no longer counts (recomputeVenue).
+     */
+    observationId: uuid('observation_id').references(() => observations.id, {
+      onDelete: 'set null',
+    }),
     createdAt: tstz('created_at').notNull().defaultNow(),
     updatedAt: tstz('updated_at').notNull().defaultNow(),
   },
   (t) => [
+    index('venue_geocodes_judge_idx').on(t.judgeVersion),
     check('venue_geocodes_status_ck', sql`${t.status} in ('geocoded', 'no_match', 'failed')`),
     check(
       'venue_geocodes_level_ck',

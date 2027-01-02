@@ -13,6 +13,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import {
   areasByCode,
+  distancesToAreas,
   getAreaOutline,
   listAreas,
   listUnitNames,
@@ -87,6 +88,30 @@ beforeAll(async () => {
 }, 120_000)
 afterAll(async () => {
   await t?.close()
+})
+
+describe('distancesToAreas (ADR 0098)', () => {
+  test('metres to the nearest outline, 0 inside, and the units not drawn', async () => {
+    const r = await distancesToAreas(t.db, ['27000', '27628'], [inside, beside, notch])
+    expect(r.missing).toEqual(['27628'])
+    expect(r.distancesM[0]).toBe(0)
+    expect(r.distancesM[1]).toBeGreaterThan(5_000)
+    expect(r.distancesM[2]).toBeGreaterThan(0)
+    const both = await distancesToAreas(t.db, ['27000', '27001'], [beside])
+    expect(both).toEqual({ distancesM: [0], missing: [] })
+  })
+
+  test('nothing drawn, unknown or asked', async () => {
+    expect(await distancesToAreas(t.db, ['27628'], [inside])).toEqual({
+      distancesM: [null],
+      missing: ['27628'],
+    })
+    expect(await distancesToAreas(t.db, ['x', '99999'], [inside])).toEqual({
+      distancesM: [null],
+      missing: ['x', '99999'],
+    })
+    expect(await distancesToAreas(t.db, ['27000'], [])).toEqual({ distancesM: [], missing: [] })
+  })
 })
 
 describe('areas', () => {

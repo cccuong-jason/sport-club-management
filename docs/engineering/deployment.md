@@ -243,6 +243,7 @@ A migration that removes or rewrites data needs its own plan before it ships; no
 | Chromium works | `docker compose run --rm worker browser-check` |
 | Try Overture without writing (ADR 0073) | `docker compose run --rm worker crawl --area provinces --sources osm_extract,overture --dry-run` |
 | LLM judge now (section 11.6) | `docker compose run --rm worker judge --limit 50` (`--top 20`, `--golden`) |
+| Judge stored geocodes again, no requests (ADR 0098) | `docker compose run --rm worker geocode-rejudge` (`--dry-run` first) |
 | Restart the worker | `docker compose restart worker` (graceful: 60 s to finish jobs) |
 
 - **Health:** `https://<API_DOMAIN>/health` (API up) and `https://<API_DOMAIN>/health/jobs`
