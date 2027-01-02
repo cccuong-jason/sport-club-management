@@ -80,6 +80,7 @@ export function Room({ day }: { day: number | null }) {
           </div>
           <div className="lp-paint" />
         </div>
+        <Plate picture={(form) => roomPicture(form, 'dark')} size={ROOM} className="lp-under" />
         {[0, 1, 2].map((place) => {
           const at = (form: Form) => {
             const { x, y, w, h, hook, chest } = ROOM[form].shirts[place]!

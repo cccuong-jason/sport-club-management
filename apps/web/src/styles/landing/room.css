@@ -2,9 +2,9 @@
 
 .lp-room {
   display: flex;
-  min-height: max(100svh, 660px);
+  min-height: calc(max(100svh, 660px) + var(--edge));
   flex-direction: column;
-  padding: max(15.5svh, 5.5rem) var(--lp-edge) 2rem;
+  padding: max(15.5svh, 5.5rem) var(--lp-edge) calc(2rem + var(--edge));
   user-select: none;
   background: hsl(var(--flat-room));
   /* A ball is pulled sideways; up and down stays the page's. */
@@ -417,7 +417,7 @@
 
 @media (max-width: 56.25em) {
   .lp-room {
-    padding: 4.5rem 0.625rem 0.625rem;
+    padding: 4.5rem 0.625rem calc(0.625rem + var(--edge));
   }
   .lp-room .lp-say {
     padding-left: 0.375rem;
@@ -538,7 +538,7 @@
 }
 @media (max-width: 56.25em) and (max-aspect-ratio: 1) {
   .lp-room {
-    min-height: max(100svh, 640px);
+    min-height: calc(max(100svh, 640px) + var(--edge));
   }
   .lp-room .lp-scene {
     --ay: 1;

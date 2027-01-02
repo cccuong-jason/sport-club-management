@@ -6,7 +6,7 @@
 .lp-handoff {
   /* Of the picture, not of the text: larger letters do not make the people larger. */
   min-height: clamp(720px, 100svh, 920px);
-  padding: 2.75rem var(--lp-edge) 6rem;
+  padding: calc(1rem + var(--edge)) var(--lp-edge) 6rem;
   color: hsl(var(--flat-ink));
   background: hsl(var(--flat-teal));
 }
@@ -87,7 +87,7 @@
 @media (max-width: 56.25em) {
   .lp-handoff {
     min-height: 780px;
-    padding-top: 1.75rem;
+    padding-top: calc(0.5rem + var(--edge));
   }
   .lp-handoff :is(h2, .lp-then) {
     font-size: min(2.625rem, 10.6vw);

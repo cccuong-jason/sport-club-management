@@ -1,7 +1,7 @@
 /* The landing's city at night (ADR 0081; components/landing/City, effects/city.ts). */
 
 .lp-city {
-  min-height: max(100svh, 660px);
+  min-height: calc(max(100svh, 660px) + var(--edge));
   background: hsl(var(--flat-night));
 }
 .lp-city .lp-scene {
@@ -279,7 +279,7 @@
   .lp-city .lp-say {
     width: 100%;
     min-height: 262px;
-    padding: 4.5rem 1rem 1.75rem;
+    padding: calc(3rem + var(--edge)) 1rem 1.75rem;
     background: hsl(var(--flat-pitch));
   }
   .lp-city h2 {

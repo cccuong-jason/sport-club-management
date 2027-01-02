@@ -99,7 +99,7 @@
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
   /* Long enough to read each title and its sentence. */
   .lp-team {
-    height: 300svh;
+    height: 400svh;
   }
   .lp-leads > p {
     transition: opacity 0.25s;

@@ -5,6 +5,7 @@ import '@/styles/landing/days.css'
 import '@/styles/landing/numbers.css'
 import '@/styles/landing/city.css'
 import '@/styles/landing/story.css'
+import '@/styles/landing/edges.css'
 import '@/styles/landing/team.css'
 import '@/styles/landing/after.css'
 import '@/styles/landing/features.css'
@@ -31,7 +32,9 @@ import { LandingHeader } from '@/components/landing/LandingHeader'
 import { LastCall } from '@/components/landing/LastCall'
 import { Numbers } from '@/components/landing/Numbers'
 import { Questions } from '@/components/landing/Questions'
-import { Seam } from '@/components/landing/Seam'
+import { Picture } from '@/components/landing/Picture'
+import { screenArt } from '@/components/landing/story-art'
+import { Edge, Seam } from '@/components/landing/Seam'
 import { Showcase } from '@/components/landing/Showcase'
 import { Team } from '@/components/landing/Team'
 import type { AreaView, Copy, DayView } from '@/components/landing/view'
@@ -149,14 +152,30 @@ export default async function LandingPage({ params, searchParams }: Props) {
             <Team />
             <AfterGame />
             <Features />
+            <Edge to="sports" />
           </>
         }
         end={
           <>
+            <Edge to="gallery">
+              <svg viewBox="0 0 560 560">
+                <circle cx="280" cy="280" r="270" />
+                <path d="M200 22L360 538" />
+              </svg>
+            </Edge>
             <Gallery />
+            <Edge to="showcase">
+              <Picture art={screenArt('card', locale)} className="lp-first" />
+            </Edge>
             <Showcase />
             <Handoff />
+            <Edge to="faq" />
+            <Seam ball="basketball" />
             <Questions />
+            <Edge to="last">
+              <i />
+              <i />
+            </Edge>
             <LastCall />
           </>
         }

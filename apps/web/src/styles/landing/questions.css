@@ -1,6 +1,8 @@
 /* Questions and answers (ADR 0081; components/landing/Questions). */
 
 .lp-questions {
+  /* The ball that rolls in passes between the gym and the words. */
+  isolation: auto;
   display: grid;
   gap: 3.5rem;
   grid-template-columns: 1fr 1.25fr;
@@ -10,22 +12,19 @@
 }
 .lp-gym {
   position: absolute;
-  z-index: -1;
+  z-index: 0;
   inset: 0;
   background: url('/landing/gym.v1.webp') 50% 100% / cover;
+}
+.lp-questions > :not(.lp-gym) {
+  position: relative;
+  z-index: 3;
 }
 .lp-questions h2 {
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: clamp(2.75rem, 4.6vw, 4.875rem);
   font-weight: 800;
   line-height: 1.12;
-}
-.lp-roll {
-  --drift: -0.12;
-  --roll: 45deg;
-  width: min(27vw, 25rem);
-  height: auto;
-  margin: 3.75rem 0 0 2vw;
 }
 .lp-answers {
   display: grid;
@@ -98,14 +97,6 @@
   }
   .lp-questions h2 {
     font-size: min(2.625rem, 10.8vw);
-  }
-  .lp-roll {
-    position: absolute;
-    z-index: -1;
-    top: 1.5rem;
-    right: -2.75rem;
-    width: min(8.75rem, 36vw);
-    margin: 0;
   }
   .lp-answers summary {
     min-height: 4rem;

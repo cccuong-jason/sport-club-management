@@ -150,7 +150,7 @@
  */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
   .lp-features {
-    height: 470svh;
+    height: 570svh;
   }
   .lp-features ul {
     --gap: 0.875rem;

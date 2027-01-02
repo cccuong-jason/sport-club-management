@@ -4,9 +4,7 @@
  */
 
 /* The next section's colour tears into this one. */
-.lp-section[id='city'],
-.lp-after,
-.lp-sports {
+.landing-page {
   --edge: clamp(3.375rem, 8vw, 7.5rem);
 }
 .lp-section[id='city']::before,
@@ -134,6 +132,15 @@
   right: -5vw;
   width: 20vw;
 }
+.lp-seam[data-ball='basketball'] {
+  z-index: 2;
+}
+.lp-seam[data-ball='basketball'] > img {
+  /* Below the title of the questions. */
+  top: calc(10.625rem + 2.24 * clamp(2.75rem, 4.6vw, 4.875rem));
+  left: calc(var(--lp-edge) + 2vw);
+  width: min(27vw, 25rem);
+}
 .lp-seam[data-ball='football'] > img {
   --drift: 0.5;
   top: -17vw;
@@ -142,8 +149,7 @@
 }
 .lp-seam > img,
 .lp-row,
-.lp-gym,
-.lp-roll {
+.lp-gym {
   height: auto;
 }
 
@@ -154,8 +160,7 @@
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .lp-seam > img,
-    .lp-row,
-    .lp-roll {
+    .lp-row {
       --way: calc(var(--drift) * (50vh + 50%));
       animation: lp-drift linear both;
       animation-timeline: view();
@@ -184,6 +189,13 @@
 }
 
 @media (max-width: 56.25em) {
+  .lp-seam[data-ball='basketball'] > img {
+    --from: 0vw;
+    top: 1.5rem;
+    right: -2.75rem;
+    left: auto;
+    width: min(8.75rem, 36vw);
+  }
   .lp-crowd {
     background-image: url('/landing/crowd-small.v1.webp');
   }

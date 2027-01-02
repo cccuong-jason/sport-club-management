@@ -25,13 +25,18 @@ const SECTIONS = [
 const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
 const door = (page: Page, id: (typeof DOORS)[number]) => page.locator(`[data-door=${id}]`)
 const button = (page: Page, id: (typeof DOORS)[number]) => door(page, id).locator('h3 a')
-/** Scrolls to a part of a section's way, 0 to 1, as a jump. */
+/** Scrolls to a part of a section's way, 0 to 1, as a jump. The next section covers the last screen of a held one. */
 const scrollInto = (page: Page, css: string, part = 0) =>
   page.evaluate(
     ([css, part]) => {
       const el = document.querySelector<HTMLElement>(css)!
       const top = el.getBoundingClientRect().top + scrollY
-      scrollTo({ top: top + (el.offsetHeight - innerHeight) * part, behavior: 'instant' })
+      const hold = el.querySelector('.lp-hold')
+      const covered = hold && getComputedStyle(hold).position === 'sticky' ? 2 : 1
+      scrollTo({
+        top: top + (el.offsetHeight - covered * innerHeight) * part,
+        behavior: 'instant',
+      })
     },
     [css, part] as const,
   )
@@ -93,6 +98,49 @@ test('the shirt leaves its hook, waits by the game and makes the team complete',
   await expect(shirt).toHaveCSS('opacity', '0')
   await expect(team.locator('.lp-squad [data-who=m]')).toHaveCSS('opacity', '1')
   await expect(clock).not.toHaveText('18:00')
+})
+
+test('no section ends in a straight line, and the two held ones stand still below the next', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  // Each section begins with paint of its own, or the one before it ends in the next one's.
+  const straight = await page.evaluate(() => {
+    const brush = (el: Element, part?: string) =>
+      getComputedStyle(el, part).maskImage.includes('brush-edge')
+    const parts = [
+      ...document.querySelectorAll('.landing section, .lp-edge, .lp-foot'),
+    ] as HTMLElement[]
+    return parts.flatMap((el, i) => {
+      const before = parts[i - 1]
+      if (!i || el.matches('.lp-edge')) return []
+      const painted =
+        brush(el) ||
+        brush(before!, '::before') ||
+        brush(before!, '::after') ||
+        el.querySelector(':scope > svg')
+      return painted ? [] : [el.id || el.className]
+    })
+  })
+  expect(straight).toEqual([])
+  for (const [held, next] of [
+    ['.lp-team .lp-hold', '#after'],
+    ['.lp-features .lp-hold', '.lp-sports'],
+  ] as const)
+    for (const share of [0.8, 0.3, 0.6]) {
+      await page.locator(next).evaluate(
+        (el, share) =>
+          scrollTo({
+            top: el.getBoundingClientRect().top + scrollY - innerHeight * share,
+            behavior: 'instant',
+          }),
+        share,
+      )
+      expect(
+        await page.locator(held).evaluate((el) => Math.round(el.getBoundingClientRect().top)),
+        `${held} at ${share}`,
+      ).toBe(0)
+    }
 })
 
 test('strengths fly onto the card, and a press changes them', async ({ page }) => {
@@ -167,7 +215,7 @@ test('no words of a door lie over each other or over its phone, in any step of t
       const met = await page.evaluate(async () => {
         const section = document.querySelector<HTMLElement>('#features')!
         const top = section.getBoundingClientRect().top + scrollY
-        const way = section.offsetHeight - innerHeight
+        const way = section.offsetHeight - 2 * innerHeight
         const frame = () =>
           new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
         const words = (el: Element) => {

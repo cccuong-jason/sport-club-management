@@ -124,7 +124,8 @@ export function startJourney(main: HTMLElement): { stop(): void } {
     const top = (el: HTMLElement) => el.getBoundingClientRect().top + y
     const cityY = top(city)
     const teamY = top(team)
-    const way = team.offsetHeight - H
+    // The last screen of it lies below the grass that is painted over it.
+    const way = team.offsetHeight - 2 * H
     const leave = H * 0.1
     const arrive = cityY - H * 0.06
     const go = cityY + H * 0.22

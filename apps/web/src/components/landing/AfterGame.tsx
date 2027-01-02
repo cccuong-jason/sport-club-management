@@ -16,6 +16,7 @@ export async function AfterGame() {
   return (
     <section id="after" className="lp-section lp-after" aria-labelledby="after-title">
       <div className="lp-sideline" aria-hidden />
+      <div className="lp-dusk" aria-hidden />
       <Stands />
       <div className="lp-say">
         <h2 id="after-title">

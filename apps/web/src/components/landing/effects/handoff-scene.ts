@@ -744,7 +744,10 @@ export function drawHandoff(s: Scene, t: number) {
   const tower = s.calm ? 2.1 : 0.99 + 0.315 * grow * JOBS + 0.1
   const m = Math.max(
     60,
-    beside ? most : Math.min(most, (floor - Math.max(...over.map((w) => w.bottom)) - 24) / tower),
+    // Clear of the torn upper edge, too.
+    beside
+      ? Math.min(most, (floor - H * 0.13) / tower)
+      : Math.min(most, (floor - Math.max(...over.map((w) => w.bottom)) - 24) / tower),
   )
   const waving = () => {
     const free = t - DONE + 0.55

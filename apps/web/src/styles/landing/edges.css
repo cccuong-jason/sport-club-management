@@ -1,0 +1,169 @@
+/*
+ * From one section to the next (ADR 0091; components/landing/Seam): the next ground is painted over the last one. Two held
+ * sections (the night pitch, the features) stand still below it. Without code or motion the same edges stand still.
+ */
+
+.lp-edge {
+  position: relative;
+  z-index: 2;
+  height: 0;
+  pointer-events: none;
+}
+.lp-edge::before {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: var(--edge);
+  content: '';
+  background: hsl(var(--next));
+  mask: url('/landing/brush-edge.v1.webp') 50% 0 / auto 100% repeat-x;
+}
+.lp-edge[data-to='sports'] {
+  --next: var(--flat-sand);
+}
+.lp-edge[data-to='faq'] {
+  --next: var(--flat-cream);
+}
+.lp-edge[data-to='last'] {
+  --next: var(--flat-night);
+}
+/* These two edges belong to the sections. */
+.lp-edge:is([data-to='gallery'], [data-to='showcase'])::before {
+  content: none;
+}
+
+/* A section that begins with a picture is torn itself: a strip of paint before it would end in a straight line. */
+.lp-city,
+.lp-after,
+.lp-showcase,
+.lp-handoff {
+  margin-top: calc(-1 * var(--edge));
+  mask:
+    url('/landing/brush-edge.v1.webp') 50% 0 / auto var(--edge) repeat-x,
+    linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink))) 0 calc(var(--edge) - 1px) / 100%
+      100% no-repeat;
+}
+/* The room is as much longer as the city covers, and its floor goes on: the same picture, turned over. */
+.lp-room .lp-scene {
+  bottom: var(--edge);
+}
+.lp-stage > .lp-under > img {
+  position: absolute;
+  top: calc(100% - 1px);
+  transform: scaleY(-1);
+}
+
+/* The court of the sand goes on over the green. */
+.lp-edge > svg {
+  position: absolute;
+  --wide: min(34vw, 22rem);
+  top: calc(var(--wide) / -2);
+  right: 5vw;
+  width: var(--wide);
+  height: var(--wide);
+  fill: none;
+  stroke: hsl(var(--flat-cream));
+  stroke-width: 16;
+}
+
+/* A phone of the wall, already in the gallery. */
+.lp-edge > .lp-first {
+  position: absolute;
+  top: -15vw;
+  right: 20vw;
+  width: max(8.5rem, 16.6vw);
+  height: auto;
+  border-radius: 1.5rem;
+  transform: rotate(11deg);
+}
+
+/* Dusk falls on the grass. */
+.lp-dusk {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: hsl(var(--flat-dusk));
+  opacity: 0;
+}
+
+/* The floor of the gym goes dark in three strokes. */
+.lp-edge[data-to='last'] > i {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: var(--edge);
+  background: hsl(var(--flat-sand-shade));
+  mask: url('/landing/brush-edge.v1.webp') 20% 0 / auto 100% repeat-x;
+  translate: 0 -70%;
+}
+.lp-edge[data-to='last'] > i + i {
+  background: hsl(var(--flat-shade));
+  mask-position: 75% 0;
+  translate: 0 -35%;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
+  .lp-edge[data-to='sports'] {
+    margin-top: -100svh;
+  }
+  .lp-after {
+    margin-top: calc(-100svh - var(--edge));
+  }
+}
+
+@media (max-width: 56.25em) {
+  /* Above the title, which has the whole width here. */
+  .lp-edge > .lp-first {
+    top: -16rem;
+    right: 6vw;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lp-dusk {
+      animation: lp-dusk linear both;
+      animation-range: exit 0% exit 75%;
+      animation-timeline: view();
+    }
+    .lp-wall {
+      animation: lp-sink linear both;
+      animation-range: exit 0% exit 100%;
+      animation-timeline: view();
+    }
+    .lp-edge > .lp-first {
+      --way: 9vw;
+      animation: lp-drift linear both;
+      animation-timeline: view();
+    }
+    .lp-seam[data-ball='basketball'] > img {
+      animation: lp-roll-in ease-out both;
+      animation-range: entry 0% cover 45%;
+      animation-timeline: view();
+    }
+    .lp-edge[data-to='last'] > i {
+      animation: lp-stroke linear both;
+      animation-range: cover 0% cover 60%;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes lp-dusk {
+  to {
+    opacity: 1;
+  }
+}
+/* Out of the scene before, to its place beside the questions. */
+@keyframes lp-roll-in {
+  from {
+    translate: var(--from, 14vw) -26vw;
+    rotate: 200deg;
+  }
+}
+@keyframes lp-stroke {
+  from {
+    translate: 0 0;
+  }
+}

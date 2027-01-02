@@ -9,7 +9,7 @@
   grid-template:
     'say card' auto
     'skills card' auto / 1.25fr 1fr;
-  padding: 6.875rem var(--lp-edge) 9.375rem;
+  padding: calc(4rem + var(--edge)) var(--lp-edge) 9.375rem;
   background: hsl(var(--flat-grass));
 }
 .lp-sideline {
