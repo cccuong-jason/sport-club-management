@@ -75,6 +75,16 @@ test('the first screen holds the headline, the numbers, four questions and the s
   await expect(page.getByRole('link', { name: /OpenStreetMap/ })).toBeVisible()
 })
 
+test('the logo is whole in the built page: the jersey, its question mark, eight letters and the accents', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  const logo = page.locator('.lp-head svg.logo')
+  await expect(logo).toHaveAccessibleName(msg('vi', 'Brand.name'))
+  await expect(logo.locator('.logo-shirt, .logo-ask, .logo-dot')).toHaveCount(3)
+  await expect(logo.locator('.logo-letters > path')).toHaveCount(11)
+})
+
 test('the words are readable on the pictures behind them, in both themes', async ({ page }) => {
   test.slow()
   await page.emulateMedia({ reducedMotion: 'reduce' })

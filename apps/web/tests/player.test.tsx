@@ -134,5 +134,8 @@ test('people in a line differ, always the same way; every kit has its colours', 
 
 test('the logo says the name', () => {
   render(<Logo name="The brand" />)
-  expect(screen.getByRole('img', { name: 'The brand' })).toBeInTheDocument()
+  const logo = screen.getByRole('img', { name: 'The brand' })
+  // Eight letters, and nothing of it leans (ADR 0094).
+  expect(logo.querySelectorAll('.logo-letters > :not(.logo-roof, .logo-hook)')).toHaveLength(8)
+  expect(logo.outerHTML).not.toMatch(/skew|rotate|matrix/)
 })

@@ -280,33 +280,35 @@
   width: auto;
   height: 1.875rem;
   overflow: visible;
-  --logo-shirt: var(--brand-tomato);
-  --logo-ask: var(--brand-cream);
-  --logo-hook: var(--brand-tomato);
 }
 .logo-shirt {
   fill: hsl(var(--logo-shirt));
+  stroke: hsl(var(--logo-shirt));
+  stroke-width: 7;
+  stroke-linejoin: round;
 }
 .logo-ask {
   fill: none;
   stroke: hsl(var(--logo-ask));
   stroke-width: 11.5;
 }
-.logo-ask + path {
+.logo-dot {
   fill: hsl(var(--logo-ask));
 }
 .logo-letters {
   fill: none;
   stroke: currentColor;
-  stroke-width: 20;
+  stroke-width: 19;
+}
+.logo-filled {
+  fill: currentColor;
+  stroke: none;
 }
 .logo-roof {
-  stroke-width: 12;
+  stroke-width: 11.5;
 }
 .logo-hook {
-  fill: none;
-  stroke: hsl(var(--logo-hook));
-  stroke-width: 10.5;
+  stroke-width: 10;
 }
 @media (min-width: 761px) {
   .logo {

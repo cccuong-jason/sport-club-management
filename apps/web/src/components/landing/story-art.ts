@@ -69,7 +69,7 @@ export const screenArt = (
   feature: keyof typeof KIT | 'home' | 'when' | 'card' | 'map',
   locale: string,
 ): Art => ({
-  src: `/landing/screen-${feature}-${locale}.v1.webp`,
+  src: `/landing/screen-${feature}-${locale}.v2.webp`,
   width: 585,
   height: 1200,
 })

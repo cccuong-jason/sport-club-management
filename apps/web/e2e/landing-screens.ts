@@ -13,7 +13,7 @@ import sharp from 'sharp'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3100'
 const OUT = process.env.OUT ?? join(import.meta.dirname, '../public/landing')
-const VERSION = 'v1'
+const VERSION = 'v2'
 const SCREENS = [
   { name: 'find', as: 'e2e_player', path: '/games' },
   { name: 'create', as: 'e2e_player', path: '/games/new' },

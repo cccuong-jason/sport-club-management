@@ -16,7 +16,7 @@
 - **In the scene of the eight sports the name stands at the top right** with its ball or bat; the pause button stays below.
 - **Answers stay native `details`** and open in CSS (`::details-content`): height, text and sign in 260 ms, both ways. A browser that cannot
   animate to `auto` is told the height by a small file; one that has no `::details-content` opens at once.
-- **A way back to the top** after the first screen: 48 px, a ball under an arrow. The pause buttons stand beside its column and the footer
+- **A way back to the top** after the first screen: 48 px, a ball under an arrow. The pause buttons stand beside its column or on the other side, and the footer
   pushes it up, so it never covers what can be pressed there. Focus goes to the headline.
 - **The language switch's mark stretches** towards the other language while that is pressed and draws together on the next page. CSS only.
 

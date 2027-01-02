@@ -51,6 +51,9 @@
   --brand-pitch: 138.2 58.5% 26.5%;
   --brand-ink: 144 35.7% 11%;
   --brand-cream: 45.7 72.4% 94.3%;
+  /* the logo's jersey, and the question mark on it (ADR 0094); its letters take the text colour */
+  --logo-shirt: 11.7 81.7% 50.8%;
+  --logo-ask: 46.7 100% 98.2%;
   /* one meaning per colour (DESIGN.md section 2): the main action of a screen, a supporting one, what
      needs the player's attention, one short urgent fact (on a panel), what is past or called off; the
      block of a date, a big number of a row, and the bars at a phone's lower edge */
