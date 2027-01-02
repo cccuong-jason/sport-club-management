@@ -49,13 +49,17 @@
   top: 0;
   bottom: auto;
 }
-.lp-edge[data-to='city'] {
-  --next: var(--flat-sky);
+/* Roofs and the colour behind the words stand in these strokes, and the floor above has one colour: that is painted down. */
+.lp-city {
+  clip-path: inset(calc(var(--edge) * 0.22) 0 0);
 }
-/* The colour behind the words begins in the strokes. */
 .lp-edge[data-to='city']::before {
-  background: url('/landing/city-veil.v1.webp') 0 0 / 40% calc(max(100svh, 660px) + var(--edge))
-    no-repeat hsl(var(--next));
+  background: hsl(var(--flat-floor));
+  mask:
+    url('/landing/brush-edge.v1.webp') 50% 0 / auto 100% repeat-x,
+    linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink)));
+  mask-composite: exclude;
+  clip-path: inset(22% 0 0);
 }
 .lp-edge[data-to='after'] {
   --next: var(--flat-stands);
@@ -184,7 +188,13 @@
 }
 
 @media (max-width: 56.25em) and (max-aspect-ratio: 1) {
+  /* There the city begins with one colour. */
+  .lp-city {
+    clip-path: inset(calc(var(--edge) - 1px) 0 0);
+  }
   .lp-edge[data-to='city']::before {
     background: hsl(var(--flat-pitch));
+    mask: url('/landing/brush-edge.v1.webp') 50% 0 / auto 100% repeat-x;
+    clip-path: none;
   }
 }

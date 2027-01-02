@@ -226,6 +226,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   sports, and between the sports and the questions (`story` and `end` in `app/[locale]/page.tsx`).
 - **Venue photographs and the wall of screens** (`cccuong-jason/landing7`, ADR 0081, stacked on landing6), between the sports and the
   questions.
+- **The landing is light to draw** (`cccuong-jason/landing-perf`, ADR 0097): the same look without filters and large masks. Measure with
+  `apps/web/scripts/landing-perf.mjs`; CI counts what is heavy (`e2e/landing-light.spec.ts`). Do not merge before the owner looked.
 - **The comparison** (`cccuong-jason/landing8`, ADR 0084, stacked on landing7): five jobs go over to the app, then eight sports are
   played. Do not merge before the owner looked.
 - **Empty states** (`cccuong-jason/empty-states`, ADR 0083, stacked on landing7). One component in two sizes for every page

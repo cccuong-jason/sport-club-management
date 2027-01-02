@@ -24,8 +24,11 @@ and about fifty animations that ran out of view.
 - A lit court is a cut-out with the brushed light in its alpha, one each.
 
 **An edge is a strip.** The strokes between sections are a strip as high as the edge, in the colour the next section begins
-with; the section behind it is cut off straight. Where the ground above has one colour, that is painted down instead. What
-moves has its edge in its file. Nothing as large as a fifth of the screen has a mask.
+with; the section behind it is cut off straight. Where the next section begins with a picture and the ground above has one
+colour (the city, the wall of screens), that ground is painted down instead. What moves has its edge in its file. Nothing as large as a fifth of the screen has a mask.
+
+**Ready before it is seen.** What moves gets its layers half a screen before it comes into view, and the city's canvas takes its
+memory when it is measured. Done in the frame that first shows them, either one held that frame up.
 
 **The lights over the stands** are three small pictures that are slanted, not one drawing that is drawn anew.
 
@@ -35,5 +38,6 @@ machine, with and without a graphics card.
 ## Consequences
 
 - A new colour of a panel or of a section's beginning needs its strip: a run of `build_light.py` or a token.
+- On a screen wider than about 2000 pixels the strokes above the city end at the floorboard; before, some lay over the wood.
 - When the lamps blink, the whole room dims for a third of a second; before, only the lit part did.
 - A section's first strip is clipped, so an IntersectionObserver no longer counts it as seen.
