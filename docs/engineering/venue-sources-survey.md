@@ -86,3 +86,97 @@ Two things seen on the pages themselves:
 3. courtsoftheworld.com (basketball) and reclub.co (partner programme).
 
 Nobody has been contacted by us.
+
+## Measured on 2 January 2027
+
+A dry run over the whole country into an in-memory database: OpenStreetMap, Overture and every page of
+six sites (12,330 listings). No site refused us. Production was not touched and not read.
+
+| | Venues |
+| --- | --- |
+| After removing duplicates | 12,185 |
+| Without a map pin (cannot be on the map) | 3,783 |
+| Known to two or more sites | 1,569 (13%) |
+| Two independent sources name the same sport | 1,356 (11%) |
+| New: in neither OpenStreetMap nor the football list of thegioithethao.vn | 8,370 |
+| New, and two independent sources name the same sport | 1,044 |
+
+alodatlich.com and zidosport.com often give the same pin to the metre, so they count as one source here.
+
+| Sport | Venues | New | New, two sources agree | of these with a pin |
+| --- | --- | --- | --- | --- |
+| football | 6,024 | 2,511 | 192 | 192 |
+| pickleball | 3,268 | 3,120 | 424 | 332 |
+| badminton | 2,565 | 2,471 | 417 | 382 |
+| tennis | 516 | 379 | 32 | 32 |
+| basketball | 172 | 103 | 4 | 4 |
+| volleyball | 135 | 84 | 2 | 2 |
+| table tennis | 87 | 74 | 0 | 0 |
+| futsal | 9 | 5 | 0 | 0 |
+
+A venue with several sports counts once in each.
+
+| Source | Venues | Only there |
+| --- | --- | --- |
+| thegioithethao.vn, all sports | 3,523 | 2,767 |
+| alodatlich.com | 2,829 | 1,810 |
+| OpenStreetMap | 2,349 | 2,229 |
+| sporta.vn | 2,243 | 1,676 |
+| Overture | 2,109 | 1,532 |
+| zidosport.com | 1,194 | 483 |
+| pickleballplus.vn | 119 | 67 |
+| onto.vn | 83 | 52 |
+
+### Accuracy
+
+46 random listings (fixed seed, thin sports drawn more often), each looked up on a second public page.
+Confirmed means that page names the same venue, place and sport.
+
+| Source | Checked | Confirmed | Wrong | No second page |
+| --- | --- | --- | --- | --- |
+| onto.vn | 6 | 5 (83%) | 0 | 1 |
+| alodatlich.com | 12 | 9 (75%) | 1, pin 1.6 km off | 2 |
+| thegioithethao.vn, all sports | 14 | 7 (50%) | 1, a seller of artificial turf | 6 |
+| sporta.vn | 14 | 5 (36%) | 1, tennis read as football (fixed) | 8 |
+
+None reaches 90%, so none goes in. Most of the rest is unproven rather than wrong, and samples this
+small say little about the exact share. zidosport.com and pickleballplus.vn were not in the sample.
+
+### By province (new venues)
+
+| Province | All | New | New, agreed | Football | Futsal | Badminton | Pickleball | Tennis | Basketball | Volleyball | Table tennis |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ho-chi-minh-city | 3632 | 2695 | 532 | 656 | 5 | 990 | 915 | 206 | 51 | 13 | 40 |
+| ha-noi | 2857 | 1890 | 209 | 450 | 0 | 412 | 966 | 88 | 13 | 2 | 18 |
+| da-nang | 665 | 446 | 70 | 94 | 0 | 122 | 230 | 25 | 4 | 2 | 1 |
+| dong-nai | 566 | 380 | 33 | 98 | 0 | 228 | 51 | 2 | 3 | 4 | 2 |
+| hai-phong | 502 | 331 | 38 | 75 | 0 | 46 | 209 | 7 | 4 | 1 | 0 |
+| dong-thap | 521 | 239 | 11 | 141 | 0 | 59 | 21 | 16 | 3 | 4 | 2 |
+| bac-ninh | 309 | 199 | 12 | 78 | 0 | 38 | 83 | 0 | 0 | 2 | 0 |
+| lam-dong | 255 | 181 | 12 | 63 | 0 | 82 | 38 | 5 | 0 | 3 | 0 |
+| quang-ninh | 248 | 178 | 21 | 48 | 0 | 27 | 103 | 0 | 2 | 0 | 0 |
+| can-tho | 152 | 142 | 15 | 50 | 0 | 67 | 28 | 1 | 1 | 3 | 0 |
+| tay-ninh | 138 | 132 | 12 | 60 | 0 | 53 | 17 | 3 | 0 | 6 | 0 |
+| khanh-hoa | 186 | 128 | 18 | 63 | 0 | 25 | 29 | 6 | 4 | 6 | 2 |
+| phu-tho | 132 | 122 | 3 | 51 | 0 | 11 | 60 | 1 | 1 | 2 | 0 |
+| an-giang | 153 | 120 | 7 | 43 | 0 | 58 | 19 | 2 | 1 | 1 | 2 |
+| dak-lak | 164 | 116 | 4 | 46 | 0 | 46 | 19 | 1 | 4 | 4 | 1 |
+| vinh-long | 159 | 103 | 4 | 58 | 0 | 34 | 7 | 0 | 0 | 5 | 0 |
+| hue | 176 | 99 | 5 | 34 | 0 | 41 | 19 | 0 | 0 | 3 | 2 |
+| ninh-binh | 104 | 93 | 8 | 39 | 0 | 19 | 37 | 1 | 1 | 0 | 0 |
+| gia-lai | 112 | 91 | 7 | 47 | 0 | 22 | 22 | 0 | 3 | 3 | 0 |
+| quang-ngai | 126 | 82 | 1 | 59 | 0 | 13 | 4 | 2 | 2 | 2 | 0 |
+| thai-nguyen | 92 | 77 | 4 | 30 | 0 | 11 | 34 | 1 | 0 | 1 | 0 |
+| nghe-an | 123 | 74 | 1 | 34 | 0 | 6 | 25 | 5 | 1 | 2 | 1 |
+| hung-yen | 201 | 73 | 2 | 42 | 0 | 9 | 22 | 1 | 0 | 0 | 0 |
+| lao-cai | 77 | 66 | 0 | 29 | 0 | 9 | 26 | 1 | 2 | 2 | 2 |
+| thanh-hoa | 124 | 55 | 6 | 24 | 0 | 10 | 20 | 0 | 0 | 3 | 0 |
+| ca-mau | 63 | 54 | 2 | 30 | 0 | 15 | 5 | 1 | 1 | 7 | 0 |
+| quang-tri | 88 | 46 | 4 | 29 | 0 | 5 | 8 | 1 | 0 | 3 | 0 |
+| tuyen-quang | 57 | 38 | 0 | 8 | 0 | 8 | 21 | 1 | 1 | 0 | 0 |
+| lang-son | 46 | 38 | 1 | 8 | 0 | 2 | 29 | 0 | 0 | 0 | 0 |
+| ha-tinh | 99 | 37 | 0 | 10 | 0 | 1 | 26 | 2 | 0 | 0 | 0 |
+| son-la | 24 | 22 | 0 | 6 | 0 | 1 | 14 | 0 | 0 | 0 | 1 |
+| cao-bang | 20 | 17 | 1 | 3 | 0 | 1 | 13 | 0 | 0 | 0 | 0 |
+| dien-bien | 8 | 6 | 1 | 5 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| lai-chau | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |

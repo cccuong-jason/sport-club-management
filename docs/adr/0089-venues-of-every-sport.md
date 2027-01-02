@@ -1,6 +1,6 @@
 # 0089. Venues of every sport: sources with permission, one venue per place
 
-- Status: Accepted for the rules; each new source stays off until its accuracy is measured
+- Status: Accepted for the rules; measured on 2 Jan 2027, no new source reached 90%, all stay off
 - Date: 2027-01-02
 - Builds on: [0020](0020-crawl-sources-and-terms.md),
   [0035](0035-crawler-vietnam-scope-and-keyless-sources.md) (which sites we read),
@@ -62,6 +62,13 @@ badminton when the text has its marks.
 New sources ship `enabled: false` and on probation, which adds no venue and no fact to the public
 product. Each is measured by hand on a random sample against a second public page. Below 90% right it
 stays off.
+
+Measured on 2 January 2027 (numbers in the survey): onto.vn 83%, alodatlich.com 75%, thegioithethao.vn
+beyond football 50%, sporta.vn 36% confirmed. All stay off, and thegioithethao.vn stays on football.
+
+Open, for the owner: show a new venue only when two independent sources name the same place and
+sport. That would be about 1,040 venues. It needs a change of the probation rule, which today lets
+sources on probation neither publish nor confirm.
 
 ## Consequences
 
