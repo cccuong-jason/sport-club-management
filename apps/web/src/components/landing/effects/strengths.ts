@@ -41,7 +41,8 @@ export function startStrengths(
       const word = document.createElement('b')
       word.className = 'lp-fly'
       word.ariaHidden = 'true'
-      word.textContent = from.textContent
+      // The picture goes along.
+      word.append(...from.cloneNode(true).childNodes)
       // After React has drawn the new line.
       requestAnimationFrame(() => {
         const to = box.querySelector<HTMLElement>(`[data-line='${line}']`)

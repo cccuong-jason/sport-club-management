@@ -45,6 +45,7 @@ const arts: story.Art[] = [
   story.ON_CARD.w,
   story.WAITING_SHIRT,
   ...story.MATES,
+  ...['pace', 'passing', 'finishing', 'dribbling', 'defending', 'stamina'].map(story.skillArt),
   ...PANELS.map(({ sport }) => story.placeArt(sport)),
   ...Object.values(story.KIT),
   ...story.LAST,
@@ -58,9 +59,15 @@ const storyFiles = [
     ...(Object.keys(STRIPS) as StripId[]).map(stripFile),
     ...arts.flatMap((a) => [a.src, ...(a.srcSet?.split(', ').map((s) => s.split(' ')[0]!) ?? [])]),
     ...(['wide', 'tall'] as const).flatMap((f) => [story.pitchPicture(f), story.nightPicture(f)]),
-    ...['brush-edge', 'crowd', 'crowd-small', 'sideline', 'gym'].map(
-      (n) => `/landing/${n}.v1.webp`,
-    ),
+    ...[
+      'brush-edge',
+      'crowd',
+      'crowd-small',
+      'sideline-far',
+      'sideline-pitch',
+      'sideline-bench',
+      'gym',
+    ].map((n) => `/landing/${n}.v1.webp`),
   ]),
 ]
 const overWords = (b: { x: number; y: number; r: number }) => {

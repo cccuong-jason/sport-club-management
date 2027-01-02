@@ -30,6 +30,28 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 7rem;
 }
+/* Depth (story.css, `--drift`): every other panel comes up faster; in a panel its court stays behind and its player is
+   ahead. */
+.lp-sports li {
+  --drift: -0.03;
+}
+.lp-sports li:nth-child(even) {
+  --drift: 0.05;
+}
+.lp-marks {
+  --drift: -0.14;
+}
+.lp-panel > .lp-place > img {
+  --drift: -0.07;
+  top: -12%;
+  height: 124%;
+}
+/* It goes on below the panel, where it is cut. */
+.lp-panel > .lp-place > i {
+  --drift: 0.025;
+  bottom: -2rem;
+  height: calc(var(--ground) + 2rem);
+}
 .lp-panel {
   --tall: 27.625rem;
   --door: var(--flat-pitch);
@@ -68,6 +90,7 @@
 .lp-panel > img {
   --lean-x: calc(-50% + var(--mx, 0) * 28px);
   --lean-y: calc(var(--my, 0) * 16px);
+  --drift: 0.06;
   position: absolute;
   bottom: 4.125rem;
   left: 50%;

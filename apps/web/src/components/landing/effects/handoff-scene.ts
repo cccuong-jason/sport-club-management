@@ -295,7 +295,7 @@ function penOf({ c, font, colours, strips }: Scene) {
     const i = ((Math.floor(pose) % n) + n) % n
     c.drawImage(picture, i * w, 0, w, h, x - ax * k, y - ay * k, w * k, h * k)
   }
-  return { c, bar, shape, dot, say, fit, label, person, colour: (f: Colour) => colours[f] }
+  return { c, bar, shape, dot, say, fit, width, label, person, colour: (f: Colour) => colours[f] }
 }
 
 /* ---- the courts -------------------------------------------------------------------------------- */
@@ -731,7 +731,6 @@ export function drawHandoff(s: Scene, t: number) {
   const open = wide < 1
   const PW = Math.min(W, edge)
   const label = clamp(W * 0.051, 20, 32) * Math.min(1.5, s.text)
-  const low = floor + (H - floor) * 0.55
 
   // Boxes and their tower stay clear of the title: below it, or beside it.
   const grow = small ? 1 : 1.14
@@ -770,17 +769,16 @@ export function drawHandoff(s: Scene, t: number) {
       }
     }
     play(pen, s, n, u, came, PW, floor)
-    // Room for the button at the right.
-    pen.label(
-      words.sports[SPORTS[turn % SPORTS.length]!.id],
-      small ? W * 0.25 : 170,
-      low,
-      label,
-      16,
-      W - 96,
-      'paper',
-      'ink',
-    )
+    // At the top right, with its ball or bat: far from the button, and under the title where that reaches over here.
+    const { id } = SPORTS[turn % SPORTS.length]!
+    const name = words.sports[id]
+    const ball = label * 2.4
+    const end = W - (small ? 16 : W * 0.04)
+    const from = end - ball * 1.15 - pen.width(name, label) - label * 1.5
+    const y = Math.max(H * 0.17, title.right > from ? title.bottom + label * 1.5 : 0)
+    pen.label(name, W, y, label, 16, end - ball * 1.15, 'paper', 'ink')
+    const picture = s.balls[id]
+    if (picture) c.drawImage(picture, end - ball, y - ball / 2, ball, ball)
     return
   }
 

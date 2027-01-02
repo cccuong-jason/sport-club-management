@@ -160,7 +160,15 @@
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .lp-seam > img,
-    .lp-row {
+    .lp-row,
+    .lp-after > [data-layer]:not([data-layer='far']),
+    .lp-after > :is(.lp-crowd, .lp-beams),
+    .lp-skills,
+    .lp-pc,
+    .lp-sports li,
+    .lp-panel > img,
+    .lp-panel > .lp-place > *,
+    .lp-marks {
       --way: calc(var(--drift) * (50vh + 50%));
       animation: lp-drift linear both;
       animation-timeline: view();

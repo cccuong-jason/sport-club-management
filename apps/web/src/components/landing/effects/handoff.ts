@@ -122,13 +122,11 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
   const askSports = async () => {
     asked = true
     try {
-      for (const { id, ball } of SPORTS) {
+      for (const { id } of SPORTS) {
         await Promise.all([
           strip(id),
-          // Table tennis' picture is its bat; the ball is a dot.
-          ball &&
-            id !== 'table_tennis' &&
-            picture(ballPicture(id)).then((p) => (scene.balls[id] = p)),
+          // It stands beside the name; table tennis' is its bat, and its ball a dot.
+          picture(ballPicture(id)).then((p) => (scene.balls[id] = p)),
         ])
         if (signal.aborted) return
         ready++

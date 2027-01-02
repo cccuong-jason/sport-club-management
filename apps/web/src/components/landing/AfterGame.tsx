@@ -15,9 +15,12 @@ export async function AfterGame() {
   const [t, tSkill] = await Promise.all([getTranslations('Landing'), getTranslations('Card.skill')])
   return (
     <section id="after" className="lp-section lp-after" aria-labelledby="after-title">
-      <div className="lp-sideline" aria-hidden />
-      <div className="lp-dusk" aria-hidden />
+      {/* From the back to the front; each comes up at its own pace. */}
+      <div className="lp-sideline" data-layer="far" aria-hidden />
       <Stands />
+      <div className="lp-sideline" data-layer="pitch" aria-hidden />
+      <div className="lp-sideline" data-layer="bench" aria-hidden />
+      <div className="lp-dusk" aria-hidden />
       <div className="lp-say">
         <h2 id="after-title">
           <Lines text={t('after.title')} />

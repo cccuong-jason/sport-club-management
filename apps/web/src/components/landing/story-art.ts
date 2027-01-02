@@ -35,6 +35,8 @@ export const KIT = {
   calendar: art('kit-calendar', 760, 740, 418),
   team: art('kit-team', 655, 760, 360),
 } as const
+/** A football player's six strengths as things (design/landing/blender/strengths.py). */
+export const skillArt = (skill: string) => art(`skill-${skill}`, 192, 192)
 /** From the back to the front. */
 export const LAST = [
   { row: 'far', name: 'wave', ...art('last-wave', 329, 760, 181) },
