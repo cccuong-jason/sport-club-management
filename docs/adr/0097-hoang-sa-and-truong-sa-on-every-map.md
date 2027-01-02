@@ -26,5 +26,5 @@ label and about twenty ridges around them a Chinese name; two lines that are nei
 
 - A small silhouette of Da Nang beside its name still shows the mainland only. It has no room for words; the owner decides between the official
   outline, no silhouette for that province, or leaving it.
-- Islands without an account of ours show land without a name of their own, also the Vietnamese ones such as Song Tu Tay.
+- Single islands, the Vietnamese ones such as Song Tu Tay included, are drawn without a name of their own.
 - The Mini App and the mobile app draw their own maps and need the same rules.
