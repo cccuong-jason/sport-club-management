@@ -1,4 +1,5 @@
 import { Icon } from '@/components/icons/Icon'
+import { RUBBER_SLOT, RubberTrack } from '@/components/rubber/Rubber'
 import { FILTERS_ID } from './FiltersButton'
 
 /*
@@ -38,15 +39,20 @@ export function FiltersSheet({
       {groups.map((g) => (
         <nav key={g.nav} aria-label={g.label}>
           <h3>{g.label}</h3>
-          <ul data-options={g.nav}>
+          <RubberTrack as="ul" data-options={g.nav} className="rubber-bar">
             {g.options.map((o) => (
               <li key={o.id}>
-                <a href={o.href} data-nav={g.nav} aria-current={o.on ? 'true' : undefined}>
+                <a
+                  href={o.href}
+                  data-nav={g.nav}
+                  className={RUBBER_SLOT}
+                  aria-current={o.on ? 'true' : undefined}
+                >
                   {o.label}
                 </a>
               </li>
             ))}
-          </ul>
+          </RubberTrack>
         </nav>
       ))}
     </div>

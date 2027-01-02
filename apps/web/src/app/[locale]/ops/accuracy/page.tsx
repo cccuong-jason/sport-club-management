@@ -6,10 +6,10 @@ import {
   listSourceAccuracy,
   type AccuracyPoint,
 } from '@scm/core'
+import { Segmented } from '@/components/layout/parts'
 import { ActionButton } from '@/components/ops/ActionButton'
 import { Empty, NextPage, one, OpsTable, PageTitle, qs } from '@/components/ops/ui'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Link } from '@/i18n/routing'
 import { formatDate, formatDateTime, intlLocale } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
 import { requireStaff } from '@/lib/server/staff'
@@ -77,22 +77,15 @@ export default async function OpsAccuracyPage({ searchParams }: { searchParams: 
           <h2 id="ops-precision" className="text-lg font-semibold">
             {t('accuracy.precision')}
           </h2>
-          <nav aria-label={t('accuracy.levelLabel')} className="flex gap-3 text-sm">
-            {(['kind', 'family'] as const).map((l) => (
-              <Link
-                key={l}
-                href={`/ops/accuracy${qs({ level: l === 'kind' ? undefined : l })}`}
-                aria-current={l === level ? 'page' : undefined}
-                className={
-                  l === level
-                    ? 'font-medium underline underline-offset-4'
-                    : 'text-muted-foreground underline-offset-4 hover:underline'
-                }
-              >
-                {t(`accuracy.levels.${l}`)}
-              </Link>
-            ))}
-          </nav>
+          <Segmented
+            label={t('accuracy.levelLabel')}
+            current={level}
+            options={(['kind', 'family'] as const).map((l) => ({
+              id: l,
+              href: `/ops/accuracy${qs({ level: l === 'kind' ? undefined : l })}`,
+              label: t(`accuracy.levels.${l}`),
+            }))}
+          />
         </div>
         <p className="text-sm text-muted-foreground">{t('accuracy.precisionHelp')}</p>
         {rows.length === 0 ? (

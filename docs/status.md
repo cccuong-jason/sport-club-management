@@ -210,6 +210,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   screen (ADR 0085); no section ends in a straight line; strengths as things, depth in layers, smooth answers, a way back to the top. The logo stands
   upright on the whole web app (ADR 0094), and so does the jersey of the app's icons. The five jobs are carried by the scroll, and the search takes any province or ward
   of the country, also by the names of before July 2025 (ADR 0095).
+- **Tabs and choices move like rubber** (`cccuong-jason/rubber-tabs`, ADR 0093, stacked on landing10): one green thumb for every tab
+  bar and choice of one answer in the app and the ops portal, which stretches, can be dragged and is loaded after the page. Waits for the owner's look.
 - **The landing stands upright** (`cccuong-jason/landing10`, ADR 0087, stacked on landing9): Saira 800 upright in place of 900 italic,
   straight edges and rounded corners on the landing and the empty states. The approved movements and the tilted wall stay. Waits for the
   owner's look.

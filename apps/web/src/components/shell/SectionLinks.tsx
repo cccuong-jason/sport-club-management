@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
+import { RUBBER_SLOT, RubberTrack } from '@/components/rubber/Rubber'
 import { Link, usePathname } from '@/i18n/routing'
 import { NAV, activeTab, type SectionId } from '@/lib/nav'
 
@@ -21,7 +22,7 @@ export function SectionLinks({
       key={s.id}
       href={s.tabs[0].href}
       aria-current={s.id === current ? 'page' : undefined}
-      className={className}
+      className={className ? `${RUBBER_SLOT} ${className}` : RUBBER_SLOT}
     >
       {icons?.[s.id]}
       {t(`sections.${s.id}`)}
@@ -36,8 +37,8 @@ export function SectionLinks({
 export function BottomNav({ icons }: { icons: Record<SectionId, ReactNode> }) {
   const t = useTranslations('Shell')
   return (
-    <nav aria-label={t('sectionsLabel')} className="bottom-nav">
+    <RubberTrack as="nav" aria-label={t('sectionsLabel')} touch="x" className="bottom-nav">
       <SectionLinks icons={icons} />
-    </nav>
+    </RubberTrack>
   )
 }

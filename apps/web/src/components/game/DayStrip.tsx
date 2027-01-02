@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { RUBBER_SLOT, RubberTrack } from '@/components/rubber/Rubber'
 import { Link } from '@/i18n/routing'
 
 export type StripDay = {
@@ -39,7 +40,7 @@ export function DayStrip({
         <b aria-hidden>{d.bottom}</b>
       </>
     )
-    const rest = { 'data-wide': d.wide || undefined }
+    const rest = { className: RUBBER_SLOT, 'data-wide': d.wide || undefined }
     return onPick ? (
       <button
         key={d.id}
@@ -64,15 +65,15 @@ export function DayStrip({
   })
   return (
     <div className="day-strip-box">
-      {onPick ? (
-        <div role="group" aria-label={label} className="day-strip">
-          {inner}
-        </div>
-      ) : (
-        <nav aria-label={label} className="day-strip">
-          {inner}
-        </nav>
-      )}
+      <RubberTrack
+        as={onPick ? 'div' : 'nav'}
+        role={onPick && 'group'}
+        aria-label={label}
+        touch="x"
+        className="rubber-bar day-strip"
+      >
+        {inner}
+      </RubberTrack>
     </div>
   )
 }

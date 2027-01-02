@@ -94,7 +94,6 @@
   --dock: 0 0% 100%;
   --nav: 132.6 51.8% 16.3%;
   --nav-foreground: 104.4 25.7% 79.4%;
-  --nav-current: 43.4 100% 61.8%;
   --current: 12.5 86.8% 44.5%;
   /* the choice, the filter that is on */
   --action: 143.1 22% 11.6%;
@@ -415,6 +414,11 @@
   --radius: 1.125rem;
   --radius-card: 2.125rem;
   --radius-panel: 1.5rem;
+  /* tabs and one choice of a few (ADR 0093): the green thumb with cream words, its track, the other words */
+  --thumb: var(--flat-pitch);
+  --thumb-foreground: var(--flat-cream);
+  --thumb-track: 47.4 44.2% 91.6%;
+  --thumb-idle: 136 11% 27%;
   /* The corners of the common flat style, as in the mobile app (ADR 0087): what is pressed, a bar with such things in
      it, a panel. */
   --flat-corner: 14px;
@@ -496,6 +500,9 @@
   --sheet-3: 48 17% 47%;
   --past-sheet: 52 10% 53%;
   --past-number: 100 12% 13%;
+  /* Deeper than a panel, or the green would not stand out. */
+  --thumb-track: 142.5 28.6% 5.5%;
+  --thumb-idle: 100 10% 80%;
   --lead: 100 10% 80%;
   --stat: 134.4 46.4% 70%;
   --dock: 140 16.1% 18.2%;

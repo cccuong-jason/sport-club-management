@@ -20,6 +20,7 @@ import { putOffWelcome, saveWelcome } from '@/app/[locale]/welcome/actions'
 import { Court } from '@/components/brand/Court'
 import type { AreaView } from '@/components/landing/view'
 import { LevelPicture } from '@/components/play/LevelPicture'
+import { RUBBER_SLOT, RubberTrack } from '@/components/rubber/Rubber'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Link, useRouter } from '@/i18n/routing'
 import type { CityBox } from '@/lib/cities'
@@ -416,13 +417,13 @@ export function Welcome(props: WelcomeProps) {
         )}
 
         {step === 'play' && (
-          <div role="group" aria-labelledby="question" className="welcome-levels">
+          <RubberTrack role="group" aria-labelledby="question" className="welcome-levels">
             {levels.map((l) => (
               <button
                 key={l.id}
                 type="button"
                 aria-pressed={draft.level === l.id}
-                className={draft.level === l.id ? 'folded' : undefined}
+                className={RUBBER_SLOT}
                 onClick={() => change({ level: draft.level === l.id ? null : l.id })}
               >
                 <span className="welcome-level">
@@ -434,7 +435,7 @@ export function Welcome(props: WelcomeProps) {
                 {l.label}
               </button>
             ))}
-          </div>
+          </RubberTrack>
         )}
 
         {last && (
